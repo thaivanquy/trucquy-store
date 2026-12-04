@@ -37,8 +37,9 @@ const categoryStore = useCategoryStore()
 const isSubmitting = ref(false)
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
-  if (breakpoints.smaller('md').value) return '100%'
+  if (isMobile.value) return '100%'
   if (breakpoints.smaller('lg').value) return '80%'
   return 560
 })
@@ -203,152 +204,166 @@ async function handleSubmit() {
 <template>
   <a-drawer
     :open="visible"
-    placement="right"
-    :width="drawerWidth"
+    :placement="isMobile ? 'bottom' : 'right'"
+    :width="isMobile ? undefined : drawerWidth"
+    :height="isMobile ? '90vh' : undefined"
     :closable="false"
     :mask-closable="true"
     destroy-on-close
     :z-index="1050"
     :body-style="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
+    :content-wrapper-style="
+      isMobile
+        ? { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }
+        : undefined
+    "
     :header-style="{ display: 'none' }"
     :footer-style="{ display: 'none' }"
     class="custom-category-drawer"
     @close="emit('update:visible', false)"
   >
-    <div class="bg-white flex flex-col h-full">
-      <div class="px-2 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-        <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-normal m-0">
+    <div class="bg-slate-50 flex flex-col h-full">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
+
+      <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white flex items-center justify-between shrink-0">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
           {{ isEdit ? t('category.modalEditTitle') : t('category.modalCreateTitle') }}
         </h3>
         <button
           type="button"
           @click="emit('update:visible', false)"
-          class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
+          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
+          aria-label="Đóng"
         >
-          &times;
+          ✕
         </button>
       </div>
 
-      <form @submit.prevent="handleSubmit" id="category-form" class="flex-1 overflow-y-auto px-2 sm:px-6 py-4 space-y-4">
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-            {{ t('category.imageLabel') }}
-          </label>
-          <AppImageUpload
-            v-model="form.image"
-            :placeholder="t('category.imageUploadPlaceholder')"
-            :helpText="t('category.imageHelpText')"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">
-            {{ t('category.nameLabel') }} <span class="text-rose-500">*</span>
-          </label>
-          <a-input
-            v-model:value="form.name"
-            :placeholder="t('category.namePlaceholder')"
-            size="middle"
-            maxlength="150"
-            :status="errors.name ? 'error' : ''"
-            class="!rounded-lg !text-sm"
-            @input="handleAutoGenerate"
-            @change="handleAutoGenerate"
-          >
-            <template #prefix><TagOutlined class="text-slate-400 text-sm mr-0.5" /></template>
-          </a-input>
-          <span v-if="errors.name" class="block text-xs text-rose-500 font-medium mt-1">
-            {{ errors.name }}
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <form @submit.prevent="handleSubmit" id="category-form" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">
-              {{ t('category.codeLabel') }}
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+              {{ t('category.imageLabel') }}
+            </label>
+            <AppImageUpload
+              v-model="form.image"
+              :placeholder="t('category.imageUploadPlaceholder')"
+              :helpText="t('category.imageHelpText')"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              {{ t('category.nameLabel') }} <span class="text-rose-500">*</span>
             </label>
             <a-input
-              v-model:value="form.code"
-              disabled
-              :placeholder="t('category.codePlaceholder')"
-              size="middle"
-              maxlength="50"
-              :status="errors.code ? 'error' : ''"
-              class="!rounded-lg font-mono uppercase !text-sm !bg-slate-50 !text-slate-800 !border-slate-200 cursor-not-allowed"
+              v-model:value="form.name"
+              :placeholder="t('category.namePlaceholder')"
+              :size="isMobile ? 'large' : 'middle'"
+              maxlength="150"
+              :status="errors.name ? 'error' : ''"
+              class="!rounded-lg !text-sm"
+              @input="handleAutoGenerate"
+              @change="handleAutoGenerate"
             >
-              <template #prefix><BarcodeOutlined class="text-slate-400 text-sm mr-0.5" /></template>
+              <template #prefix><TagOutlined class="text-slate-400 text-sm mr-0.5" /></template>
             </a-input>
-            <span v-if="errors.code" class="block text-xs text-rose-500 font-medium mt-1 font-sans">
-              {{ errors.code }}
+            <span v-if="errors.name" class="block text-xs text-rose-500 font-medium mt-1">
+              {{ errors.name }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                {{ t('category.codeLabel') }}
+              </label>
+              <a-input
+                v-model:value="form.code"
+                disabled
+                :placeholder="t('category.codePlaceholder')"
+                :size="isMobile ? 'large' : 'middle'"
+                maxlength="50"
+                :status="errors.code ? 'error' : ''"
+                class="!rounded-lg font-mono uppercase !text-sm !bg-slate-50 !text-slate-800 !border-slate-200 cursor-not-allowed"
+              >
+                <template #prefix><BarcodeOutlined class="text-slate-400 text-sm mr-0.5" /></template>
+              </a-input>
+              <span v-if="errors.code" class="block text-xs text-rose-500 font-medium mt-1 font-sans">
+                {{ errors.code }}
+              </span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                {{ t('category.slugLabel') }}
+              </label>
+              <a-input
+                v-model:value="form.slug"
+                disabled
+                :placeholder="t('category.slugPlaceholder')"
+                :size="isMobile ? 'large' : 'middle'"
+                maxlength="180"
+                :status="errors.slug ? 'error' : ''"
+                class="!rounded-lg font-mono !text-sm !bg-slate-50 !text-slate-700 !border-slate-200 cursor-not-allowed"
+              >
+                <template #prefix><LinkOutlined class="text-slate-400 text-sm mr-0.5" /></template>
+              </a-input>
+              <span v-if="errors.slug" class="block text-xs text-rose-500 font-medium mt-1 font-sans">
+                {{ errors.slug }}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              {{ t('category.parentLabel') }}
+            </label>
+            <a-select
+              v-model:value="form.parent_id"
+              :options="parentOptions"
+              :placeholder="t('category.parentPlaceholder')"
+              :size="isMobile ? 'large' : 'middle'"
+              :disabled="isParentDisabled"
+              class="w-full !rounded-lg !text-sm"
+              @change="handleAutoGenerate"
+            >
+              <template #suffixIcon><ApartmentOutlined class="text-slate-400 text-sm" /></template>
+            </a-select>
+            <span v-if="isEdit && hasChildren" class="block text-xs text-amber-600 font-medium mt-1">
+              {{ t('category.parentHasChildrenWarning') }}
+            </span>
+            <span v-if="errors.parent_id" class="block text-xs text-rose-500 font-medium mt-1">
+              {{ errors.parent_id }}
             </span>
           </div>
 
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">
-              {{ t('category.slugLabel') }}
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              {{ t('category.descLabel') }}
             </label>
-            <a-input
-              v-model:value="form.slug"
-              disabled
-              :placeholder="t('category.slugPlaceholder')"
-              size="middle"
-              maxlength="180"
-              :status="errors.slug ? 'error' : ''"
-              class="!rounded-lg font-mono !text-sm !bg-slate-50 !text-slate-700 !border-slate-200 cursor-not-allowed"
-            >
-              <template #prefix><LinkOutlined class="text-slate-400 text-sm mr-0.5" /></template>
-            </a-input>
-            <span v-if="errors.slug" class="block text-xs text-rose-500 font-medium mt-1 font-sans">
-              {{ errors.slug }}
+            <a-textarea
+              v-model:value="form.description"
+              :rows="3"
+              :status="errors.description ? 'error' : ''"
+              :placeholder="t('category.descPlaceholder')"
+              class="!rounded-lg !text-sm !p-2.5"
+              @input="clearError('description')"
+            />
+            <span v-if="errors.description" class="block text-xs text-rose-500 font-medium mt-1">
+              {{ errors.description }}
             </span>
           </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">
-            {{ t('category.parentLabel') }}
-          </label>
-          <a-select
-            v-model:value="form.parent_id"
-            :options="parentOptions"
-            :placeholder="t('category.parentPlaceholder')"
-            size="middle"
-            :disabled="isParentDisabled"
-            class="w-full !rounded-lg !text-sm"
-            @change="handleAutoGenerate"
-          >
-            <template #suffixIcon><ApartmentOutlined class="text-slate-400 text-sm" /></template>
-          </a-select>
-          <span v-if="isEdit && hasChildren" class="block text-xs text-amber-600 font-medium mt-1">
-            {{ t('category.parentHasChildrenWarning') }}
-          </span>
-          <span v-if="errors.parent_id" class="block text-xs text-rose-500 font-medium mt-1">
-            {{ errors.parent_id }}
-          </span>
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">
-            {{ t('category.descLabel') }}
-          </label>
-          <a-textarea
-            v-model:value="form.description"
-            :rows="3"
-            :status="errors.description ? 'error' : ''"
-            :placeholder="t('category.descPlaceholder')"
-            class="!rounded-lg !text-sm !p-2.5"
-            @input="clearError('description')"
-          />
-          <span v-if="errors.description" class="block text-xs text-rose-500 font-medium mt-1">
-            {{ errors.description }}
-          </span>
         </div>
       </form>
 
-      <div class="flex items-center justify-end gap-2.5 px-2 sm:px-6 py-3 border-t border-slate-100 bg-white shrink-0 pb-safe">
+      <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 shrink-0 pb-safe">
         <button
           type="button"
-          class="px-4 h-9 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer"
+          class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
           @click="emit('update:visible', false)"
         >
           {{ t('category.cancelModal') }}
@@ -357,7 +372,7 @@ async function handleSubmit() {
           type="submit"
           form="category-form"
           :disabled="isSubmitting"
-          class="inline-flex items-center justify-center px-4.5 h-9 rounded-lg bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center justify-center px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60"
         >
           <span class="!text-white text-white leading-none">{{ isEdit ? t('category.submitUpdate') : t('category.submitCreate') }}</span>
         </button>

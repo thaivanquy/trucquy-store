@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
   UserOutlined,
   UserAddOutlined,
@@ -18,6 +19,8 @@ import { formatPrice, priceInputFormatter, priceInputParser } from '@/utils/form
 
 const { t } = useI18n()
 const posStore = usePosStore()
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 
 // Discount popover state
 const isDiscountPopoverOpen = ref<boolean>(false)
@@ -331,7 +334,16 @@ function removeCustomer() {
         <div class="flex items-center justify-between text-slate-600">
           <div class="flex items-center gap-1">
             <span>{{ t('pos.discountLabel') }}</span>
+            <button
+              v-if="isMobile"
+              type="button"
+              @click="openDiscountPopover"
+              class="text-sky-600 hover:text-sky-700 underline text-xs font-semibold cursor-pointer"
+            >
+              {{ t('pos.editBtn') }}
+            </button>
             <a-popover
+              v-else
               v-model:open="isDiscountPopoverOpen"
               trigger="click"
               placement="top"
@@ -413,7 +425,16 @@ function removeCustomer() {
         <div class="flex items-center justify-between text-slate-600">
           <div class="flex items-center gap-1">
             <span>{{ t('pos.vatLabel') }}</span>
+            <button
+              v-if="isMobile"
+              type="button"
+              @click="openVatPopover"
+              class="text-sky-600 hover:text-sky-700 underline text-xs font-semibold cursor-pointer"
+            >
+              ({{ posStore.currentOrder.vat_percent }}%)
+            </button>
             <a-popover
+              v-else
               v-model:open="isVatPopoverOpen"
               trigger="click"
               placement="top"
@@ -448,6 +469,135 @@ function removeCustomer() {
           </span>
         </div>
       </div>
+
+      <!-- Mobile Discount Bottom Sheet -->
+      <a-drawer
+        v-if="isMobile"
+        v-model:open="isDiscountPopoverOpen"
+        placement="bottom"
+        :closable="false"
+        height="auto"
+        :bodyStyle="{ padding: 0, backgroundColor: '#f8fafc' }"
+        :contentWrapperStyle="{ borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }"
+      >
+        <div class="bg-white pt-2 pb-1 flex justify-center">
+          <div class="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+        <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-800">{{ t('pos.discountSettingsTitle') }}</span>
+          <button
+            type="button"
+            @click="isDiscountPopoverOpen = false"
+            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="p-3.5 space-y-3">
+          <div class="grid grid-cols-2 rounded-2xl bg-slate-200/70 p-1 gap-1">
+            <button
+              type="button"
+              @click="setDiscountType('amount')"
+              class="py-2 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              :class="tempDiscountType === 'amount' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
+            >
+              {{ t('pos.vndUnit') }}
+            </button>
+            <button
+              type="button"
+              @click="setDiscountType('percent')"
+              class="py-2 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+              :class="tempDiscountType === 'percent' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
+            >
+              {{ t('pos.percentUnit') }}
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+              {{ tempDiscountType === 'amount' ? t('pos.discountAmountLabel') : t('pos.discountPercentLabel') }}
+            </label>
+            <a-input-number
+              v-model:value="tempDiscountValue"
+              size="large"
+              :min="0"
+              :max="tempDiscountType === 'percent' ? 100 : posStore.subtotal"
+              class="!w-full"
+              :formatter="(val: any) => tempDiscountType === 'amount' ? priceInputFormatter(val) : val"
+              :parser="(val: any) => parseDiscountInput(val)"
+              @focus="isDiscountInputFocused = true"
+              @blur="isDiscountInputFocused = false"
+            />
+          </div>
+        </div>
+
+        <div class="px-4 py-3 bg-white border-t border-slate-200 grid grid-cols-2 gap-2.5 pb-safe">
+          <button
+            type="button"
+            @click="isDiscountPopoverOpen = false"
+            class="h-10 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+          >
+            {{ t('pos.cancelBtn') }}
+          </button>
+          <button
+            type="button"
+            :disabled="isDiscountInputFocused"
+            @click="applyDiscount"
+            class="h-10 rounded-xl text-xs font-bold transition-all"
+            :class="
+              isDiscountInputFocused
+                ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                : 'bg-sky-600 hover:bg-sky-700 text-white cursor-pointer'
+            "
+          >
+            {{ t('pos.applyBtn') }}
+          </button>
+        </div>
+      </a-drawer>
+
+      <!-- Mobile VAT Bottom Sheet -->
+      <a-drawer
+        v-if="isMobile"
+        v-model:open="isVatPopoverOpen"
+        placement="bottom"
+        :closable="false"
+        height="auto"
+        :bodyStyle="{ padding: 0, backgroundColor: '#f8fafc' }"
+        :contentWrapperStyle="{ borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }"
+      >
+        <div class="bg-white pt-2 pb-1 flex justify-center">
+          <div class="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+        <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-800">{{ t('pos.vatSelectTitle') }}</span>
+          <button
+            type="button"
+            @click="isVatPopoverOpen = false"
+            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="p-3.5 space-y-2 pb-safe">
+          <button
+            v-for="rate in [0, 8, 10]"
+            :key="rate"
+            type="button"
+            @click="applyVat(rate)"
+            class="w-full px-4 py-3 rounded-2xl border text-sm font-semibold text-left flex items-center justify-between transition-colors cursor-pointer"
+            :class="
+              posStore.currentOrder.vat_percent === rate
+                ? 'bg-sky-50 border-sky-300 text-sky-700 font-bold'
+                : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50'
+            "
+          >
+            <span>{{ rate === 0 ? t('pos.vatZero') : `${rate}%` }}</span>
+            <CheckOutlined v-if="posStore.currentOrder.vat_percent === rate" class="text-sky-600 text-sm" />
+          </button>
+        </div>
+      </a-drawer>
 
       <!-- Bright High-Visibility Grand Total Card (Thiết kế lại sáng sủa, cực kỳ dễ nhìn) -->
       <div

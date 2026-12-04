@@ -6,7 +6,6 @@ import {
   EditOutlined,
   DeleteOutlined,
   PlusOutlined,
-  UserOutlined,
   PhoneOutlined,
   MailOutlined,
   GiftOutlined,
@@ -152,61 +151,74 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Page Header Bar -->
-    <div class="flex items-center justify-end gap-3">
+  <div class="w-full space-y-3 sm:space-y-4">
+    <!-- Unified Responsive Toolbar (Search + Filters + Add Button) -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-2 sm:gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 flex-1 min-w-0">
+        <!-- Mobile Row 1: Search + Add Button inline -->
+        <div class="flex items-center gap-2 flex-1 min-w-0 sm:max-w-xs md:max-w-sm">
+          <a-input
+            v-model:value="filters.search"
+            :placeholder="t('customer.searchPlaceholder')"
+            allow-clear
+            size="middle"
+            class="flex-1 min-w-0 !rounded-lg !text-sm !bg-slate-50/70 hover:!bg-white focus:!bg-white transition-colors"
+            @input="handleSearchInput"
+            @change="handleSearchInput"
+          >
+            <template #prefix><SearchOutlined class="text-slate-400 text-sm" /></template>
+          </a-input>
+
+          <button
+            type="button"
+            @click="openCreateModal"
+            class="md:hidden inline-flex items-center justify-center gap-1 px-3 h-8 rounded-lg bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer select-none shrink-0"
+          >
+            <PlusOutlined class="text-xs text-white" />
+            <span class="text-white leading-none">Thêm</span>
+          </button>
+        </div>
+
+        <!-- Mobile Row 2 / Tablet+ Inline: 2 Selects side-by-side -->
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+          <a-select
+            v-model:value="filters.customer_group"
+            :placeholder="t('customer.filterGroup')"
+            class="w-full sm:w-40 !rounded-lg !text-sm"
+            allow-clear
+            size="middle"
+            @change="handleFilterChange"
+          >
+            <a-select-option value="">{{ t('customer.allGroups') }}</a-select-option>
+            <a-select-option value="retail">{{ t('customer.groupRetail') }}</a-select-option>
+            <a-select-option value="wholesale">{{ t('customer.groupWholesale') }}</a-select-option>
+            <a-select-option value="vip">{{ t('customer.groupVip') }}</a-select-option>
+          </a-select>
+
+          <a-select
+            v-model:value="filters.is_active"
+            :placeholder="t('customer.filterStatus')"
+            class="w-full sm:w-40 !rounded-lg !text-sm"
+            allow-clear
+            size="middle"
+            @change="handleFilterChange"
+          >
+            <a-select-option value="">{{ t('customer.allStatuses') }}</a-select-option>
+            <a-select-option value="true">{{ t('customer.statusActive') }}</a-select-option>
+            <a-select-option value="false">{{ t('customer.statusInactive') }}</a-select-option>
+          </a-select>
+        </div>
+      </div>
+
+      <!-- Desktop / Tablet Add Button -->
       <button
         type="button"
         @click="openCreateModal"
-        class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer select-none shrink-0"
+        class="hidden md:inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer select-none shrink-0"
       >
         <PlusOutlined class="text-xs text-white" />
         <span class="text-white leading-none">{{ t('customer.addButton') }}</span>
       </button>
-    </div>
-
-    <!-- Filters Bar -->
-    <div class="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs flex flex-wrap items-center gap-2 sm:gap-3">
-      <div class="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs md:max-w-sm">
-        <a-input
-          v-model:value="filters.search"
-          :placeholder="t('customer.searchPlaceholder')"
-          allow-clear
-          size="middle"
-          class="!rounded-lg !text-sm !bg-slate-50/70 hover:!bg-white focus:!bg-white transition-colors"
-          @input="handleSearchInput"
-          @change="handleSearchInput"
-        >
-          <template #prefix><SearchOutlined class="text-slate-400 text-sm" /></template>
-        </a-input>
-      </div>
-
-      <a-select
-        v-model:value="filters.customer_group"
-        :placeholder="t('customer.filterGroup')"
-        class="w-full sm:w-44 !rounded-lg !text-sm"
-        allow-clear
-        size="middle"
-        @change="handleFilterChange"
-      >
-        <a-select-option value="">{{ t('customer.allGroups') }}</a-select-option>
-        <a-select-option value="retail">{{ t('customer.groupRetail') }}</a-select-option>
-        <a-select-option value="wholesale">{{ t('customer.groupWholesale') }}</a-select-option>
-        <a-select-option value="vip">{{ t('customer.groupVip') }}</a-select-option>
-      </a-select>
-
-      <a-select
-        v-model:value="filters.is_active"
-        :placeholder="t('customer.filterStatus')"
-        class="w-full sm:w-44 !rounded-lg !text-sm"
-        allow-clear
-        size="middle"
-        @change="handleFilterChange"
-      >
-        <a-select-option value="">{{ t('customer.allStatuses') }}</a-select-option>
-        <a-select-option value="true">{{ t('customer.statusActive') }}</a-select-option>
-        <a-select-option value="false">{{ t('customer.statusInactive') }}</a-select-option>
-      </a-select>
     </div>
 
     <!-- Loading / Empty -->
@@ -348,87 +360,85 @@ onMounted(() => {
         </table>
       </div>
 
-      <!-- Mobile Card View -->
+      <!-- Mobile Compact Card List -->
       <div class="md:hidden divide-y divide-slate-100">
         <div
           v-for="customer in customers"
           :key="customer.id"
-          class="p-4 space-y-3"
+          class="px-3 py-2.5 hover:bg-slate-50/70 transition-colors space-y-1.5"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="cursor-pointer" @click="openViewModal(customer)">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
-                  {{ customer.code }}
-                </span>
-                <span
-                  class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border"
-                  :class="getGroupBadge(customer.customer_group).classes"
-                >
-                  {{ getGroupBadge(customer.customer_group).label }}
-                </span>
-              </div>
-              <p class="font-bold text-slate-800 text-sm mt-1">{{ customer.name }}</p>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0 cursor-pointer flex-1" @click="openViewModal(customer)">
+              <span class="font-mono text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded shrink-0">
+                {{ customer.code }}
+              </span>
+              <span class="font-bold text-slate-800 text-xs truncate">{{ customer.name }}</span>
+              <span
+                class="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-semibold border shrink-0"
+                :class="getGroupBadge(customer.customer_group).classes"
+              >
+                {{ getGroupBadge(customer.customer_group).label }}
+              </span>
             </div>
-            <a-switch
-              :checked="customer.is_active"
-              size="small"
-              @change="() => handleToggleStatus(customer)"
-            />
-          </div>
 
-          <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
-            <div v-if="customer.phone" class="flex items-center gap-1.5">
-              <PhoneOutlined class="text-slate-400" />
-              <span>{{ customer.phone }}</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-amber-600 font-semibold">
-              <GiftOutlined />
-              <span>{{ formatNumber(customer.points) }} {{ t('customer.pointsUnit') }}</span>
-            </div>
-            <div>
-              {{ t('customer.colSpent') }}: <strong class="text-slate-800">{{ formatPrice(customer.total_spent) }}</strong>
-            </div>
-            <div v-if="customer.debt > 0" class="text-rose-600 font-medium">
-              {{ t('customer.debtShort') }}: {{ formatPrice(customer.debt) }}
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
-            <button
-              type="button"
-              @click="openViewModal(customer)"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <UserOutlined class="mr-1" />{{ t('customer.viewAction') }}
-            </button>
-            <button
-              type="button"
-              @click="openEditModal(customer)"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold text-sky-600 hover:bg-sky-50 cursor-pointer"
-            >
-              <EditOutlined class="mr-1" />{{ t('customer.editAction') }}
-            </button>
-            <a-popconfirm
-              :title="t('customer.deleteConfirmTitle')"
-              :ok-text="t('customer.deleteConfirmOk')"
-              :cancel-text="t('customer.deleteConfirmCancel')"
-              ok-type="danger"
-              @confirm="() => handleDelete(customer)"
-            >
+            <div class="flex items-center gap-1 shrink-0">
+              <a-switch
+                :checked="customer.is_active"
+                size="small"
+                @change="() => handleToggleStatus(customer)"
+              />
               <button
                 type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                @click="openEditModal(customer)"
+                class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-sky-600 hover:bg-sky-50 cursor-pointer"
+                :aria-label="t('customer.editAction')"
               >
-                <DeleteOutlined class="mr-1" />{{ t('customer.deleteAction') }}
+                <EditOutlined class="text-xs" />
               </button>
-            </a-popconfirm>
+              <a-popconfirm
+                :title="t('customer.deleteConfirmTitle')"
+                :ok-text="t('customer.deleteConfirmOk')"
+                :cancel-text="t('customer.deleteConfirmCancel')"
+                ok-type="danger"
+                @confirm="() => handleDelete(customer)"
+              >
+                <button
+                  type="button"
+                  class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  :aria-label="t('customer.deleteAction')"
+                >
+                  <DeleteOutlined class="text-xs" />
+                </button>
+              </a-popconfirm>
+            </div>
+          </div>
+
+          <div
+            class="flex items-center justify-between gap-2 text-[11px] text-slate-500 cursor-pointer"
+            @click="openViewModal(customer)"
+          >
+            <div class="flex items-center gap-2 min-w-0 truncate">
+              <span v-if="customer.phone" class="inline-flex items-center gap-1 text-slate-600 shrink-0">
+                <PhoneOutlined class="text-[10px] text-slate-400" />
+                {{ customer.phone }}
+              </span>
+              <span class="inline-flex items-center gap-1 text-amber-600 font-semibold shrink-0">
+                <GiftOutlined class="text-[10px]" />
+                {{ formatNumber(customer.points) }}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 tabular-nums">
+              <span v-if="customer.debt > 0" class="text-rose-600 font-medium">
+                {{ t('customer.debtShort') }}: {{ formatPrice(customer.debt) }}
+              </span>
+              <strong class="text-slate-800">{{ formatPrice(customer.total_spent) }}</strong>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Pagination -->
-      <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div class="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
         <span class="text-xs text-slate-500">
           {{ t('customer.totalCount', { count: pagination.total }) }}
         </span>

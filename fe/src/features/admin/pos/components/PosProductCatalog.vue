@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
   InboxOutlined,
   BarcodeOutlined,
@@ -16,25 +17,40 @@ import type { PosProduct } from '../types'
 
 const { t } = useI18n()
 const posStore = usePosStore()
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const scanCode = ref<string>('')
 const categoryContainerRef = ref<HTMLDivElement | null>(null)
 
-// Track active multi-unit dropdown
+// Track active multi-unit dropdown (desktop/tablet) & bottom sheet (mobile)
 const activeDropdownProductId = ref<number | null>(null)
+const mobileUnitProduct = ref<PosProduct | null>(null)
+const mobileUnitModalOpen = computed({
+  get: () => mobileUnitProduct.value !== null,
+  set: (val: boolean) => {
+    if (!val) mobileUnitProduct.value = null
+  },
+})
 
-function toggleDropdown(productId: number) {
-  if (activeDropdownProductId.value === productId) {
+function toggleDropdown(product: PosProduct) {
+  if (isMobile.value) {
+    mobileUnitProduct.value = product
+    activeDropdownProductId.value = null
+    return
+  }
+  if (activeDropdownProductId.value === product.id) {
     activeDropdownProductId.value = null
   } else {
-    activeDropdownProductId.value = productId
+    activeDropdownProductId.value = product.id
   }
 }
 
 function handleSelectUnit(product: PosProduct, unitName?: string) {
   posStore.addToCart(product, 1, unitName)
   activeDropdownProductId.value = null
+  mobileUnitProduct.value = null
 }
 
 function handleGlobalClick() {
@@ -389,7 +405,7 @@ defineExpose({
               >
                 <button
                   type="button"
-                  @click.stop="toggleDropdown(product.id)"
+                  @click.stop="toggleDropdown(product)"
                   class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer border shadow-2xs active:scale-95"
                   :class="
                     activeDropdownProductId === product.id
@@ -404,7 +420,7 @@ defineExpose({
                   />
                 </button>
 
-                <!-- Popup quy cách mở mượt mà -->
+                <!-- Popup quy cách mở mượt mà (Desktop & Tablet) -->
                 <transition
                   enter-active-class="transition duration-150 ease-out"
                   enter-from-class="transform scale-95 opacity-0 translate-y-1.5"
@@ -414,7 +430,7 @@ defineExpose({
                   leave-to-class="transform scale-95 opacity-0 translate-y-1.5"
                 >
                   <div
-                    v-if="activeDropdownProductId === product.id"
+                    v-if="!isMobile && activeDropdownProductId === product.id"
                     @click.stop
                     class="absolute right-0 bottom-full mb-2 z-50 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-1 min-w-[240px] max-w-[300px] overflow-hidden"
                   >
@@ -450,5 +466,49 @@ defineExpose({
         </div>
       </div>
     </div>
+
+    <!-- Mobile Bottom Sheet for Multi-Unit Selection -->
+    <a-drawer
+      v-if="isMobile"
+      v-model:open="mobileUnitModalOpen"
+      placement="bottom"
+      :closable="false"
+      height="auto"
+      :bodyStyle="{ padding: 0, backgroundColor: '#ffffff', borderTopLeftRadius: '20px', borderTopRightRadius: '20px' }"
+      :contentWrapperStyle="{ borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }"
+    >
+      <div v-if="mobileUnitProduct" class="pb-safe">
+        <div class="pt-2.5 pb-1 flex justify-center">
+          <div class="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3 border-b border-slate-100">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-800 truncate">{{ mobileUnitProduct.name }}</p>
+            <p class="text-[11px] text-slate-400 font-mono mt-0.5">{{ mobileUnitProduct.code }} • {{ t('pos.selectUnitTitle') }}</p>
+          </div>
+          <button
+            type="button"
+            @click="mobileUnitModalOpen = false"
+            class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <CloseOutlined class="text-xs" />
+          </button>
+        </div>
+
+        <div class="p-3 space-y-2 max-h-[60vh] overflow-y-auto">
+          <button
+            v-for="u in mobileUnitProduct.product_units"
+            :key="u.unit_name"
+            type="button"
+            @click="handleSelectUnit(mobileUnitProduct, u.unit_name)"
+            class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border border-slate-200/80 hover:border-sky-300 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+          >
+            <span class="text-sm font-bold text-slate-800 truncate">{{ u.unit_name }}</span>
+            <span class="text-sm font-black text-sky-600 shrink-0 tabular-nums">{{ formatPrice(u.selling_price) }}</span>
+          </button>
+        </div>
+      </div>
+    </a-drawer>
   </div>
 </template>

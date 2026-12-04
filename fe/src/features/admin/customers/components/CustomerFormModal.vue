@@ -40,8 +40,9 @@ const { t } = useI18n()
 const customerStore = useCustomerStore()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
-  if (breakpoints.smaller('md').value) return '100%'
+  if (isMobile.value) return '100%'
   if (breakpoints.smaller('lg').value) return '85%'
   return 680
 })
@@ -275,19 +276,30 @@ async function handleSubmit() {
 <template>
   <a-drawer
     :open="visible"
-    :width="drawerWidth"
+    :width="isMobile ? undefined : drawerWidth"
+    :height="isMobile ? '92vh' : undefined"
     :closable="false"
     :maskClosable="true"
-    placement="right"
+    :placement="isMobile ? 'bottom' : 'right'"
     :body-style="{ padding: 0 }"
+    :content-wrapper-style="
+      isMobile
+        ? { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }
+        : undefined
+    "
     class="customer-drawer"
     @close="handleClose"
   >
-    <div class="flex flex-col h-full bg-slate-50/70">
+    <div class="flex flex-col h-full bg-slate-50">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
+
       <!-- Drawer Header -->
-      <div class="px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between sticky top-0 z-10 shrink-0">
-        <div>
-          <h3 class="text-base font-bold text-slate-800 leading-tight">
+      <div class="px-4 py-3 sm:px-5 sm:py-4 bg-white border-b border-slate-200/80 flex items-center justify-between sticky top-0 z-10 shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
             {{
               isView
                 ? t('customer.viewTitle')
@@ -296,7 +308,7 @@ async function handleSubmit() {
                 : t('customer.createTitle')
             }}
           </h3>
-          <p v-if="isView && customer" class="text-xs text-slate-500 mt-0.5">
+          <p v-if="isView && customer" class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
             {{ `${customer.code} • ${customer.name}` }}
           </p>
         </div>
@@ -304,74 +316,137 @@ async function handleSubmit() {
         <button
           type="button"
           @click="handleClose"
-          class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 text-xs"
+          aria-label="Đóng"
         >
           ✕
         </button>
       </div>
 
       <!-- Drawer Body -->
-      <div class="flex-1 overflow-y-auto p-5 space-y-5">
-        <!-- View Mode Purchase Summary -->
-        <div v-if="isView && customer" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white rounded-xl border border-slate-200 p-3">
-            <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statOrders') }}</p>
-            <p class="text-base font-bold text-slate-800 mt-1 tabular-nums">{{ formatNumber(customer.total_orders) }}</p>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3">
-            <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statSpent') }}</p>
-            <p class="text-base font-bold text-sky-600 mt-1 tabular-nums">{{ formatPrice(customer.total_spent) }}</p>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3">
-            <p class="text-[11px] font-medium text-slate-500">{{ t('customer.pointsLabel') }}</p>
-            <p class="text-base font-bold text-amber-600 mt-1 tabular-nums">{{ formatNumber(customer.points) }}</p>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3">
-            <p class="text-[11px] font-medium text-slate-500">{{ t('customer.debtLabel') }}</p>
-            <p class="text-base font-bold mt-1 tabular-nums" :class="customer.debt > 0 ? 'text-rose-600' : 'text-slate-800'">
-              {{ formatPrice(customer.debt) }}
-            </p>
-          </div>
-        </div>
-
-        <!-- Section 1: Basic Info -->
-        <div class="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-          <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <UserOutlined class="text-sky-600" />
-            <h4 class="text-sm font-bold text-slate-800">{{ t('customer.basicInfoSection') }}</h4>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Name -->
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.nameLabel') }} <span v-if="!isView" class="text-rose-500">*</span>
-              </label>
-              <div v-if="isView" class="text-sm font-semibold text-slate-800 py-1">
-                {{ form.name || '—' }}
+      <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+        <!-- ================= VIEW (DETAIL) MODE ================= -->
+        <template v-if="isView && customer">
+          <!-- Profile Hero Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-400 text-white font-bold text-base sm:text-lg flex items-center justify-center shrink-0 shadow-xs">
+                {{ (customer.name || 'K').charAt(0).toUpperCase() }}
               </div>
-              <template v-else>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                    {{ customer.code }}
+                  </span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                    {{ groupLabelMap[form.customer_group] || form.customer_group }}
+                  </span>
+                  <span
+                    class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                    :class="customer.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                  >
+                    {{ customer.is_active ? t('customer.statusActive') : t('customer.statusInactive') }}
+                  </span>
+                </div>
+                <p class="text-sm sm:text-base font-bold text-slate-900 truncate mt-1">
+                  {{ customer.name }}
+                </p>
+              </div>
+            </div>
+
+            <a
+              v-if="customer.phone"
+              :href="`tel:${customer.phone}`"
+              class="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 transition-colors"
+              :title="customer.phone"
+            >
+              <PhoneOutlined class="text-base" />
+            </a>
+          </div>
+
+          <!-- Purchase Summary Stats -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+            <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
+              <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statOrders') }}</p>
+              <p class="text-sm sm:text-base font-bold text-slate-800 mt-0.5 tabular-nums">{{ formatNumber(customer.total_orders) }}</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
+              <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statSpent') }}</p>
+              <p class="text-sm sm:text-base font-bold text-sky-600 mt-0.5 tabular-nums">{{ formatPrice(customer.total_spent) }}</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
+              <p class="text-[11px] font-medium text-slate-500">{{ t('customer.pointsLabel') }}</p>
+              <p class="text-sm sm:text-base font-bold text-amber-600 mt-0.5 tabular-nums">{{ formatNumber(customer.points) }}</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
+              <p class="text-[11px] font-medium text-slate-500">{{ t('customer.debtLabel') }}</p>
+              <p class="text-sm sm:text-base font-bold mt-0.5 tabular-nums" :class="customer.debt > 0 ? 'text-rose-600' : 'text-slate-800'">
+                {{ formatPrice(customer.debt) }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Compact Key-Value Contact & Info Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden divide-y divide-slate-100">
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('customer.phoneLabel') }}</span>
+              <a v-if="form.phone" :href="`tel:${form.phone}`" class="font-semibold text-sky-600 text-right">{{ form.phone }}</a>
+              <span v-else class="text-slate-400">—</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('customer.emailLabel') }}</span>
+              <span class="font-medium text-slate-800 text-right truncate">{{ form.email || '—' }}</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('customer.genderLabel') }} / {{ t('customer.dobLabel') }}</span>
+              <span class="font-medium text-slate-800 text-right">
+                {{ [form.gender ? genderLabelMap[form.gender] : null, form.date_of_birth || null].filter(Boolean).join(' • ') || '—' }}
+              </span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('customer.addressSection') }}</span>
+              <span class="font-medium text-slate-800 text-right leading-snug">{{ fullAddressPreview || '—' }}</span>
+            </div>
+            <div v-if="form.note" class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('customer.noteLabel') }}</span>
+              <span class="text-slate-700 text-right whitespace-pre-line leading-snug">{{ form.note }}</span>
+            </div>
+          </div>
+        </template>
+
+        <!-- ================= CREATE / EDIT MODE ================= -->
+        <template v-else>
+          <!-- Section 1: Basic Info -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+              <UserOutlined class="text-sky-600" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.basicInfoSection') }}</h4>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <!-- Name -->
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.nameLabel') }} <span class="text-rose-500">*</span>
+                </label>
                 <a-input
                   v-model:value="form.name"
+                  :size="isMobile ? 'large' : 'middle'"
                   :placeholder="t('customer.namePlaceholder')"
                   :status="errors.name ? 'error' : ''"
                   @input="clearError('name')"
                 />
                 <p v-if="errors.name" class="text-xs text-rose-500 mt-1">{{ errors.name }}</p>
-              </template>
-            </div>
-
-            <!-- Code -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.codeLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm font-mono font-semibold text-sky-700 py-1">
-                {{ form.code || '—' }}
               </div>
-              <template v-else>
+
+              <!-- Code -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.codeLabel') }}
+                </label>
                 <a-input
                   v-model:value="form.code"
+                  :size="isMobile ? 'large' : 'middle'"
                   :placeholder="t('customer.codePlaceholder')"
                   :status="errors.code ? 'error' : ''"
                   @input="clearError('code')"
@@ -379,39 +454,32 @@ async function handleSubmit() {
                   <template #prefix><BarcodeOutlined class="text-slate-400" /></template>
                 </a-input>
                 <p v-if="errors.code" class="text-xs text-rose-500 mt-1">{{ errors.code }}</p>
-              </template>
-            </div>
-
-            <!-- Customer Group -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.groupLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-800 py-1">
-                {{ groupLabelMap[form.customer_group] || form.customer_group }}
               </div>
-              <a-select
-                v-else
-                v-model:value="form.customer_group"
-                class="w-full"
-              >
-                <a-select-option value="retail">{{ t('customer.groupRetail') }}</a-select-option>
-                <a-select-option value="wholesale">{{ t('customer.groupWholesale') }}</a-select-option>
-                <a-select-option value="vip">{{ t('customer.groupVip') }}</a-select-option>
-              </a-select>
-            </div>
 
-            <!-- Phone -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.phoneLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-800 py-1">
-                {{ form.phone || '—' }}
+              <!-- Customer Group -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.groupLabel') }}
+                </label>
+                <a-select
+                  v-model:value="form.customer_group"
+                  :size="isMobile ? 'large' : 'middle'"
+                  class="w-full"
+                >
+                  <a-select-option value="retail">{{ t('customer.groupRetail') }}</a-select-option>
+                  <a-select-option value="wholesale">{{ t('customer.groupWholesale') }}</a-select-option>
+                  <a-select-option value="vip">{{ t('customer.groupVip') }}</a-select-option>
+                </a-select>
               </div>
-              <template v-else>
+
+              <!-- Phone -->
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.phoneLabel') }}
+                </label>
                 <a-input
                   v-model:value="form.phone"
+                  :size="isMobile ? 'large' : 'middle'"
                   :placeholder="t('customer.phonePlaceholder')"
                   :status="errors.phone ? 'error' : ''"
                   @input="clearError('phone')"
@@ -419,20 +487,16 @@ async function handleSubmit() {
                   <template #prefix><PhoneOutlined class="text-slate-400" /></template>
                 </a-input>
                 <p v-if="errors.phone" class="text-xs text-rose-500 mt-1">{{ errors.phone }}</p>
-              </template>
-            </div>
-
-            <!-- Email -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.emailLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-800 py-1">
-                {{ form.email || '—' }}
               </div>
-              <template v-else>
+
+              <!-- Email -->
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.emailLabel') }}
+                </label>
                 <a-input
                   v-model:value="form.email"
+                  :size="isMobile ? 'large' : 'middle'"
                   placeholder="example@gmail.com"
                   :status="errors.email ? 'error' : ''"
                   @input="clearError('email')"
@@ -440,187 +504,174 @@ async function handleSubmit() {
                   <template #prefix><MailOutlined class="text-slate-400" /></template>
                 </a-input>
                 <p v-if="errors.email" class="text-xs text-rose-500 mt-1">{{ errors.email }}</p>
-              </template>
-            </div>
-
-            <!-- Gender -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.genderLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-800 py-1">
-                {{ form.gender ? genderLabelMap[form.gender] : '—' }}
               </div>
-              <a-select
-                v-else
-                v-model:value="form.gender"
-                :placeholder="t('customer.genderPlaceholder')"
-                allow-clear
-                class="w-full"
-              >
-                <a-select-option value="male">{{ t('customer.genderMale') }}</a-select-option>
-                <a-select-option value="female">{{ t('customer.genderFemale') }}</a-select-option>
-                <a-select-option value="other">{{ t('customer.genderOther') }}</a-select-option>
-              </a-select>
-            </div>
 
-            <!-- Date of Birth -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.dobLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-800 py-1">
-                {{ form.date_of_birth || '—' }}
-              </div>
-              <a-input
-                v-else
-                v-model:value="form.date_of_birth"
-                type="date"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 2: Address -->
-        <div class="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-          <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <HomeOutlined class="text-sky-600" />
-            <h4 class="text-sm font-bold text-slate-800">{{ t('customer.addressSection') }}</h4>
-          </div>
-
-          <div v-if="isView" class="text-sm text-slate-700">
-            {{ fullAddressPreview || '—' }}
-          </div>
-
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.provinceLabel') }}
-              </label>
-              <a-select
-                v-model:value="form.province_id"
-                show-search
-                allow-clear
-                :placeholder="t('customer.provincePlaceholder')"
-                :filter-option="filterOption"
-                :loading="isLoadingData"
-                class="w-full"
-                @change="handleProvinceChange"
-              >
-                <a-select-option
-                  v-for="p in provinces"
-                  :key="p.code"
-                  :value="p.code"
-                  :label="p.name"
+              <!-- Gender -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.genderLabel') }}
+                </label>
+                <a-select
+                  v-model:value="form.gender"
+                  :size="isMobile ? 'large' : 'middle'"
+                  :placeholder="t('customer.genderPlaceholder')"
+                  allow-clear
+                  class="w-full"
                 >
-                  {{ p.name }}
-                </a-select-option>
-              </a-select>
+                  <a-select-option value="male">{{ t('customer.genderMale') }}</a-select-option>
+                  <a-select-option value="female">{{ t('customer.genderFemale') }}</a-select-option>
+                  <a-select-option value="other">{{ t('customer.genderOther') }}</a-select-option>
+                </a-select>
+              </div>
+
+              <!-- Date of Birth -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.dobLabel') }}
+                </label>
+                <a-date-picker
+                  v-model:value="form.date_of_birth"
+                  :size="isMobile ? 'large' : 'middle'"
+                  value-format="YYYY-MM-DD"
+                  format="DD/MM/YYYY"
+                  placeholder="DD/MM/YYYY"
+                  allow-clear
+                  class="!w-full"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Address -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+              <HomeOutlined class="text-sky-600" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.addressSection') }}</h4>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.wardLabel') }}
-              </label>
-              <a-select
-                v-model:value="form.ward_id"
-                show-search
-                allow-clear
-                :placeholder="t('customer.wardPlaceholder')"
-                :filter-option="filterOption"
-                :disabled="!form.province_id"
-                :loading="isLoadingWards"
-                class="w-full"
-              >
-                <a-select-option
-                  v-for="w in wards"
-                  :key="w.code"
-                  :value="w.code"
-                  :label="w.name"
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.provinceLabel') }}
+                </label>
+                <a-select
+                  v-model:value="form.province_id"
+                  :size="isMobile ? 'large' : 'middle'"
+                  show-search
+                  allow-clear
+                  :placeholder="t('customer.provincePlaceholder')"
+                  :filter-option="filterOption"
+                  :loading="isLoadingData"
+                  class="w-full"
+                  @change="handleProvinceChange"
                 >
-                  {{ w.name }}
-                </a-select-option>
-              </a-select>
-            </div>
+                  <a-select-option
+                    v-for="p in provinces"
+                    :key="p.code"
+                    :value="p.code"
+                    :label="p.name"
+                  >
+                    {{ p.name }}
+                  </a-select-option>
+                </a-select>
+              </div>
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.addressLabel') }}
-              </label>
-              <a-input
-                v-model:value="form.address"
-                :placeholder="t('customer.addressPlaceholder')"
-              />
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.wardLabel') }}
+                </label>
+                <a-select
+                  v-model:value="form.ward_id"
+                  :size="isMobile ? 'large' : 'middle'"
+                  show-search
+                  allow-clear
+                  :placeholder="t('customer.wardPlaceholder')"
+                  :filter-option="filterOption"
+                  :disabled="!form.province_id"
+                  :loading="isLoadingWards"
+                  class="w-full"
+                >
+                  <a-select-option
+                    v-for="w in wards"
+                    :key="w.code"
+                    :value="w.code"
+                    :label="w.name"
+                  >
+                    {{ w.name }}
+                  </a-select-option>
+                </a-select>
+              </div>
+
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.addressLabel') }}
+                </label>
+                <a-input
+                  v-model:value="form.address"
+                  :size="isMobile ? 'large' : 'middle'"
+                  :placeholder="t('customer.addressPlaceholder')"
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- Section 3: Loyalty Points, Debt & Note -->
-        <div class="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-          <div class="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <WalletOutlined class="text-sky-600" />
-            <h4 class="text-sm font-bold text-slate-800">{{ t('customer.loyaltyDebtSection') }}</h4>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                <GiftOutlined class="text-amber-500 mr-1" />
-                {{ t('customer.pointsLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm font-semibold text-amber-600 py-1 tabular-nums">
-                {{ formatNumber(form.points) }}
-              </div>
-              <a-input-number
-                v-else
-                v-model:value="form.points"
-                :min="0"
-                class="!w-full"
-              />
+          <!-- Section 3: Loyalty Points, Debt & Note -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+              <WalletOutlined class="text-sky-600" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.loyaltyDebtSection') }}</h4>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.debtLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm font-semibold py-1 tabular-nums" :class="(form.debt || 0) > 0 ? 'text-rose-600' : 'text-slate-800'">
-                {{ formatPrice(form.debt) }}
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  <GiftOutlined class="text-amber-500 mr-1" />
+                  {{ t('customer.pointsLabel') }}
+                </label>
+                <a-input-number
+                  v-model:value="form.points"
+                  :size="isMobile ? 'large' : 'middle'"
+                  :min="0"
+                  class="!w-full"
+                />
               </div>
-              <a-input-number
-                v-else
-                v-model:value="form.debt"
-                :min="0"
-                :formatter="priceInputFormatter"
-                :parser="priceInputParser"
-                class="!w-full"
-                addon-after="đ"
-              />
-            </div>
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                {{ t('customer.noteLabel') }}
-              </label>
-              <div v-if="isView" class="text-sm text-slate-700 whitespace-pre-line py-1">
-                {{ form.note || '—' }}
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.debtLabel') }}
+                </label>
+                <a-input-number
+                  v-model:value="form.debt"
+                  :size="isMobile ? 'large' : 'middle'"
+                  :min="0"
+                  :formatter="priceInputFormatter"
+                  :parser="priceInputParser"
+                  class="!w-full"
+                  addon-after="đ"
+                />
               </div>
-              <a-textarea
-                v-else
-                v-model:value="form.note"
-                :rows="3"
-                :placeholder="t('customer.notePlaceholder')"
-              />
+
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                  {{ t('customer.noteLabel') }}
+                </label>
+                <a-textarea
+                  v-model:value="form.note"
+                  :rows="2"
+                  :placeholder="t('customer.notePlaceholder')"
+                />
+              </div>
             </div>
           </div>
-        </div>
+        </template>
       </div>
 
       <!-- Drawer Footer -->
-      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex items-center justify-end gap-2.5 sticky bottom-0 z-10 shrink-0">
+      <div class="px-4 py-3 sm:px-5 sm:py-3.5 bg-white border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 sticky bottom-0 z-10 shrink-0 pb-safe">
         <button
           type="button"
           @click="handleClose"
-          class="px-4 h-9 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+          class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
         >
           {{ isView ? t('customer.closeBtn') : t('customer.cancelBtn') }}
         </button>
@@ -629,7 +680,7 @@ async function handleSubmit() {
           v-if="isView"
           type="button"
           @click="switchToEdit"
-          class="px-5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer"
+          class="px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer"
         >
           {{ t('customer.editBtn') }}
         </button>
@@ -639,7 +690,7 @@ async function handleSubmit() {
           type="button"
           :disabled="isSubmitting"
           @click="handleSubmit"
-          class="px-5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center gap-2"
+          class="px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer inline-flex items-center justify-center gap-2"
         >
           <a-spin v-if="isSubmitting" size="small" />
           <span>{{ isEdit ? t('customer.saveUpdateBtn') : t('customer.saveCreateBtn') }}</span>

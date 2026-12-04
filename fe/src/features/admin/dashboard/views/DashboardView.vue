@@ -56,6 +56,7 @@ const isDateModalOpen = ref<boolean>(false)
 
 const selectedOrder = ref<RecentOrder | null>(null)
 const isModalVisible = ref<boolean>(false)
+const mobileDetailTab = ref<'orders' | 'top' | 'categories' | 'lowStock'>('orders')
 
 const currentUserName = computed(() => authStore.user?.name || t('admin.adminRole'))
 const stats = computed(() => dashboardStore.stats)
@@ -178,17 +179,17 @@ const orderColumns = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 sm:gap-6 max-w-full">
+  <div class="w-full flex flex-col gap-3 sm:gap-5">
     <!-- Header -->
     <div
-      class="bg-white rounded-2xl p-4 sm:p-5 md:p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+      class="bg-white rounded-2xl p-3 sm:p-4 md:p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4"
     >
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-lg sm:text-xl md:text-2xl font-bold text-slate-800 tracking-tight leading-tight">
+      <div class="min-w-0">
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <h1 class="text-base sm:text-xl md:text-2xl font-bold text-slate-800 tracking-tight leading-tight">
             {{ t('admin.overview') }}
           </h1>
-          <a-tag color="processing" class="!rounded-full !px-2.5 !py-0.5 !text-xs !border-0 !bg-sky-50 !text-sky-700 font-semibold">
+          <a-tag color="processing" class="!rounded-full !px-2.5 !py-0.5 !text-[11px] !border-0 !bg-sky-50 !text-sky-700 font-semibold shrink-0 !mr-0">
             ● {{ t('admin.online') }}
           </a-tag>
         </div>
@@ -197,11 +198,11 @@ const orderColumns = computed(() => [
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+      <div class="flex items-center gap-2 shrink-0">
         <a-button
           :loading="isLoading"
           @click="isDateModalOpen = true"
-          class="!flex !items-center !gap-2 !rounded-xl !h-9 !px-3.5 !border-slate-200 hover:!border-sky-400 hover:!text-sky-600 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/70"
+          class="!flex !items-center !gap-1.5 sm:!gap-2 !rounded-xl !h-8 sm:!h-9 !px-2.5 sm:!px-3.5 !border-slate-200 hover:!border-sky-400 hover:!text-sky-600 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/70"
         >
           <template #icon><CalendarOutlined class="text-sky-500" /></template>
           <span>{{ dateRangeButtonLabel }}</span>
@@ -210,10 +211,10 @@ const orderColumns = computed(() => [
     </div>
 
     <!-- KPI Cards -->
-    <a-row :gutter="[16, 16]">
+    <a-row :gutter="isMobile ? [10, 10] : [16, 16]">
       <!-- Revenue -->
-      <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+      <a-col :xs="12" :sm="12" :md="6" :lg="6">
+        <a-card :bordered="false" :loading="isLoading && !stats" :bodyStyle="{ padding: isMobile ? '12px' : '18px' }" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
@@ -247,8 +248,8 @@ const orderColumns = computed(() => [
       </a-col>
 
       <!-- Orders -->
-      <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+      <a-col :xs="12" :sm="12" :md="6" :lg="6">
+        <a-card :bordered="false" :loading="isLoading && !stats" :bodyStyle="{ padding: isMobile ? '12px' : '18px' }" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
@@ -279,8 +280,8 @@ const orderColumns = computed(() => [
       </a-col>
 
       <!-- Products & Stock -->
-      <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+      <a-col :xs="12" :sm="12" :md="6" :lg="6">
+        <a-card :bordered="false" :loading="isLoading && !stats" :bodyStyle="{ padding: isMobile ? '12px' : '18px' }" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
@@ -311,8 +312,8 @@ const orderColumns = computed(() => [
       </a-col>
 
       <!-- Customers -->
-      <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+      <a-col :xs="12" :sm="12" :md="6" :lg="6">
+        <a-card :bordered="false" :loading="isLoading && !stats" :bodyStyle="{ padding: isMobile ? '12px' : '18px' }" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
@@ -336,13 +337,49 @@ const orderColumns = computed(() => [
       </a-col>
     </a-row>
 
+    <!-- Compact Quick Actions Strip (Mobile & Tablet) -->
+    <div class="lg:hidden grid grid-cols-4 gap-2 sm:gap-3">
+      <button
+        type="button"
+        @click="router.push({ name: 'admin-pos' })"
+        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-white hover:bg-sky-50 border border-slate-200/80 shadow-xs text-sky-700 transition-colors cursor-pointer"
+      >
+        <ShopOutlined class="text-base sm:text-lg text-sky-500 shrink-0" />
+        <span class="text-[11px] sm:text-xs font-semibold truncate">{{ t('dashboard.quickPosTitle') }}</span>
+      </button>
+      <button
+        type="button"
+        @click="router.push({ name: 'admin-products' })"
+        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-white hover:bg-cyan-50 border border-slate-200/80 shadow-xs text-cyan-700 transition-colors cursor-pointer"
+      >
+        <InboxOutlined class="text-base sm:text-lg text-cyan-600 shrink-0" />
+        <span class="text-[11px] sm:text-xs font-semibold truncate">{{ t('dashboard.quickProductsTitle') }}</span>
+      </button>
+      <button
+        type="button"
+        @click="router.push({ name: 'admin-categories' })"
+        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200/80 shadow-xs text-emerald-700 transition-colors cursor-pointer"
+      >
+        <TagsOutlined class="text-base sm:text-lg text-emerald-600 shrink-0" />
+        <span class="text-[11px] sm:text-xs font-semibold truncate">{{ t('dashboard.quickCategoriesTitle') }}</span>
+      </button>
+      <button
+        type="button"
+        @click="router.push({ name: 'admin-suppliers' })"
+        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-white hover:bg-amber-50 border border-slate-200/80 shadow-xs text-amber-700 transition-colors cursor-pointer"
+      >
+        <UsergroupAddOutlined class="text-base sm:text-lg text-amber-600 shrink-0" />
+        <span class="text-[11px] sm:text-xs font-semibold truncate">{{ t('dashboard.quickSuppliersTitle') }}</span>
+      </button>
+    </div>
+
     <!-- Main Content Grid -->
-    <a-row :gutter="[16, 16]">
+    <a-row :gutter="isMobile ? [12, 12] : [16, 16]">
       <!-- Left Column (16) -->
       <a-col :xs="24" :lg="16">
-        <div class="flex flex-col gap-4 sm:gap-6">
+        <div class="flex flex-col gap-3 sm:gap-5">
         <!-- Revenue Chart -->
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
+        <a-card :bordered="false" :bodyStyle="{ padding: isMobile ? '12px' : '20px' }" class="!rounded-2xl !shadow-xs">
           <template #title>
             <div class="flex items-center gap-2">
               <RiseOutlined class="text-sky-500" />
@@ -353,8 +390,163 @@ const orderColumns = computed(() => [
           <RevenueChart :data="stats?.revenue_chart ?? []" :loading="isLoading && !stats" />
         </a-card>
 
-        <!-- Recent Orders -->
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs overflow-hidden">
+        <!-- Mobile Tabbed Details (avoids long vertical scroll on mobile) -->
+        <div class="md:hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="grid grid-cols-4 border-b border-slate-100 bg-slate-50/70 p-1 gap-1">
+            <button
+              type="button"
+              @click="mobileDetailTab = 'orders'"
+              class="py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer truncate"
+              :class="mobileDetailTab === 'orders' ? 'bg-white text-sky-600 shadow-xs' : 'text-slate-500'"
+            >
+              Đơn ({{ stats?.recent_orders?.length ?? 0 }})
+            </button>
+            <button
+              type="button"
+              @click="mobileDetailTab = 'top'"
+              class="py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer truncate"
+              :class="mobileDetailTab === 'top' ? 'bg-white text-sky-600 shadow-xs' : 'text-slate-500'"
+            >
+              Bán chạy
+            </button>
+            <button
+              type="button"
+              @click="mobileDetailTab = 'categories'"
+              class="py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer truncate"
+              :class="mobileDetailTab === 'categories' ? 'bg-white text-sky-600 shadow-xs' : 'text-slate-500'"
+            >
+              Ngành hàng
+            </button>
+            <button
+              type="button"
+              @click="mobileDetailTab = 'lowStock'"
+              class="py-1.5 px-1 rounded-xl text-[11px] font-semibold transition-all cursor-pointer truncate"
+              :class="mobileDetailTab === 'lowStock' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-500'"
+            >
+              Sắp hết ({{ summary?.low_stock_count ?? 0 }})
+            </button>
+          </div>
+
+          <!-- Tab 1: Recent Orders -->
+          <div v-if="mobileDetailTab === 'orders'">
+            <div v-if="!stats?.recent_orders?.length && !isLoading" class="py-6 text-center text-xs text-slate-400">
+              {{ t('dashboard.noOrdersYet') }}
+            </div>
+            <div v-else class="divide-y divide-slate-100 max-h-[340px] overflow-y-auto">
+              <div
+                v-for="order in stats?.recent_orders ?? []"
+                :key="order.id"
+                class="px-3 py-2.5 hover:bg-slate-50 transition-colors flex flex-col gap-1 cursor-pointer"
+                @click="viewOrderDetail(order)"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-mono font-bold text-slate-900 text-xs shrink-0">{{ order.code }}</span>
+                    <a-tag :color="order.order_type === 'pos' ? 'green' : 'blue'" class="!text-[10px] !mr-0 !px-1.5 !leading-4 uppercase shrink-0">
+                      {{ order.order_type }}
+                    </a-tag>
+                    <a-tag :color="getPaymentTagColor(order.payment_method)" class="!text-[10px] !mr-0 !px-1.5 !leading-4 shrink-0">
+                      {{ formatPaymentMethod(order.payment_method) }}
+                    </a-tag>
+                  </div>
+                  <span class="font-bold text-sky-600 text-xs shrink-0">{{ formatPrice(order.total_amount) }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span class="truncate">
+                    <strong class="font-medium text-slate-700">{{ order.customer_name || t('dashboard.walkInCustomer') }}</strong>
+                    <template v-if="order.items_summary"> • {{ order.items_summary }}</template>
+                  </span>
+                  <span class="text-[10px] text-slate-400 shrink-0">{{ formatRelativeTime(order.created_at) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Top Products -->
+          <div v-else-if="mobileDetailTab === 'top'" class="p-3">
+            <div v-if="!stats?.top_products?.length" class="py-6 text-center text-xs text-slate-400">
+              {{ t('dashboard.noTopProducts') }}
+            </div>
+            <div v-else class="space-y-2 max-h-[340px] overflow-y-auto">
+              <div
+                v-for="(prod, idx) in stats.top_products"
+                :key="prod.product_id"
+                class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <span
+                    class="w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0"
+                    :class="idx === 0 ? 'bg-amber-100 text-amber-700' : idx === 1 ? 'bg-slate-200 text-slate-700' : idx === 2 ? 'bg-orange-100 text-orange-700' : 'bg-sky-50 text-sky-600'"
+                  >
+                    {{ idx + 1 }}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-slate-800 truncate">{{ prod.name }}</div>
+                    <div class="text-[10px] text-slate-400 truncate">
+                      {{ prod.code }} • {{ t('dashboard.soldCount', { count: formatNumber(prod.quantity_sold) }) }}
+                    </div>
+                  </div>
+                </div>
+                <div class="text-xs font-bold text-sky-600 shrink-0">{{ formatPrice(prod.revenue) }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Category Sales -->
+          <div v-else-if="mobileDetailTab === 'categories'" class="p-3">
+            <div v-if="!stats?.category_sales?.length" class="py-6 text-center text-xs text-slate-400">
+              {{ t('dashboard.noCategorySales') }}
+            </div>
+            <div v-else class="grid grid-cols-1 gap-2 max-h-[340px] overflow-y-auto">
+              <div v-for="cat in stats.category_sales" :key="cat.name" class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="flex items-center justify-between text-xs mb-1 gap-2">
+                  <span class="font-semibold text-slate-700 truncate">{{ cat.name }}</span>
+                  <span class="font-bold text-slate-900 shrink-0">{{ formatPrice(cat.amount) }}</span>
+                </div>
+                <a-progress
+                  :percent="cat.percent"
+                  :stroke-color="cat.color"
+                  size="small"
+                  :format="(percent: number | undefined) => `${percent ?? 0}%`"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Low Stock -->
+          <div v-else class="p-3">
+            <div v-if="!stats?.low_stock_products?.length" class="py-6 text-center text-xs text-emerald-600 font-medium">
+              {{ t('dashboard.stockSafe') }}
+            </div>
+            <div v-else class="space-y-2 max-h-[340px] overflow-y-auto">
+              <div
+                v-for="item in stats.low_stock_products"
+                :key="item.id"
+                class="p-2 rounded-xl bg-rose-50/50 border border-rose-100"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-xs text-slate-800 truncate">{{ item.name }}</span>
+                  <a-tag color="error" class="!text-[10px] !mr-0 shrink-0">
+                    {{ t('dashboard.stockRemaining', { stock: formatNumber(item.stock), unit: item.unit }) }}
+                  </a-tag>
+                </div>
+                <a-progress :percent="item.percent" status="exception" size="small" :showInfo="false" class="!mt-1" />
+              </div>
+              <a-button
+                block
+                type="dashed"
+                size="small"
+                @click="router.push({ name: 'admin-products' })"
+                class="!text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
+              >
+                <PlusOutlined /> {{ t('dashboard.checkAndRestock') }}
+              </a-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Orders (Tablet & Desktop) -->
+        <a-card v-if="!isMobile" :bordered="false" class="!rounded-2xl !shadow-xs overflow-hidden">
           <template #title>
             <div class="flex items-center gap-2">
               <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.recentOrders') }}</span>
@@ -368,117 +560,67 @@ const orderColumns = computed(() => [
             {{ t('dashboard.noOrdersYet') }}
           </div>
 
-          <template v-else>
-            <!-- Desktop Table -->
-            <div class="hidden md:block">
-              <a-table
-                :columns="orderColumns"
-                :dataSource="stats?.recent_orders ?? []"
-                :loading="isLoading"
-                :pagination="false"
-                row-key="id"
-                size="middle"
-                :scroll="{ x: 720 }"
-              >
-                <template #bodyCell="{ column, record }">
-                  <template v-if="column.key === 'code'">
-                    <span class="font-mono font-bold text-slate-800 text-xs">{{ record.code }}</span>
-                    <span class="block text-[10px] text-slate-400">{{ formatRelativeTime(record.created_at) }}</span>
-                  </template>
+          <a-table
+            v-else
+            :columns="orderColumns"
+            :dataSource="stats?.recent_orders ?? []"
+            :loading="isLoading"
+            :pagination="false"
+            row-key="id"
+            size="middle"
+            :scroll="{ x: 720 }"
+          >
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'code'">
+                <span class="font-mono font-bold text-slate-800 text-xs">{{ record.code }}</span>
+                <span class="block text-[10px] text-slate-400">{{ formatRelativeTime(record.created_at) }}</span>
+              </template>
 
-                  <template v-else-if="column.key === 'customer'">
-                    <div class="font-medium text-slate-800 text-xs leading-tight">
-                      {{ record.customer_name || t('dashboard.walkInCustomer') }}
-                    </div>
-                    <div v-if="record.customer_phone" class="text-[11px] text-slate-400">{{ record.customer_phone }}</div>
-                  </template>
-
-                  <template v-else-if="column.key === 'items'">
-                    <span class="text-xs text-slate-600">
-                      {{ record.items_summary || t('dashboard.productsCountUnit', { count: record.total_items }) }}
-                    </span>
-                  </template>
-
-                  <template v-else-if="column.key === 'total'">
-                    <span class="font-bold text-sky-600 text-xs">{{ formatPrice(record.total_amount) }}</span>
-                  </template>
-
-                  <template v-else-if="column.key === 'paymentMethod'">
-                    <a-tag :color="getPaymentTagColor(record.payment_method)" class="!text-[11px]">
-                      {{ formatPaymentMethod(record.payment_method) }}
-                    </a-tag>
-                  </template>
-
-                  <template v-else-if="column.key === 'orderType'">
-                    <a-tag :color="record.order_type === 'pos' ? 'green' : 'blue'" class="!text-[11px] uppercase">
-                      {{ record.order_type }}
-                    </a-tag>
-                  </template>
-
-                  <template v-else-if="column.key === 'action'">
-                    <a-button
-                      type="text"
-                      size="small"
-                      class="text-sky-600 hover:text-sky-700"
-                      @click="viewOrderDetail(record)"
-                    >
-                      <EyeOutlined />
-                    </a-button>
-                  </template>
-                </template>
-              </a-table>
-            </div>
-
-            <!-- Mobile Card List -->
-            <div class="md:hidden divide-y divide-slate-100 -mx-3 -my-2 sm:mx-0 sm:my-0">
-              <div
-                v-for="order in stats?.recent_orders ?? []"
-                :key="order.id"
-                class="p-3 sm:p-4 hover:bg-slate-50 transition-colors flex flex-col gap-2 cursor-pointer"
-                @click="viewOrderDetail(order)"
-              >
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    <span class="font-mono font-bold text-slate-900 text-xs">{{ order.code }}</span>
-                    <a-tag :color="order.order_type === 'pos' ? 'green' : 'blue'" class="!text-[10px] !mr-0 uppercase">
-                      {{ order.order_type }}
-                    </a-tag>
-                  </div>
-                  <span class="font-bold text-sky-600 text-sm">{{ formatPrice(order.total_amount) }}</span>
+              <template v-else-if="column.key === 'customer'">
+                <div class="font-medium text-slate-800 text-xs leading-tight">
+                  {{ record.customer_name || t('dashboard.walkInCustomer') }}
                 </div>
+                <div v-if="record.customer_phone" class="text-[11px] text-slate-400">{{ record.customer_phone }}</div>
+              </template>
 
-                <div class="flex items-center justify-between text-xs text-slate-500">
-                  <span class="font-medium text-slate-700">
-                    {{ order.customer_name }}
-                    <template v-if="order.customer_phone">({{ order.customer_phone }})</template>
-                  </span>
-                  <span class="text-[10px] text-slate-400">{{ formatRelativeTime(order.created_at) }}</span>
-                </div>
+              <template v-else-if="column.key === 'items'">
+                <span class="text-xs text-slate-600">
+                  {{ record.items_summary || t('dashboard.productsCountUnit', { count: record.total_items }) }}
+                </span>
+              </template>
 
-                <p class="text-[11px] text-slate-600 line-clamp-1 bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                  {{ order.items_summary }}
-                </p>
+              <template v-else-if="column.key === 'total'">
+                <span class="font-bold text-sky-600 text-xs">{{ formatPrice(record.total_amount) }}</span>
+              </template>
 
-                <div class="flex items-center justify-between pt-1">
-                  <a-tag :color="getPaymentTagColor(order.payment_method)" class="!text-[10px]">
-                    {{ formatPaymentMethod(order.payment_method) }}
-                  </a-tag>
+              <template v-else-if="column.key === 'paymentMethod'">
+                <a-tag :color="getPaymentTagColor(record.payment_method)" class="!text-[11px]">
+                  {{ formatPaymentMethod(record.payment_method) }}
+                </a-tag>
+              </template>
 
-                  <button
-                    type="button"
-                    class="text-xs font-semibold text-sky-600 hover:text-sky-700 flex items-center gap-1 cursor-pointer py-1 px-2.5 rounded-lg bg-sky-50 transition-colors"
-                  >
-                    <EyeOutlined />
-                    <span>{{ t('dashboard.viewDetail') }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </template>
+              <template v-else-if="column.key === 'orderType'">
+                <a-tag :color="record.order_type === 'pos' ? 'green' : 'blue'" class="!text-[11px] uppercase">
+                  {{ record.order_type }}
+                </a-tag>
+              </template>
+
+              <template v-else-if="column.key === 'action'">
+                <a-button
+                  type="text"
+                  size="small"
+                  class="text-sky-600 hover:text-sky-700"
+                  @click="viewOrderDetail(record)"
+                >
+                  <EyeOutlined />
+                </a-button>
+              </template>
+            </template>
+          </a-table>
         </a-card>
 
-        <!-- Category Revenue Share -->
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
+        <!-- Category Revenue Share (Tablet & Desktop) -->
+        <a-card v-if="!isMobile" :bordered="false" class="!rounded-2xl !shadow-xs">
           <template #title>
             <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.categoryRevenue') }}</span>
           </template>
@@ -505,11 +647,11 @@ const orderColumns = computed(() => [
         </div>
       </a-col>
 
-      <!-- Right Column (8) -->
-      <a-col :xs="24" :lg="8">
-        <div class="flex flex-col gap-4 sm:gap-6">
-        <!-- Quick Actions -->
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
+      <!-- Right Column (8) - Tablet & Desktop -->
+      <a-col v-if="!isMobile" :xs="24" :lg="8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5">
+        <!-- Quick Actions (Desktop only; mobile & tablet use compact strip above) -->
+        <a-card :bordered="false" class="!hidden lg:!block !rounded-2xl !shadow-xs">
           <template #title>
             <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.quickActions') }}</span>
           </template>
@@ -654,15 +796,28 @@ const orderColumns = computed(() => [
       @apply="handleDateRangeApply"
     />
 
-    <!-- Order Detail Modal -->
-    <a-modal
+    <!-- Order Detail Modal / Mobile Bottom Sheet -->
+    <component
+      :is="isMobile ? 'a-drawer' : 'a-modal'"
       v-model:open="isModalVisible"
-      :footer="null"
-      centered
-      :width="isMobile ? '94%' : 560"
+      v-bind="
+        isMobile
+          ? {
+              placement: 'bottom',
+              height: '88vh',
+              closable: false,
+              bodyStyle: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+              contentWrapperStyle: { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' },
+            }
+          : {
+              footer: null,
+              centered: true,
+              width: 560,
+            }
+      "
       class="!rounded-2xl"
     >
-      <template #title>
+      <template v-if="!isMobile" #title>
         <div class="flex flex-wrap items-center gap-2 pr-6">
           <span class="font-bold text-slate-800">{{ t('dashboard.orderDetailTitle') }}</span>
           <span v-if="selectedOrder" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
@@ -674,24 +829,51 @@ const orderColumns = computed(() => [
         </div>
       </template>
 
-      <div v-if="selectedOrder" class="flex flex-col gap-4 pt-2">
+      <div v-if="selectedOrder" class="flex flex-col h-full" :class="isMobile ? 'bg-slate-50' : 'gap-4 pt-2'">
+        <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+          <div class="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        <div v-if="isMobile" class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-800 truncate">{{ t('dashboard.orderDetailTitle') }}</span>
+              <span class="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+                {{ selectedOrder.code }}
+              </span>
+            </div>
+            <p v-if="selectedOrder.created_at" class="text-[11px] text-slate-400 mt-0.5">
+              {{ formatRelativeTime(selectedOrder.created_at) }}
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="isModalVisible = false"
+            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0 cursor-pointer"
+            aria-label="Đóng"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div :class="isMobile ? 'flex-1 overflow-y-auto p-3.5 flex flex-col gap-3.5' : 'flex flex-col gap-4'">
         <!-- Customer & Cashier Info -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-0.5">
-            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{{ t('dashboard.customerLabel') }}</span>
-            <span class="font-bold text-slate-800 text-sm">{{ selectedOrder.customer_name || t('dashboard.walkInCustomer') }}</span>
-            <span v-if="selectedOrder.customer_phone" class="text-xs text-slate-500">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <div class="p-2.5 sm:p-3 rounded-xl bg-white sm:bg-slate-50 border border-slate-200/70 flex flex-col gap-0.5 min-w-0">
+            <span class="text-[10px] sm:text-[11px] font-medium text-slate-400 uppercase tracking-wider truncate">{{ t('dashboard.customerLabel') }}</span>
+            <span class="font-bold text-slate-800 text-xs sm:text-sm truncate">{{ selectedOrder.customer_name || t('dashboard.walkInCustomer') }}</span>
+            <span v-if="selectedOrder.customer_phone" class="text-[11px] sm:text-xs text-slate-500 truncate">
               {{ selectedOrder.customer_phone }}
             </span>
           </div>
 
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-1 sm:items-end sm:text-right">
-            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{{ t('dashboard.channelCashierLabel') }}</span>
-            <div class="flex items-center gap-2">
-              <a-tag :color="selectedOrder.order_type === 'pos' ? 'green' : 'blue'" class="!mr-0 uppercase font-semibold">
+          <div class="p-2.5 sm:p-3 rounded-xl bg-white sm:bg-slate-50 border border-slate-200/70 flex flex-col gap-1 items-end text-right min-w-0">
+            <span class="text-[10px] sm:text-[11px] font-medium text-slate-400 uppercase tracking-wider truncate max-w-full">{{ t('dashboard.channelCashierLabel') }}</span>
+            <div class="flex items-center justify-end gap-1.5 min-w-0 max-w-full">
+              <a-tag :color="selectedOrder.order_type === 'pos' ? 'green' : 'blue'" class="!mr-0 !text-[10px] sm:!text-xs uppercase font-semibold shrink-0">
                 {{ selectedOrder.order_type }}
               </a-tag>
-              <span v-if="selectedOrder.cashier_name" class="text-xs font-semibold text-slate-700">
+              <span v-if="selectedOrder.cashier_name" class="text-xs font-semibold text-slate-700 truncate">
                 {{ selectedOrder.cashier_name }}
               </span>
             </div>
@@ -759,11 +941,20 @@ const orderColumns = computed(() => [
           </div>
         </div>
 
-        <div class="flex justify-end">
-          <a-button class="!rounded-lg !px-5" @click="isModalVisible = false">{{ t('dashboard.closeBtn') }}</a-button>
+        </div>
+
+        <div :class="isMobile ? 'px-4 py-3 bg-white border-t border-slate-200 shrink-0 pb-safe' : 'flex justify-end'">
+          <button
+            type="button"
+            @click="isModalVisible = false"
+            class="h-10 sm:h-9 px-5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            :class="isMobile ? 'w-full' : ''"
+          >
+            {{ t('dashboard.closeBtn') }}
+          </button>
         </div>
       </div>
-    </a-modal>
+    </component>
   </div>
 </template>
 

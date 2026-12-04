@@ -8,14 +8,12 @@ import {
   ShoppingOutlined,
   AppstoreOutlined,
   TagsOutlined,
-  InboxOutlined,
   TeamOutlined,
   ShopOutlined,
   BarChartOutlined,
   SettingOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  MenuOutlined,
   LogoutOutlined,
   UserOutlined,
   BellOutlined,
@@ -25,9 +23,8 @@ import {
   CloseOutlined,
   DeploymentUnitOutlined,
   FileTextOutlined,
-  AuditOutlined,
   RollbackOutlined,
-  HistoryOutlined,
+  AppstoreAddOutlined,
 } from '@ant-design/icons-vue'
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
@@ -46,7 +43,8 @@ const isMobile = breakpoints.smaller('md')
 const isTablet = breakpoints.between('md', 'lg')
 
 const collapsed = ref<boolean>(breakpoints.smaller('lg').value)
-const mobileDrawerOpen = ref<boolean>(false)
+const mobileMoreOpen = ref<boolean>(false)
+const mobileUserMenuOpen = ref<boolean>(false)
 
 const selectedKeys = ref<string[]>([
   route.name === 'admin-products'
@@ -150,12 +148,6 @@ watch(
     } else if (name === 'admin-units') {
       selectedKeys.value = ['units']
       if (!collapsed.value) openKeys.value = ['sub-inventory']
-    } else if (name === 'admin-inventory') {
-      selectedKeys.value = ['inventory']
-      if (!collapsed.value) openKeys.value = ['sub-inventory']
-    } else if (name === 'admin-stock-audits' || name === 'admin-stock-audits-create') {
-      selectedKeys.value = ['stock-audits']
-      if (!collapsed.value) openKeys.value = ['sub-inventory']
     } else if (name === 'admin-purchases' || name === 'admin-purchases-create') {
       selectedKeys.value = ['purchases']
       if (!collapsed.value) openKeys.value = ['sub-purchases']
@@ -187,9 +179,40 @@ watch(isTablet, (val) => {
   }
 })
 
+const primaryMobileKeys = new Set(['dashboard', 'pos', 'products-list', 'customers-list'])
+const isMoreTabActive = computed(() => !primaryMobileKeys.has(selectedKeys.value[0] || 'dashboard'))
+
+const mobileNavTabs = computed(() => {
+  const baseTabs = [
+    { key: 'pos', label: 'POS', icon: ShoppingOutlined, active: selectedKeys.value[0] === 'pos' },
+    { key: 'products-list', label: t('admin.products'), icon: AppstoreOutlined, active: selectedKeys.value[0] === 'products-list' },
+    { key: 'dashboard', label: t('admin.dashboard'), icon: DashboardOutlined, active: selectedKeys.value[0] === 'dashboard' },
+    { key: 'customers-list', label: t('admin.customers'), icon: TeamOutlined, active: selectedKeys.value[0] === 'customers-list' },
+    { key: 'more', label: 'Thêm', icon: AppstoreAddOutlined, active: isMoreTabActive.value },
+  ]
+
+  const activeIdx = baseTabs.findIndex((tab) => tab.active)
+  if (activeIdx === -1 || activeIdx === 2) {
+    return baseTabs
+  }
+
+  const activeTab = baseTabs[activeIdx]!
+  const others = baseTabs.filter((_, idx) => idx !== activeIdx)
+  return [others[0]!, others[1]!, activeTab, others[2]!, others[3]!]
+})
+
+function handleMobileTabClick(key: string) {
+  if (key === 'more') {
+    mobileMoreOpen.value = true
+    return
+  }
+  handleMenuSelect({ key })
+}
+
 watch(isMobile, (mobile) => {
   if (!mobile) {
-    mobileDrawerOpen.value = false
+    mobileMoreOpen.value = false
+    mobileUserMenuOpen.value = false
   }
 })
 
@@ -204,7 +227,7 @@ const themeConfig = {
 
 function handleMenuSelect({ key }: { key: string }) {
   if (isMobile.value) {
-    mobileDrawerOpen.value = false
+    mobileMoreOpen.value = false
   }
   if (key === 'dashboard') {
     router.push('/admin/dashboard')
@@ -224,21 +247,13 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/purchases')
   } else if (key === 'purchase-returns') {
     router.push('/admin/purchases/returns')
-  } else if (key === 'inventory') {
-    router.push('/admin/inventory')
-  } else if (key === 'stock-audits') {
-    router.push('/admin/inventory/audits')
   } else {
     toast.info(`${t('admin.overview')} - Tính năng đang phát triển`)
   }
 }
 
 function toggleSidebar() {
-  if (isMobile.value) {
-    mobileDrawerOpen.value = !mobileDrawerOpen.value
-  } else {
-    collapsed.value = !collapsed.value
-  }
+  collapsed.value = !collapsed.value
 }
 
 async function handleLogout() {
@@ -335,14 +350,6 @@ async function handleLogout() {
                 <template #icon><DeploymentUnitOutlined /></template>
                 <span>{{ t('admin.units') }}</span>
               </a-menu-item>
-              <a-menu-item key="inventory">
-                <template #icon><InboxOutlined /></template>
-                <span>Tồn kho & Thẻ kho</span>
-              </a-menu-item>
-              <a-menu-item key="stock-audits">
-                <template #icon><AuditOutlined /></template>
-                <span>Kiểm kho</span>
-              </a-menu-item>
             </a-sub-menu>
 
             <a-sub-menu key="sub-customers">
@@ -366,181 +373,39 @@ async function handleLogout() {
         </div>
       </a-layout-sider>
 
-      <a-drawer
-        v-if="isMobile"
-        v-model:open="mobileDrawerOpen"
-        placement="left"
-        :closable="false"
-        :width="280"
-        class="admin-mobile-drawer"
-        :bodyStyle="{ padding: 0, backgroundColor: '#0b1120', display: 'flex', flexDirection: 'column', height: '100%' }"
-      >
-
-        <!-- Drawer Header -->
-        <div class="h-16 flex items-center justify-between px-4 border-b border-slate-800/80 bg-slate-900/90 shrink-0">
-          <div class="flex items-center gap-3">
-            <div
-              class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-sky-400 flex items-center justify-center text-white font-black text-sm shadow-md shadow-sky-500/30 shrink-0"
-            >
-              TQ
-            </div>
-            <div>
-              <span class="font-bold text-white tracking-tight text-sm block leading-tight">
-                {{ t('common.brandName') }}
-              </span>
-              <span class="text-[10px] text-sky-400 font-bold tracking-wider uppercase">
-                {{ t('common.adminPortal') }}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="mobileDrawerOpen = false"
-            class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <CloseOutlined class="text-sm" />
-          </button>
-        </div>
-
-        <!-- Drawer Menu -->
-        <div class="flex-1 overflow-y-auto py-3 admin-sider-scroll">
-          <a-menu
-            v-model:selectedKeys="selectedKeys"
-            v-model:openKeys="openKeys"
-            theme="dark"
-            mode="inline"
-            class="!bg-transparent !border-r-0 admin-menu"
-            @select="handleMenuSelect"
-          >
-            <a-menu-item key="dashboard">
-              <template #icon><DashboardOutlined /></template>
-              <span>{{ t('admin.dashboard') }}</span>
-            </a-menu-item>
-
-            <a-sub-menu key="sub-sales">
-              <template #icon><ShoppingCartOutlined /></template>
-              <template #title>{{ t('admin.orders') }}</template>
-              <a-menu-item key="orders-list">
-                <template #icon><ShoppingCartOutlined /></template>
-                <span>{{ t('admin.orders') }}</span>
-              </a-menu-item>
-              <a-menu-item key="pos">
-                <template #icon><ShoppingOutlined /></template>
-                <span>{{ t('admin.pos') }}</span>
-              </a-menu-item>
-            </a-sub-menu>
-
-            <a-sub-menu key="sub-purchases">
-              <template #icon><FileTextOutlined /></template>
-              <template #title>Nhập hàng</template>
-              <a-menu-item key="purchases">
-                <template #icon><FileTextOutlined /></template>
-                <span>Phiếu nhập hàng</span>
-              </a-menu-item>
-              <a-menu-item key="purchase-returns">
-                <template #icon><RollbackOutlined /></template>
-                <span>Trả hàng nhập</span>
-              </a-menu-item>
-            </a-sub-menu>
-
-            <a-sub-menu key="sub-inventory">
-              <template #icon><AppstoreOutlined /></template>
-              <template #title>{{ t('admin.products') }}</template>
-              <a-menu-item key="products-list">
-                <template #icon><AppstoreOutlined /></template>
-                <span>{{ t('admin.products') }}</span>
-              </a-menu-item>
-              <a-menu-item key="categories">
-                <template #icon><TagsOutlined /></template>
-                <span>{{ t('admin.categories') }}</span>
-              </a-menu-item>
-              <a-menu-item key="units">
-                <template #icon><DeploymentUnitOutlined /></template>
-                <span>{{ t('admin.units') }}</span>
-              </a-menu-item>
-              <a-menu-item key="inventory">
-                <template #icon><InboxOutlined /></template>
-                <span>Tồn kho & Thẻ kho</span>
-              </a-menu-item>
-              <a-menu-item key="stock-audits">
-                <template #icon><AuditOutlined /></template>
-                <span>Kiểm kho</span>
-              </a-menu-item>
-            </a-sub-menu>
-
-            <a-sub-menu key="sub-customers">
-              <template #icon><TeamOutlined /></template>
-              <template #title>{{ t('admin.customers') }}</template>
-              <a-menu-item key="customers-list">
-                <template #icon><TeamOutlined /></template>
-                <span>{{ t('admin.customers') }}</span>
-              </a-menu-item>
-              <a-menu-item key="suppliers">
-                <template #icon><ShopOutlined /></template>
-                <span>{{ t('admin.suppliers') }}</span>
-              </a-menu-item>
-            </a-sub-menu>
-
-            <a-menu-item key="settings">
-              <template #icon><SettingOutlined /></template>
-              <span>{{ t('admin.settings') }}</span>
-            </a-menu-item>
-          </a-menu>
-        </div>
-
-        <!-- Drawer Footer: Profile + Storefront -->
-        <div class="p-3 border-t border-slate-800/80 bg-slate-900/90 space-y-2 pb-safe shrink-0">
-          <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700/40">
-            <a-avatar
-              size="small"
-              class="!bg-gradient-to-tr !from-sky-500 !to-sky-400 !text-white font-bold shrink-0 shadow-xs"
-            >
-              <template #icon><UserOutlined /></template>
-            </a-avatar>
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold text-white truncate leading-tight">{{ currentUserName }}</p>
-              <p class="text-[10px] text-sky-400 font-medium truncate mt-0.5">{{ t('admin.adminRole') }}</p>
-            </div>
-            <button
-              type="button"
-              @click="handleLogout"
-              class="text-xs text-rose-400 hover:text-white hover:bg-rose-500/20 p-1.5 rounded-lg transition-colors cursor-pointer"
-              :title="t('common.logout')"
-            >
-              <LogoutOutlined class="text-xs" />
-            </button>
-          </div>
-        </div>
-      </a-drawer>
-
       <a-layout class="bg-slate-100 flex flex-col flex-1 min-w-0 min-h-0 h-screen overflow-hidden">
 
         <a-layout-header
           class="!bg-white !px-2 sm:!px-6 !h-16 shrink-0 flex items-center justify-between border-b border-slate-200/80 z-20 shadow-xs admin-header leading-normal"
         >
 
-          <div class="flex items-center gap-2.5 sm:gap-4">
+          <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <button
+              v-if="!isMobile"
               type="button"
               class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               @click="toggleSidebar"
-              :aria-label="isMobile ? 'Open mobile menu' : collapsed ? 'Expand menu' : 'Collapse menu'"
+              :aria-label="collapsed ? 'Expand menu' : 'Collapse menu'"
             >
-              <MenuOutlined v-if="isMobile" class="text-lg" />
-              <MenuUnfoldOutlined v-else-if="collapsed" class="text-lg" />
+              <MenuUnfoldOutlined v-if="collapsed" class="text-lg" />
               <MenuFoldOutlined v-else class="text-lg" />
             </button>
 
-            <div v-if="isMobile" class="flex items-center gap-1.5 min-w-0">
+            <router-link v-if="isMobile" to="/admin/dashboard" class="flex items-center gap-2 min-w-0 pl-1">
               <div
-                class="w-7 h-7 rounded-lg bg-gradient-to-tr from-sky-500 to-sky-400 flex items-center justify-center text-white font-bold text-xs shadow-xs shrink-0"
+                class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-sky-400 flex items-center justify-center text-white font-black text-xs shadow-sm shadow-sky-500/25 shrink-0"
               >
                 TQ
               </div>
-              <span class="font-bold text-slate-800 text-xs sm:text-sm tracking-tight truncate hidden [min-width:360px]:inline">
-                {{ t('common.brandName') }}
-              </span>
-            </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-bold text-slate-800 text-sm tracking-tight truncate leading-tight">
+                  {{ breadcrumbs[breadcrumbs.length - 1]?.title || t('common.brandName') }}
+                </span>
+                <span class="text-[10px] text-sky-600 font-semibold tracking-wider uppercase leading-none mt-0.5">
+                  {{ t('common.brandName') }} Admin
+                </span>
+              </div>
+            </router-link>
 
             <a-breadcrumb class="hidden md:inline-flex text-xs font-medium leading-normal">
               <a-breadcrumb-item>
@@ -616,7 +481,22 @@ async function handleLogout() {
 
             <LanguageSwitcher />
 
-            <a-dropdown placement="bottomRight" :trigger="['click']">
+            <button
+              v-if="isMobile"
+              type="button"
+              @click="mobileUserMenuOpen = true"
+              class="flex items-center gap-2 pl-1.5 py-1 pr-1.5 rounded-full hover:bg-slate-100 cursor-pointer transition-colors border border-transparent hover:border-slate-200 select-none"
+              aria-label="Tài khoản"
+            >
+              <a-avatar
+                size="small"
+                class="!bg-gradient-to-tr !from-sky-500 !to-sky-400 !text-white font-semibold shadow-xs shrink-0"
+              >
+                <template #icon><UserOutlined /></template>
+              </a-avatar>
+            </button>
+
+            <a-dropdown v-else placement="bottomRight" :trigger="['click']">
               <div
                 class="flex items-center gap-2 pl-1.5 py-1 pr-1.5 rounded-full hover:bg-slate-100 cursor-pointer transition-colors border border-transparent hover:border-slate-200 select-none"
               >
@@ -663,6 +543,76 @@ async function handleLogout() {
                 </a-menu>
               </template>
             </a-dropdown>
+
+            <!-- Mobile User Profile Bottom Sheet -->
+            <a-drawer
+              v-if="isMobile"
+              v-model:open="mobileUserMenuOpen"
+              placement="bottom"
+              :closable="false"
+              height="auto"
+              class="admin-mobile-bottom-sheet"
+              :bodyStyle="{ padding: 0, backgroundColor: '#f8fafc' }"
+            >
+              <div class="bg-white pt-2 pb-1 flex justify-center">
+                <div class="w-10 h-1 rounded-full bg-slate-300" />
+              </div>
+
+              <div class="p-4 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-400 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-xs">
+                    {{ currentUserName.charAt(0).toUpperCase() }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <p class="text-sm font-bold text-slate-900 truncate">{{ currentUserName }}</p>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 shrink-0">
+                        {{ t('admin.adminRole') }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-500 truncate mt-0.5">{{ currentUserEmail }}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  @click="mobileUserMenuOpen = false"
+                  class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0 cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div class="p-3.5 space-y-2 pb-safe">
+                <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
+                  <button
+                    type="button"
+                    @click="mobileUserMenuOpen = false; toast.info('Tính năng đang phát triển')"
+                    class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                  >
+                    <UserOutlined class="text-sky-600 text-base" />
+                    <span>{{ t('admin.profile') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    @click="mobileUserMenuOpen = false; toast.info('Tính năng đang phát triển')"
+                    class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                  >
+                    <SettingOutlined class="text-slate-500 text-base" />
+                    <span>{{ t('admin.settings') }}</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  @click="mobileUserMenuOpen = false; handleLogout()"
+                  class="w-full px-4 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-600 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <LogoutOutlined />
+                  <span>{{ t('common.logout') }}</span>
+                </button>
+              </div>
+            </a-drawer>
           </div>
         </a-layout-header>
 
@@ -681,6 +631,165 @@ async function handleLogout() {
             <RouterView />
           </div>
         </a-layout-content>
+
+        <!-- Mobile App Bottom Navigation Bar -->
+        <nav
+          v-if="isMobile"
+          class="shrink-0 bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] z-30 bottom-nav-safe overflow-visible"
+          aria-label="Mobile Bottom Navigation"
+        >
+          <div class="flex items-end justify-around h-14 px-1 overflow-visible">
+            <button
+              v-for="tab in mobileNavTabs"
+              :key="tab.key"
+              type="button"
+              @click="handleMobileTabClick(tab.key)"
+              class="relative flex flex-col items-center justify-end flex-1 h-full pb-1.5 transition-colors select-none cursor-pointer"
+              :class="tab.active ? 'text-sky-600 font-semibold' : 'text-slate-500 hover:text-sky-600'"
+            >
+              <!-- White cover to blend raised dome seamlessly into the navbar -->
+              <span
+                v-if="tab.active"
+                class="absolute bottom-0 inset-x-0 h-7 bg-white pointer-events-none z-0"
+              />
+
+              <!-- Raised circular dome when active -->
+              <span
+                class="relative z-10 flex items-center justify-center transition-all duration-200"
+                :class="
+                  tab.active
+                    ? 'w-12 h-12 rounded-full bg-white -translate-y-3 shadow-[0_-4px_10px_rgba(15,23,42,0.08)] border-t border-slate-200/80 mb-[-10px]'
+                    : 'w-7 h-7 mb-0.5'
+                "
+              >
+                <span
+                  class="flex items-center justify-center transition-all duration-200"
+                  :class="
+                    tab.active
+                      ? 'w-9 h-9 rounded-full bg-sky-50 border-2 border-sky-500 text-sky-600'
+                      : 'text-slate-500'
+                  "
+                >
+                  <component :is="tab.icon" class="text-lg leading-none" />
+                </span>
+              </span>
+
+              <span class="relative z-10 text-[10px] leading-tight truncate max-w-full px-1">
+                {{ tab.label }}
+              </span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Mobile Bottom Sheet for More Menu Items -->
+        <a-drawer
+          v-if="isMobile"
+          v-model:open="mobileMoreOpen"
+          placement="bottom"
+          :closable="false"
+          height="auto"
+          class="admin-mobile-bottom-sheet"
+          :bodyStyle="{ padding: 0, backgroundColor: '#ffffff' }"
+        >
+          <div class="pt-2.5 pb-1 flex justify-center">
+            <div class="w-10 h-1 rounded-full bg-slate-300" />
+          </div>
+
+          <div class="px-4 py-2.5 flex items-center justify-between border-b border-slate-100">
+            <span class="text-sm font-bold text-slate-800">Danh mục quản lý</span>
+            <button
+              type="button"
+              @click="mobileMoreOpen = false"
+              class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer"
+              aria-label="Đóng"
+            >
+              <CloseOutlined class="text-xs" />
+            </button>
+          </div>
+
+          <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto pb-safe">
+            <div>
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Bán hàng & Nhập hàng</p>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'orders-list' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'orders-list' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <ShoppingCartOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.orders') }}</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'purchases' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'purchases' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <FileTextOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">Phiếu nhập</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'purchase-returns' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'purchase-returns' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <RollbackOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">Trả hàng nhập</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Danh mục & Đơn vị</p>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'categories' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'categories' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <TagsOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.categories') }}</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'units' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'units' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <DeploymentUnitOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.units') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Đối tác & Hệ thống</p>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'suppliers' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'suppliers' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <ShopOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.suppliers') }}</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'settings' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'settings' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <SettingOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.settings') }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </a-drawer>
       </a-layout>
     </a-layout>
   </a-config-provider>
@@ -719,23 +828,20 @@ async function handleLogout() {
   margin-bottom: 4px;
 }
 
-:deep(.admin-mobile-drawer.ant-drawer .ant-drawer-content-wrapper) {
-  width: 280px !important;
-  max-width: 82vw !important;
+:deep(.admin-mobile-bottom-sheet.ant-drawer .ant-drawer-content-wrapper) {
+  border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  border-bottom-right-radius: 20px;
   overflow: hidden;
-  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.16) !important;
 }
 
-:deep(.admin-mobile-drawer.ant-drawer .ant-drawer-content) {
+:deep(.admin-mobile-bottom-sheet.ant-drawer .ant-drawer-content) {
+  border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  border-bottom-right-radius: 20px;
-  background-color: #0b1120 !important;
 }
 
-:deep(.admin-mobile-drawer.ant-drawer .ant-drawer-mask) {
-  backdrop-filter: blur(4px);
-  background-color: rgba(15, 23, 42, 0.65) !important;
+:deep(.admin-mobile-bottom-sheet.ant-drawer .ant-drawer-mask) {
+  backdrop-filter: blur(3px);
+  background-color: rgba(15, 23, 42, 0.45) !important;
 }
 </style>

@@ -269,22 +269,55 @@ const weekdays = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`dashboard.we
 </script>
 
 <template>
-  <a-modal
+  <component
+    :is="isMobile ? 'a-drawer' : 'a-modal'"
     :open="open"
-    :footer="null"
-    centered
-    :width="isMobile ? '95%' : 760"
+    v-bind="
+      isMobile
+        ? {
+            placement: 'bottom',
+            height: 'auto',
+            closable: false,
+            bodyStyle: { padding: 0, display: 'flex', flexDirection: 'column', maxHeight: '90vh' },
+            contentWrapperStyle: { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' },
+          }
+        : {
+            footer: null,
+            centered: true,
+            width: 760,
+          }
+    "
     @cancel="handleCancel"
+    @close="handleCancel"
     class="!rounded-2xl"
   >
-    <template #title>
+    <template v-if="!isMobile" #title>
       <div class="flex items-center gap-2 text-slate-800">
         <CalendarOutlined class="text-sky-500" />
         <span>{{ t('dashboard.dateModalTitle') }}</span>
       </div>
     </template>
 
-    <div class="pt-2 flex flex-col md:flex-row gap-4">
+    <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+      <div class="w-10 h-1 rounded-full bg-slate-300" />
+    </div>
+
+    <div v-if="isMobile" class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2 text-slate-800 font-bold text-sm">
+        <CalendarOutlined class="text-sky-500" />
+        <span>{{ t('dashboard.dateModalTitle') }}</span>
+      </div>
+      <button
+        type="button"
+        @click="handleCancel"
+        class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
+        aria-label="Đóng"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-4" :class="isMobile ? 'p-3.5 overflow-y-auto bg-slate-50 flex-1' : 'pt-2'">
       <!-- Quick Presets -->
       <div class="md:w-40 shrink-0 flex flex-row md:flex-col flex-wrap gap-1.5 md:border-r md:border-slate-100 md:pr-3">
         <button
@@ -380,14 +413,14 @@ const weekdays = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`dashboard.we
             <span class="text-sky-600 font-medium">{{ t('dashboard.daysCount', { count: dayCount }) }}</span>
           </div>
 
-          <div class="flex items-center justify-end gap-2">
-            <a-button @click="handleCancel">{{ t('dashboard.cancelBtn') }}</a-button>
-            <a-button type="primary" class="!bg-sky-500 hover:!bg-sky-600" @click="handleApply">
+          <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2" :class="isMobile ? 'pb-safe' : ''">
+            <a-button class="h-10 sm:h-8 !rounded-xl sm:!rounded-lg" @click="handleCancel">{{ t('dashboard.cancelBtn') }}</a-button>
+            <a-button type="primary" class="h-10 sm:h-8 !rounded-xl sm:!rounded-lg !bg-sky-500 hover:!bg-sky-600" @click="handleApply">
               {{ t('dashboard.applyBtn') }}
             </a-button>
           </div>
         </div>
       </div>
     </div>
-  </a-modal>
+  </component>
 </template>

@@ -17,8 +17,9 @@ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
 const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
-  if (breakpoints.smaller('md').value) return '100%'
+  if (isMobile.value) return '100%'
   if (breakpoints.smaller('lg').value) return '80%'
   return 640
 })
@@ -71,35 +72,51 @@ const defaultSupplier = computed(() => {
 <template>
   <a-drawer
     :open="visible"
-    placement="right"
-    :width="drawerWidth"
+    :placement="isMobile ? 'bottom' : 'right'"
+    :width="isMobile ? undefined : drawerWidth"
+    :height="isMobile ? '92vh' : undefined"
     :closable="false"
     :mask-closable="true"
     :z-index="1050"
     :body-style="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
+    :content-wrapper-style="
+      isMobile
+        ? { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }
+        : undefined
+    "
     :header-style="{ display: 'none' }"
     :footer-style="{ display: 'none' }"
     class="custom-product-detail-drawer"
     @close="handleClose"
   >
-    <div v-if="product" class="bg-white flex flex-col h-full text-slate-800">
+    <div v-if="product" class="bg-slate-50 flex flex-col h-full text-slate-800">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
 
       <!-- Drawer Header -->
-      <div class="flex items-center justify-between px-2 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 shrink-0 bg-white">
-        <h3 class="text-base font-bold text-slate-900 leading-tight">
-          {{ t('product.modalDetailTitle') }}
-        </h3>
+      <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 shrink-0 bg-white">
+        <div class="min-w-0 pr-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+            {{ t('product.modalDetailTitle') }}
+          </h3>
+          <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+            {{ `${product.code} • ${product.name}` }}
+          </p>
+        </div>
         <button
           type="button"
           @click="handleClose"
-          class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
+          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
+          aria-label="Đóng"
         >
-          &times;
+          ✕
         </button>
       </div>
 
       <!-- Drawer Content -->
-      <div class="flex-1 px-2 py-3.5 sm:p-6 overflow-y-auto space-y-3.5 sm:space-y-5 bg-slate-50/30">
+      <div class="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3.5 sm:space-y-4">
 
         <!-- Product Summary Header Card -->
         <div class="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3 sm:space-y-4">
@@ -318,11 +335,11 @@ const defaultSupplier = computed(() => {
       </div>
 
       <!-- Drawer Footer -->
-      <div class="flex items-center justify-end gap-2 px-2 sm:px-6 py-3 border-t border-slate-100 bg-white shrink-0 pb-safe">
+      <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 shrink-0 pb-safe">
         <button
           type="button"
           @click="handleClose"
-          class="px-4 h-9 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+          class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
         >
           {{ t('product.closeModal') }}
         </button>
@@ -330,9 +347,9 @@ const defaultSupplier = computed(() => {
         <button
           type="button"
           @click="handleEdit"
-          class="inline-flex items-center justify-center px-4.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
+          class="px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer"
         >
-          <span class="!text-white">{{ t('product.editProductBtn') }}</span>
+          {{ t('product.editProductBtn') }}
         </button>
       </div>
     </div>

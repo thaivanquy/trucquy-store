@@ -41,8 +41,9 @@ const emit = defineEmits<Emits>()
 const toast = useToast()
 const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
-  if (breakpoints.smaller('md').value) return '100%'
+  if (isMobile.value) return '100%'
   if (breakpoints.smaller('lg').value) return '85%'
   return 760
 })
@@ -378,34 +379,45 @@ async function handleSubmit() {
 <template>
   <a-drawer
     :open="visible"
-    placement="right"
-    :width="drawerWidth"
+    :placement="isMobile ? 'bottom' : 'right'"
+    :width="isMobile ? undefined : drawerWidth"
+    :height="isMobile ? '92vh' : undefined"
     :closable="false"
     :mask-closable="true"
     destroy-on-close
     :z-index="1050"
     :body-style="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
+    :content-wrapper-style="
+      isMobile
+        ? { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }
+        : undefined
+    "
     :header-style="{ display: 'none' }"
     :footer-style="{ display: 'none' }"
     class="custom-product-drawer"
     @close="handleCancel"
   >
-    <div class="bg-white flex flex-col h-full">
+    <div class="bg-slate-50 flex flex-col h-full">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
 
-      <div class="flex items-center justify-between px-2 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 shrink-0">
-        <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+      <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white shrink-0">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
           {{ isEdit ? t('product.modalEditTitle') : t('product.modalCreateTitle') }}
         </h3>
         <button
           type="button"
           @click="handleCancel"
-          class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer touch-target-min"
+          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
+          aria-label="Đóng"
         >
-          <span class="text-lg leading-none">&times;</span>
+          ✕
         </button>
       </div>
 
-      <div class="px-2 sm:px-6 pt-1.5 border-b border-slate-100 flex items-center gap-2 sm:gap-6 bg-slate-50/60 shrink-0 text-xs font-semibold overflow-x-auto no-scrollbar">
+      <div class="px-3.5 sm:px-5 pt-1.5 border-b border-slate-200/80 flex items-center gap-2 sm:gap-6 bg-white shrink-0 text-xs font-semibold overflow-x-auto no-scrollbar">
         <button
           type="button"
           @click="activeTab = 'general'"
@@ -866,11 +878,11 @@ async function handleSubmit() {
         </div>
       </form>
 
-      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 sm:gap-2.5 px-2 sm:px-6 py-3 border-t border-slate-100 bg-white sm:bg-slate-50/70 shrink-0 sticky bottom-0 z-20 pb-safe shadow-xs">
+      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 bg-white shrink-0 sticky bottom-0 z-20 pb-safe">
         <button
           type="button"
           @click="handleCancel"
-          class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-colors cursor-pointer text-center"
+          class="w-full sm:w-auto px-4 h-10 sm:h-9 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
         >
           {{ t('product.cancelBtn') }}
         </button>
@@ -879,7 +891,7 @@ async function handleSubmit() {
           type="button"
           @click="handleSubmit"
           :disabled="isSubmitting"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 text-center"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 text-center"
         >
           <span v-if="isSubmitting" class="!text-white">{{ t('product.savingBtn') }}</span>
           <span v-else class="!text-white">{{ isEdit ? t('product.updateSubmitBtn') : t('product.createSubmitBtn') }}</span>

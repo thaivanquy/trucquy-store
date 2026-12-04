@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { formatNumber, formatPrice } from '@/utils/format'
 import type { RevenueChartPoint } from '../types'
@@ -59,12 +60,12 @@ const hoveredPoint = computed(() =>
 
 <template>
   <div class="w-full">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <div>
-        <div class="text-xs text-slate-400">
+    <div class="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+      <div class="min-w-0">
+        <div class="text-[11px] sm:text-xs text-slate-400 truncate">
           {{ metric === 'revenue' ? t('dashboard.chartTotalRevenueTitle') : t('dashboard.chartTotalOrdersTitle') }}
         </div>
-        <div class="text-lg sm:text-xl font-bold text-slate-800">
+        <div class="text-base sm:text-xl font-bold text-slate-800 whitespace-nowrap">
           {{
             metric === 'revenue'
               ? formatPrice(totalMetricValue)
@@ -73,14 +74,34 @@ const hoveredPoint = computed(() =>
         </div>
       </div>
 
-      <a-segmented
-        v-model:value="metric"
-        size="small"
-        :options="[
-          { label: t('dashboard.chartRevenueTab'), value: 'revenue' },
-          { label: t('dashboard.chartOrdersTab'), value: 'orders' },
-        ]"
-      />
+      <div class="inline-flex items-center p-0.5 sm:p-1 rounded-xl bg-slate-100 border border-slate-200/80 gap-0.5 sm:gap-1 shrink-0">
+        <button
+          type="button"
+          @click="metric = 'revenue'"
+          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all duration-200 cursor-pointer select-none whitespace-nowrap"
+          :class="
+            metric === 'revenue'
+              ? 'bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+          "
+        >
+          <DollarCircleOutlined class="text-[11px] sm:text-xs" />
+          <span>{{ t('dashboard.chartRevenueTab') }}</span>
+        </button>
+        <button
+          type="button"
+          @click="metric = 'orders'"
+          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all duration-200 cursor-pointer select-none whitespace-nowrap"
+          :class="
+            metric === 'orders'
+              ? 'bg-gradient-to-r from-cyan-500 to-sky-500 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+          "
+        >
+          <ShoppingCartOutlined class="text-[11px] sm:text-xs" />
+          <span>{{ t('dashboard.chartOrdersTab') }}</span>
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="h-56 flex items-center justify-center">

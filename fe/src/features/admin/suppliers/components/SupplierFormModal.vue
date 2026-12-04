@@ -39,8 +39,9 @@ const { t } = useI18n()
 const supplierStore = useSupplierStore()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
-  if (breakpoints.smaller('md').value) return '100%'
+  if (isMobile.value) return '100%'
   if (breakpoints.smaller('lg').value) return '85%'
   return 680
 })
@@ -265,30 +266,46 @@ async function handleSubmit() {
 <template>
   <a-drawer
     :open="visible"
-    placement="right"
-    :width="drawerWidth"
+    :placement="isMobile ? 'bottom' : 'right'"
+    :width="isMobile ? undefined : drawerWidth"
+    :height="isMobile ? '92vh' : undefined"
     :closable="false"
     :mask-closable="true"
     destroy-on-close
     :z-index="1050"
     :body-style="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
+    :content-wrapper-style="
+      isMobile
+        ? { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' }
+        : undefined
+    "
     :header-style="{ display: 'none' }"
     :footer-style="{ display: 'none' }"
     class="custom-supplier-drawer"
     @close="emit('update:visible', false)"
   >
-    <div class="bg-white flex flex-col h-full">
+    <div class="bg-slate-50 flex flex-col h-full">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
 
-      <div class="flex items-center justify-between px-2 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 shrink-0">
-        <h3 class="text-base font-bold text-slate-900 leading-tight">
-          {{ isView ? t('supplier.modalDetailTitle') : isEdit ? t('supplier.modalEditTitle') : t('supplier.modalCreateTitle') }}
-        </h3>
+      <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+            {{ isView ? t('supplier.modalDetailTitle') : isEdit ? t('supplier.modalEditTitle') : t('supplier.modalCreateTitle') }}
+          </h3>
+          <p v-if="isView && supplier" class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+            {{ `${supplier.code} • ${supplier.name}` }}
+          </p>
+        </div>
         <button
           type="button"
           @click="emit('update:visible', false)"
-          class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
+          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
+          aria-label="Đóng"
         >
-          &times;
+          ✕
         </button>
       </div>
 
@@ -297,131 +314,118 @@ async function handleSubmit() {
       </div>
 
       <template v-else>
-
-        <div v-if="isView" class="flex-1 overflow-y-auto px-2 sm:px-6 py-3.5 sm:py-5 space-y-4">
-
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-            {{ t('supplier.sectionBasic') }}
-          </h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.nameLabel') }}</span>
-              <span class="font-semibold text-slate-800 text-base">{{ form.name || '—' }}</span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.colStatus') }}</span>
-              <span
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
-                :class="form.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'"
-              >
-                {{ form.is_active ? t('supplier.statusActive') : t('supplier.statusInactive') }}
-              </span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.phoneLabel') }}</span>
-              <a v-if="form.phone" :href="`tel:${form.phone}`" class="font-medium text-sky-600 hover:underline">
-                {{ form.phone }}
-              </a>
-              <span v-else class="text-slate-400">—</span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.emailLabel') }}</span>
-              <a v-if="form.email" :href="`mailto:${form.email}`" class="font-medium text-sky-600 hover:underline">
-                {{ form.email }}
-              </a>
-              <span v-else class="text-slate-400">—</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-            {{ t('supplier.sectionContact') }}
-          </h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.contactPersonLabel') }}</span>
-              <span class="font-medium text-slate-800">{{ form.contact_person || '—' }}</span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.contactPhoneLabel') }}</span>
-              <span class="font-medium text-slate-800">{{ form.contact_phone || '—' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            {{ t('supplier.addressLabel') }}
-          </h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm mb-2.5">
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.provinceLabel') }}</span>
-              <span class="font-medium text-slate-800">{{ selectedProvince?.name || (props.supplier?.province?.name || '—') }}</span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.wardLabel') }}</span>
-              <span class="font-medium text-slate-800">{{ selectedWard?.name || (props.supplier?.ward?.name || '—') }}</span>
-            </div>
-          </div>
-          <div class="text-sm">
-            <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.addressLabel') }}</span>
-            <span class="font-medium text-slate-800 leading-relaxed">{{ form.address || '—' }}</span>
-          </div>
-        </div>
-
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-            {{ t('supplier.sectionBank') }}
-          </h4>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.bankNameLabel') }}</span>
-              <div class="flex items-center gap-2 mt-0.5">
-                <img v-if="selectedBank?.logo" :src="selectedBank.logo" class="w-5 h-5 object-contain rounded shrink-0" alt="logo" />
-                <span class="font-medium text-slate-800">{{ form.bank_name || '—' }}</span>
+        <!-- ================= VIEW (DETAIL) MODE ================= -->
+        <div v-if="isView" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+          <!-- Profile Hero Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-400 text-white font-bold text-base sm:text-lg flex items-center justify-center shrink-0 shadow-xs">
+                {{ (form.name || 'N').charAt(0).toUpperCase() }}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span v-if="form.code" class="font-mono text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                    {{ form.code }}
+                  </span>
+                  <span
+                    class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                    :class="form.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                  >
+                    {{ form.is_active ? t('supplier.statusActive') : t('supplier.statusInactive') }}
+                  </span>
+                </div>
+                <p class="text-sm sm:text-base font-bold text-slate-900 truncate mt-1">
+                  {{ form.name || '—' }}
+                </p>
               </div>
             </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.bankAccountLabel') }}</span>
-              <span class="font-mono font-bold text-sky-700 text-sm">{{ form.bank_account || '—' }}</span>
+
+            <a
+              v-if="form.phone"
+              :href="`tel:${form.phone}`"
+              class="w-9 h-9 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 transition-colors"
+              :title="form.phone"
+            >
+              <PhoneOutlined class="text-base" />
+            </a>
+          </div>
+
+          <!-- Contact & Address Key-Value Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden divide-y divide-slate-100">
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.phoneLabel') }}</span>
+              <a v-if="form.phone" :href="`tel:${form.phone}`" class="font-semibold text-sky-600 text-right">{{ form.phone }}</a>
+              <span v-else class="text-slate-400">—</span>
             </div>
-            <div>
-              <span class="text-xs text-slate-400 block mb-0.5">{{ t('supplier.bankAccountNameLabel') }}</span>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.emailLabel') }}</span>
+              <a v-if="form.email" :href="`mailto:${form.email}`" class="font-medium text-sky-600 text-right truncate">{{ form.email }}</a>
+              <span v-else class="text-slate-400">—</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.contactPersonLabel') }}</span>
+              <span class="font-medium text-slate-800 text-right">
+                {{ [form.contact_person, form.contact_phone].filter(Boolean).join(' • ') || '—' }}
+              </span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.addressLabel') }}</span>
+              <span class="font-medium text-slate-800 text-right leading-snug">
+                {{
+                  [
+                    form.address,
+                    selectedWard?.name || props.supplier?.ward?.name,
+                    selectedProvince?.name || props.supplier?.province?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || '—'
+                }}
+              </span>
+            </div>
+            <div v-if="form.note" class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.noteLabel') }}</span>
+              <span class="text-slate-700 text-right whitespace-pre-line leading-snug">{{ form.note }}</span>
+            </div>
+          </div>
+
+          <!-- Bank Info Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden divide-y divide-slate-100">
+            <div class="px-3.5 py-2.5 bg-slate-50/70 flex items-center gap-2">
+              <BankOutlined class="text-amber-500 text-sm" />
+              <span class="text-xs font-bold text-slate-700">{{ t('supplier.sectionBank') }}</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.bankNameLabel') }}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <img v-if="selectedBank?.logo" :src="selectedBank.logo" class="w-4 h-4 object-contain rounded shrink-0" alt="logo" />
+                <span class="font-medium text-slate-800 truncate">{{ form.bank_name || '—' }}</span>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.bankAccountLabel') }}</span>
+              <span class="font-mono font-bold text-sky-700">{{ form.bank_account || '—' }}</span>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="text-slate-500 shrink-0">{{ t('supplier.bankAccountNameLabel') }}</span>
               <span class="font-semibold text-slate-800 uppercase text-xs">{{ form.bank_account_name || '—' }}</span>
             </div>
           </div>
         </div>
 
-        <div v-if="form.note" class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-2">
-            <span class="w-2 h-2 rounded-full bg-violet-500"></span>
-            {{ t('supplier.noteLabel') }}
-          </h4>
-          <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{{ form.note }}</p>
-        </div>
-      </div>
-
       <form
         v-else
         @submit.prevent="handleSubmit"
         id="supplier-form"
-        class="flex-1 overflow-y-auto px-2 sm:px-6 py-4 space-y-4 pb-20 sm:pb-8"
+        class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 sm:space-y-4"
       >
-
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
             <span class="w-2 h-2 rounded-full bg-sky-500"></span>
             {{ t('supplier.sectionBasic') }}
           </h4>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div v-if="isEdit">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div v-if="isEdit" class="col-span-2 sm:col-span-1">
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.codeLabel') }}
               </label>
@@ -429,21 +433,21 @@ async function handleSubmit() {
                 :value="form.code"
                 readonly
                 disabled
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 class="!rounded-lg font-mono uppercase !text-sm !bg-slate-100 !text-slate-500 cursor-not-allowed"
               >
                 <template #prefix><BarcodeOutlined class="text-slate-400 text-sm mr-0.5" /></template>
               </a-input>
             </div>
 
-            <div :class="{ 'md:col-span-2': !isEdit }">
+            <div class="col-span-2" :class="{ 'sm:col-span-1': isEdit }">
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.nameLabel') }} <span class="text-rose-500">*</span>
               </label>
               <a-input
                 v-model:value="form.name"
                 :placeholder="t('supplier.namePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="200"
                 :status="errors.name ? 'error' : ''"
                 class="!rounded-lg !text-sm"
@@ -456,14 +460,14 @@ async function handleSubmit() {
               </span>
             </div>
 
-            <div>
+            <div class="col-span-2 sm:col-span-1">
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.phoneLabel') }}
               </label>
               <a-input
                 v-model:value="form.phone"
                 :placeholder="t('supplier.phonePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="20"
                 :status="errors.phone ? 'error' : ''"
                 class="!rounded-lg !text-sm"
@@ -476,14 +480,14 @@ async function handleSubmit() {
               </span>
             </div>
 
-            <div>
+            <div class="col-span-2 sm:col-span-1">
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.emailLabel') }}
               </label>
               <a-input
                 v-model:value="form.email"
                 :placeholder="t('supplier.emailPlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="150"
                 :status="errors.email ? 'error' : ''"
                 class="!rounded-lg !text-sm"
@@ -498,12 +502,12 @@ async function handleSubmit() {
           </div>
         </div>
 
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
             <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
             {{ t('supplier.sectionContact') }}
           </h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.contactPersonLabel') }}
@@ -511,7 +515,7 @@ async function handleSubmit() {
               <a-input
                 v-model:value="form.contact_person"
                 :placeholder="t('supplier.contactPersonPlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="150"
                 class="!rounded-lg !text-sm"
               >
@@ -526,7 +530,7 @@ async function handleSubmit() {
               <a-input
                 v-model:value="form.contact_phone"
                 :placeholder="t('supplier.contactPhonePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="20"
                 class="!rounded-lg !text-sm"
               >
@@ -536,12 +540,12 @@ async function handleSubmit() {
           </div>
         </div>
 
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             {{ t('supplier.sectionTaxAddress') }}
           </h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.provinceLabel') }}
@@ -549,7 +553,7 @@ async function handleSubmit() {
               <a-select
                 v-model:value="form.province_id"
                 :placeholder="t('supplier.provincePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 class="w-full !rounded-lg !text-sm"
                 allow-clear
                 show-search
@@ -576,7 +580,7 @@ async function handleSubmit() {
                 :placeholder="form.province_id ? t('supplier.wardPlaceholder') : 'Chọn tỉnh thành trước'"
                 :disabled="!form.province_id"
                 :loading="isLoadingWards"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 class="w-full !rounded-lg !text-sm"
                 allow-clear
                 show-search
@@ -592,30 +596,30 @@ async function handleSubmit() {
                 </a-select-option>
               </a-select>
             </div>
-          </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">
-              {{ t('supplier.addressLabel') }}
-            </label>
-            <a-input
-              v-model:value="form.address"
-              :placeholder="t('supplier.addressPlaceholder')"
-              size="middle"
-              maxlength="255"
-              class="!rounded-lg !text-sm"
-            >
-              <template #prefix><HomeOutlined class="text-slate-400 text-sm mr-0.5" /></template>
-            </a-input>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">
+                {{ t('supplier.addressLabel') }}
+              </label>
+              <a-input
+                v-model:value="form.address"
+                :placeholder="t('supplier.addressPlaceholder')"
+                :size="isMobile ? 'large' : 'middle'"
+                maxlength="255"
+                class="!rounded-lg !text-sm"
+              >
+                <template #prefix><HomeOutlined class="text-slate-400 text-sm mr-0.5" /></template>
+              </a-input>
+            </div>
           </div>
         </div>
 
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-2">
             <span class="w-2 h-2 rounded-full bg-amber-500"></span>
             {{ t('supplier.sectionBank') }}
           </h4>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 {{ t('supplier.bankNameLabel') }}
@@ -623,7 +627,7 @@ async function handleSubmit() {
               <a-select
                 v-model:value="form.bank_name"
                 :placeholder="t('supplier.bankNamePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 class="w-full !rounded-lg !text-sm"
                 allow-clear
                 show-search
@@ -651,7 +655,7 @@ async function handleSubmit() {
               <a-input
                 v-model:value="form.bank_account"
                 :placeholder="t('supplier.bankAccountPlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="50"
                 class="!rounded-lg font-mono !text-sm"
               />
@@ -664,7 +668,7 @@ async function handleSubmit() {
               <a-input
                 v-model:value="form.bank_account_name"
                 :placeholder="t('supplier.bankAccountNamePlaceholder')"
-                size="middle"
+                :size="isMobile ? 'large' : 'middle'"
                 maxlength="150"
                 class="!rounded-lg !text-sm uppercase"
               />
@@ -672,8 +676,8 @@ async function handleSubmit() {
           </div>
         </div>
 
-        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 p-3.5">
-          <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-2">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-violet-500"></span>
             {{ t('supplier.noteLabel') }}
           </h4>
@@ -689,12 +693,12 @@ async function handleSubmit() {
       </form>
       </template>
 
-      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 sm:gap-2.5 px-2 sm:px-6 py-3 border-t border-slate-100 bg-white shrink-0 sticky bottom-0 z-20 pb-safe shadow-xs">
+      <div class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-200 bg-white shrink-0 sticky bottom-0 z-20 pb-safe">
 
         <template v-if="isView">
           <button
             type="button"
-            class="w-full sm:w-auto px-4 h-10 sm:h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
+            class="w-full sm:w-auto px-4 h-10 sm:h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
             @click="emit('update:visible', false)"
           >
             {{ t('supplier.cancelModal') }}
@@ -703,7 +707,7 @@ async function handleSubmit() {
             type="button"
             @click="switchToEditMode"
             :disabled="isLoadingData"
-            class="w-full sm:w-auto inline-flex items-center justify-center px-5 h-10 sm:h-9 rounded-lg bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 select-none"
+            class="w-full sm:w-auto inline-flex items-center justify-center px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 select-none"
           >
             <span class="!text-white text-white leading-none">{{ t('supplier.editBtn') }}</span>
           </button>
@@ -712,7 +716,7 @@ async function handleSubmit() {
         <template v-else>
           <button
             type="button"
-            class="w-full sm:w-auto px-4 h-10 sm:h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
+            class="w-full sm:w-auto px-4 h-10 sm:h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
             @click="emit('update:visible', false)"
           >
             {{ t('supplier.cancelModal') }}
@@ -721,7 +725,7 @@ async function handleSubmit() {
             type="submit"
             form="supplier-form"
             :disabled="isLoadingData || isSubmitting"
-            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-10 sm:h-9 rounded-lg bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
           >
             <span v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
             <span class="!text-white text-white leading-none">

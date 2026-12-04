@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
   SearchOutlined,
   UserAddOutlined,
@@ -14,6 +15,8 @@ import type { PosCustomer } from '../types'
 const { t } = useI18n()
 const posStore = usePosStore()
 const toast = useToast()
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 
 const activeTabKey = ref<'search' | 'create'>('search')
 const searchKeyword = ref<string>('')
@@ -87,24 +90,54 @@ async function handleCreateCustomer() {
 </script>
 
 <template>
-  <a-modal
+  <component
+    :is="isMobile ? 'a-drawer' : 'a-modal'"
     v-model:open="posStore.isCustomerModalOpen"
-    :title="null"
-    :footer="null"
-    :width="540"
-    centered
-    destroyOnClose
+    v-bind="
+      isMobile
+        ? {
+            placement: 'bottom',
+            height: '88vh',
+            closable: false,
+            bodyStyle: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+            contentWrapperStyle: { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' },
+          }
+        : {
+            title: null,
+            footer: null,
+            width: 540,
+            centered: true,
+            destroyOnClose: true,
+          }
+    "
   >
-    <div class="py-2">
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div>
-          <h3 class="text-base font-bold text-slate-800">{{ t('pos.customerModalTitle') }}</h3>
-        </div>
+    <div class="flex flex-col h-full" :class="isMobile ? 'bg-slate-50' : 'py-2'">
+      <!-- Mobile Drag Handle -->
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
       </div>
 
+      <!-- Modal Header -->
+      <div
+        class="flex items-center justify-between shrink-0"
+        :class="isMobile ? 'px-4 py-3 bg-white border-b border-slate-200/80' : 'pb-3 border-b border-slate-100'"
+      >
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">{{ t('pos.customerModalTitle') }}</h3>
+        <button
+          v-if="isMobile"
+          type="button"
+          @click="posStore.isCustomerModalOpen = false"
+          class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-700 flex items-center justify-center text-xs cursor-pointer"
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div :class="isMobile ? 'flex-1 flex flex-col min-h-0 overflow-hidden' : ''">
+      <div :class="isMobile ? 'p-3.5 pb-0 shrink-0' : ''">
       <!-- Segmented Tabs -->
-      <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200 my-3">
+      <div class="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 border border-slate-200/80 gap-1 shrink-0" :class="isMobile ? '' : 'my-3'">
         <button
           type="button"
           @click="activeTabKey = 'search'"
@@ -133,20 +166,24 @@ async function handleCreateCustomer() {
           <span>{{ t('pos.createCustomerTab') }}</span>
         </button>
       </div>
+      </div>
 
       <!-- TAB 1: Search Customer -->
-      <div v-if="activeTabKey === 'search'" class="space-y-3">
-        <div class="relative">
+      <div v-if="activeTabKey === 'search'" :class="isMobile ? 'flex-1 flex flex-col min-h-0 gap-3 p-3.5 pb-safe' : 'space-y-3'">
+        <div class="relative shrink-0">
           <input
             v-model="searchKeyword"
             type="text"
             :placeholder="t('pos.searchCustomerPlaceholder')"
-            class="w-full h-10 pl-9 pr-4 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+            class="w-full h-10 pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
           <SearchOutlined class="absolute left-3 top-3 text-slate-400 text-sm" />
         </div>
 
-        <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+        <div
+          class="overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white"
+          :class="isMobile ? 'flex-1 min-h-0' : 'max-h-72'"
+        >
           <div v-if="posStore.isLoadingCustomers" class="py-8 text-center">
             <a-spin size="small" />
           </div>
@@ -202,7 +239,8 @@ async function handleCreateCustomer() {
       </div>
 
       <!-- TAB 2: Create Customer -->
-      <div v-else class="space-y-3 py-1">
+      <template v-else>
+        <div :class="isMobile ? 'flex-1 overflow-y-auto p-3.5 space-y-3' : 'space-y-3 py-1'">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">
             {{ t('pos.fullNameLabel') }} <span class="text-rose-500">*</span>:
@@ -237,21 +275,25 @@ async function handleCreateCustomer() {
           />
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">{{ t('pos.emailLabel') }}</label>
-          <input
-            v-model="newEmail"
-            type="email"
-            placeholder="example@gmail.com"
-            class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
-          />
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">{{ t('pos.emailLabel') }}</label>
+            <input
+              v-model="newEmail"
+              type="email"
+              placeholder="example@gmail.com"
+              class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+            />
+          </div>
         </div>
 
-        <div class="pt-2 flex justify-end gap-2">
+        <div
+          class="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0"
+          :class="isMobile ? 'px-4 py-3 bg-white border-t border-slate-200 sticky bottom-0 z-10 pb-safe' : 'pt-3'"
+        >
           <button
             type="button"
             @click="activeTabKey = 'search'"
-            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-colors"
+            class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
           >
             {{ t('pos.backBtn') }}
           </button>
@@ -259,13 +301,14 @@ async function handleCreateCustomer() {
             type="button"
             :disabled="posStore.isCreatingCustomer"
             @click="handleCreateCustomer"
-            class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-sky-500/30 transition-all cursor-pointer inline-flex items-center gap-1.5"
+            class="px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm shadow-xs transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
             <a-spin v-if="posStore.isCreatingCustomer" size="small" />
             <span>{{ t('pos.saveAndSelectBtn') }}</span>
           </button>
         </div>
+      </template>
       </div>
     </div>
-  </a-modal>
+  </component>
 </template>

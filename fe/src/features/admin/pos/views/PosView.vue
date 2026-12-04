@@ -65,37 +65,42 @@ onUnmounted(() => {
 <template>
   <div class="flex-1 min-h-0 w-full h-full flex flex-col bg-slate-100 overflow-hidden select-none">
     <!-- Mobile Switcher (Only visible on small screens < md) -->
-    <div class="flex md:hidden bg-white border-b border-slate-200 px-3 py-1.5 shrink-0">
-      <div class="flex rounded-lg bg-slate-100 p-1 w-full border border-slate-200">
+    <div class="flex md:hidden bg-white border-b border-slate-200/80 px-3 py-2 shrink-0 shadow-2xs">
+      <div class="grid grid-cols-2 rounded-2xl bg-slate-100/90 p-1 w-full border border-slate-200/70 gap-1">
         <button
           type="button"
           @click="mobileActiveTab = 'catalog'"
-          class="flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          class="py-2 px-3 text-xs font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer select-none"
           :class="
             mobileActiveTab === 'catalog'
-              ? 'bg-white shadow-xs text-sky-600'
-              : 'text-slate-600'
+              ? 'bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           "
         >
-          <AppstoreOutlined class="text-xs" />
+          <AppstoreOutlined class="text-sm" />
           <span>{{ t('pos.productsTab') }}</span>
         </button>
 
         <button
           type="button"
           @click="mobileActiveTab = 'cart'"
-          class="flex-1 py-1.5 text-xs font-bold rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer relative"
+          class="py-2 px-3 text-xs font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer select-none"
           :class="
             mobileActiveTab === 'cart'
-              ? 'bg-white shadow-xs text-sky-600'
-              : 'text-slate-600'
+              ? 'bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
           "
         >
-          <ShoppingCartOutlined class="text-xs" />
+          <ShoppingCartOutlined class="text-sm" />
           <span>{{ t('pos.cartTab') }}</span>
           <span
             v-if="posStore.totalCartItemsCount > 0"
-            class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-sky-500 text-white ml-1"
+            class="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center leading-none transition-colors"
+            :class="
+              mobileActiveTab === 'cart'
+                ? 'bg-white text-sky-600'
+                : 'bg-sky-500 text-white'
+            "
           >
             {{ posStore.totalCartItemsCount }}
           </span>

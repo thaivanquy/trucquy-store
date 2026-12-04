@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { PrinterOutlined } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
@@ -6,6 +7,8 @@ import { formatPrice } from '@/utils/format'
 
 const { t } = useI18n()
 const posStore = usePosStore()
+const breakpoints = useBreakpoints(breakpointsTailwind)
+const isMobile = breakpoints.smaller('md')
 
 function handlePrint() {
   window.print()
@@ -17,16 +20,34 @@ function handleClose() {
 </script>
 
 <template>
-  <a-modal
+  <component
+    :is="isMobile ? 'a-drawer' : 'a-modal'"
     v-model:open="posStore.isReceiptModalOpen"
-    :title="null"
-    :footer="null"
-    :width="420"
-    centered
-    destroyOnClose
+    v-bind="
+      isMobile
+        ? {
+            placement: 'bottom',
+            height: '90vh',
+            closable: false,
+            bodyStyle: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+            contentWrapperStyle: { borderTopLeftRadius: '20px', borderTopRightRadius: '20px', overflow: 'hidden' },
+          }
+        : {
+            title: null,
+            footer: null,
+            width: 420,
+            centered: true,
+            destroyOnClose: true,
+          }
+    "
     class="pos-receipt-modal"
   >
-    <div v-if="posStore.currentReceipt" class="py-2">
+    <div v-if="posStore.currentReceipt" class="flex flex-col h-full" :class="isMobile ? 'bg-slate-50' : 'py-2'">
+      <div v-if="isMobile" class="bg-white pt-2 pb-1 flex justify-center shrink-0">
+        <div class="w-10 h-1 rounded-full bg-slate-300" />
+      </div>
+
+      <div :class="isMobile ? 'flex-1 overflow-y-auto p-3.5' : ''">
       <!-- Receipt Preview Sheet (K80 Standard 80mm format) -->
       <div
         id="pos-printable-receipt"
@@ -160,27 +181,31 @@ function handleClose() {
           </div>
         </div>
       </div>
+      </div>
 
       <!-- Action buttons -->
-      <div class="mt-4 flex items-center justify-end gap-2">
+      <div
+        class="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 shrink-0"
+        :class="isMobile ? 'px-4 py-3 bg-white border-t border-slate-200 pb-safe' : 'mt-4'"
+      >
         <button
           type="button"
           @click="handleClose"
-          class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-colors cursor-pointer"
+          class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-colors cursor-pointer"
         >
           {{ t('pos.closeBtn') }}
         </button>
         <button
           type="button"
           @click="handlePrint"
-          class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-sky-500/30 transition-all cursor-pointer"
+          class="px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
         >
           <PrinterOutlined class="text-sm" />
           <span>{{ t('pos.printBtn') }}</span>
         </button>
       </div>
     </div>
-  </a-modal>
+  </component>
 </template>
 
 <style>
