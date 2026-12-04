@@ -376,7 +376,8 @@ async function handleLogout() {
       <a-layout class="bg-slate-100 flex flex-col flex-1 min-w-0 min-h-0 h-screen overflow-hidden">
 
         <a-layout-header
-          class="!bg-white !px-2 sm:!px-6 !h-16 shrink-0 flex items-center justify-between border-b border-slate-200/80 z-20 shadow-xs admin-header leading-normal"
+          class="!bg-white !px-2 sm:!px-6 !h-16 flex items-center justify-between border-b border-slate-200/80 shadow-xs admin-header leading-normal"
+          :class="isMobile ? 'fixed top-0 left-0 right-0 z-40' : 'shrink-0 z-20'"
         >
 
           <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
@@ -618,7 +619,10 @@ async function handleLogout() {
 
         <a-layout-content
           class="flex-1 min-h-0 min-w-0 flex flex-col"
-          :class="route.meta?.noScroll ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden admin-main-scroll'"
+          :class="[
+            route.meta?.noScroll ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden admin-main-scroll',
+            isMobile ? 'pt-16' : '',
+          ]"
         >
           <div
             class="w-full"
