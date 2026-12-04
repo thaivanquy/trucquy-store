@@ -11,6 +11,8 @@
 }
 
 html {
+  height: auto;
+  min-height: 100dvh;
   scroll-behavior: smooth;
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
@@ -19,6 +21,8 @@ html {
 body {
   margin: 0;
   padding: 0;
+  height: auto;
+  min-height: 100dvh;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

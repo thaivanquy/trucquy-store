@@ -620,70 +620,77 @@ async function handleLogout() {
         <a-layout-content
           class="flex-1 min-h-0 min-w-0 flex flex-col"
           :class="[
-            route.meta?.noScroll ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden admin-main-scroll',
+            route.meta?.noScroll ? 'overflow-hidden' : 'md:overflow-y-auto md:overflow-x-hidden admin-main-scroll',
             isMobile ? 'pt-16' : '',
           ]"
         >
           <div
             class="w-full"
-            :class="
+            :class="[
               route.meta?.noPadding
                 ? 'flex-1 min-h-0 h-full flex flex-col'
-                : 'px-3 py-3 sm:p-5 md:p-6 max-w-[1920px] mx-auto'
-            "
+                : 'px-3 py-3 sm:p-5 md:p-6 max-w-[1920px] mx-auto',
+              isMobile
+                ? route.meta?.noPadding
+                  ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]'
+                  : 'pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]'
+                : '',
+            ]"
           >
             <RouterView />
           </div>
         </a-layout-content>
 
         <!-- Mobile App Bottom Navigation Bar -->
-        <nav
-          v-if="isMobile"
-          class="shrink-0 bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] z-30 bottom-nav-safe overflow-visible"
-          aria-label="Mobile Bottom Navigation"
-        >
-          <div class="flex items-end justify-around h-14 px-1 overflow-visible">
-            <button
-              v-for="tab in mobileNavTabs"
-              :key="tab.key"
-              type="button"
-              @click="handleMobileTabClick(tab.key)"
-              class="relative flex flex-col items-center justify-end flex-1 h-full pb-1.5 transition-colors select-none cursor-pointer"
-              :class="tab.active ? 'text-sky-600 font-semibold' : 'text-slate-500 hover:text-sky-600'"
-            >
-              <!-- White cover to blend raised dome seamlessly into the navbar -->
-              <span
-                v-if="tab.active"
-                class="absolute bottom-0 inset-x-0 h-7 bg-white pointer-events-none z-0"
-              />
-
-              <!-- Raised circular dome when active -->
-              <span
-                class="relative z-10 flex items-center justify-center transition-all duration-200"
-                :class="
-                  tab.active
-                    ? 'w-12 h-12 rounded-full bg-white -translate-y-3 shadow-[0_-4px_10px_rgba(15,23,42,0.08)] border-t border-slate-200/80 mb-[-10px]'
-                    : 'w-7 h-7 mb-0.5'
-                "
+        <Teleport to="body">
+          <nav
+            v-if="isMobile"
+            class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] bottom-nav-safe overflow-visible"
+            aria-label="Mobile Bottom Navigation"
+          >
+            <div class="flex items-end justify-around h-14 px-1 overflow-visible">
+              <button
+                v-for="tab in mobileNavTabs"
+                :key="tab.key"
+                type="button"
+                @click="handleMobileTabClick(tab.key)"
+                class="relative flex flex-col items-center justify-end flex-1 h-full pb-1.5 transition-colors select-none cursor-pointer"
+                :class="tab.active ? 'text-sky-600 font-semibold' : 'text-slate-500 hover:text-sky-600'"
               >
+                <!-- White cover to blend raised dome seamlessly into the navbar -->
                 <span
-                  class="flex items-center justify-center transition-all duration-200"
+                  v-if="tab.active"
+                  class="absolute bottom-0 inset-x-0 h-7 bg-white pointer-events-none z-0"
+                />
+
+                <!-- Raised circular dome when active -->
+                <span
+                  class="relative z-10 flex items-center justify-center transition-all duration-200"
                   :class="
                     tab.active
-                      ? 'w-9 h-9 rounded-full bg-sky-50 border-2 border-sky-500 text-sky-600'
-                      : 'text-slate-500'
+                      ? 'w-12 h-12 rounded-full bg-white -translate-y-3 shadow-[0_-4px_10px_rgba(15,23,42,0.08)] border-t border-slate-200/80 mb-[-10px]'
+                      : 'w-7 h-7 mb-0.5'
                   "
                 >
-                  <component :is="tab.icon" class="text-lg leading-none" />
+                  <span
+                    class="flex items-center justify-center transition-all duration-200"
+                    :class="
+                      tab.active
+                        ? 'w-9 h-9 rounded-full bg-sky-50 border-2 border-sky-500 text-sky-600'
+                        : 'text-slate-500'
+                    "
+                  >
+                    <component :is="tab.icon" class="text-lg leading-none" />
+                  </span>
                 </span>
-              </span>
 
-              <span class="relative z-10 text-[10px] leading-tight truncate max-w-full px-1">
-                {{ tab.label }}
-              </span>
-            </button>
-          </div>
-        </nav>
+                <span class="relative z-10 text-[10px] leading-tight truncate max-w-full px-1">
+                  {{ tab.label }}
+                </span>
+              </button>
+            </div>
+          </nav>
+        </Teleport>
 
         <!-- Mobile Bottom Sheet for More Menu Items -->
         <a-drawer
