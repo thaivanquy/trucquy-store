@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { PrinterOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons-vue'
+import { PrinterOutlined } from '@ant-design/icons-vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice } from '@/utils/format'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 
 function handlePrint() {
@@ -39,11 +41,11 @@ function handleClose() {
             {{ posStore.currentReceipt.store_info.address }}
           </p>
           <p class="text-[11px] text-slate-600">
-            ĐT: {{ posStore.currentReceipt.store_info.phone }} • Hotline: {{ posStore.currentReceipt.store_info.hotline }}
+            {{ t('pos.receiptPhonePrefix') }} {{ posStore.currentReceipt.store_info.phone }} • {{ t('pos.receiptHotlinePrefix') }} {{ posStore.currentReceipt.store_info.hotline }}
           </p>
           <div class="mt-2 text-center">
             <span class="text-sm font-bold tracking-wider uppercase font-sans border-y border-slate-800 py-0.5 px-3 inline-block">
-              HÓA ĐƠN BÁN LẺ
+              {{ t('pos.receiptTitle') }}
             </span>
           </div>
         </div>
@@ -51,19 +53,19 @@ function handleClose() {
         <!-- Order Meta -->
         <div class="py-2.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
           <div class="flex justify-between">
-            <span>Mã HĐ:</span>
+            <span>{{ t('pos.receiptOrderCode') }}</span>
             <strong class="text-slate-900">{{ posStore.currentReceipt.order_code }}</strong>
           </div>
           <div class="flex justify-between">
-            <span>Thời gian:</span>
+            <span>{{ t('pos.receiptTime') }}</span>
             <span>{{ posStore.currentReceipt.created_at }}</span>
           </div>
           <div class="flex justify-between">
-            <span>Thu ngân:</span>
+            <span>{{ t('pos.receiptCashier') }}</span>
             <span>{{ posStore.currentReceipt.cashier_name }}</span>
           </div>
           <div class="flex justify-between">
-            <span>Khách hàng:</span>
+            <span>{{ t('pos.receiptCustomer') }}</span>
             <span>
               {{ posStore.currentReceipt.customer_name }}
               {{ posStore.currentReceipt.customer_phone ? `(${posStore.currentReceipt.customer_phone})` : '' }}
@@ -74,9 +76,9 @@ function handleClose() {
         <!-- Items Table -->
         <div class="py-2.5 border-b border-dashed border-slate-300">
           <div class="grid grid-cols-12 font-bold text-slate-900 pb-1.5 border-b border-slate-200 text-[11px]">
-            <span class="col-span-6">Tên hàng</span>
-            <span class="col-span-2 text-center">SL</span>
-            <span class="col-span-4 text-right">T.Tiền</span>
+            <span class="col-span-6">{{ t('pos.receiptItemName') }}</span>
+            <span class="col-span-2 text-center">{{ t('pos.receiptQty') }}</span>
+            <span class="col-span-4 text-right">{{ t('pos.receiptAmount') }}</span>
           </div>
 
           <div class="divide-y divide-slate-100 py-1">
@@ -109,19 +111,19 @@ function handleClose() {
         <!-- Calculations -->
         <div class="py-2.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
           <div class="flex justify-between">
-            <span>Tổng tiền hàng ({{ posStore.currentReceipt.total_items }} món):</span>
+            <span>{{ t('pos.receiptTotalItems', { count: posStore.currentReceipt.total_items }) }}</span>
             <span>{{ formatPrice(posStore.currentReceipt.subtotal) }}</span>
           </div>
           <div v-if="posStore.currentReceipt.discount_amount > 0" class="flex justify-between text-rose-600">
-            <span>Chiết khấu:</span>
+            <span>{{ t('pos.receiptDiscount') }}</span>
             <span>-{{ formatPrice(posStore.currentReceipt.discount_amount) }}</span>
           </div>
           <div v-if="posStore.currentReceipt.vat_amount > 0" class="flex justify-between">
-            <span>Thuế VAT:</span>
+            <span>{{ t('pos.receiptVat') }}</span>
             <span>{{ formatPrice(posStore.currentReceipt.vat_amount) }}</span>
           </div>
           <div class="flex justify-between text-sm font-black pt-1 border-t border-slate-800 text-slate-900 font-sans">
-            <span>TỔNG CỘNG:</span>
+            <span>{{ t('pos.receiptGrandTotal') }}</span>
             <span>{{ formatPrice(posStore.currentReceipt.final_total) }}</span>
           </div>
         </div>
@@ -129,28 +131,28 @@ function handleClose() {
         <!-- Payment details -->
         <div class="py-2 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
           <div class="flex justify-between">
-            <span>Hình thức:</span>
+            <span>{{ t('pos.receiptPaymentMethod') }}</span>
             <span class="font-bold">{{ posStore.currentReceipt.payment_method_label }}</span>
           </div>
           <div class="flex justify-between">
-            <span>Tiền khách trả:</span>
+            <span>{{ t('pos.receiptCustomerPaid') }}</span>
             <span>{{ formatPrice(posStore.currentReceipt.customer_paid) }}</span>
           </div>
           <div class="flex justify-between font-bold text-slate-900">
-            <span>Tiền thối lại:</span>
+            <span>{{ t('pos.receiptChange') }}</span>
             <span>{{ formatPrice(posStore.currentReceipt.change_amount) }}</span>
           </div>
         </div>
 
         <!-- Note if any -->
         <div v-if="posStore.currentReceipt.note" class="py-1 text-[11px] text-slate-500 italic">
-          Ghi chú: {{ posStore.currentReceipt.note }}
+          {{ t('pos.receiptNote', { note: posStore.currentReceipt.note }) }}
         </div>
 
         <!-- Footer Thank you -->
         <div class="text-center pt-3 text-[11px] space-y-1">
-          <p class="font-bold font-sans">CẢM ƠN QUÝ KHÁCH VÀ HẸN GẶP LẠI!</p>
-          <p class="text-[10px] text-slate-400">Quý khách vui lòng kiểm tra hóa đơn trước khi rời quầy</p>
+          <p class="font-bold font-sans">{{ t('pos.receiptThankYou') }}</p>
+          <p class="text-[10px] text-slate-400">{{ t('pos.receiptCheckBeforeLeave') }}</p>
           <div class="pt-1 flex justify-center">
             <span class="text-[10px] tracking-widest font-mono text-slate-400">
               * * * {{ posStore.currentReceipt.order_code }} * * *
@@ -166,7 +168,7 @@ function handleClose() {
           @click="handleClose"
           class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-colors cursor-pointer"
         >
-          Đóng
+          {{ t('pos.closeBtn') }}
         </button>
         <button
           type="button"
@@ -174,7 +176,7 @@ function handleClose() {
           class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-sky-500/30 transition-all cursor-pointer"
         >
           <PrinterOutlined class="text-sm" />
-          <span>In hóa đơn (K80)</span>
+          <span>{{ t('pos.printBtn') }}</span>
         </button>
       </div>
     </div>

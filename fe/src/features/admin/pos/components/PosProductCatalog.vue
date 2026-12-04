@@ -9,10 +9,12 @@ import {
   RightOutlined,
   PlusOutlined,
 } from '@ant-design/icons-vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice } from '@/utils/format'
 import type { PosProduct } from '../types'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 
 const searchInputRef = ref<HTMLInputElement | null>(null)
@@ -70,7 +72,7 @@ const categoryOptions = computed(() => {
     0
   )
   return [
-    { id: null, name: 'Tất cả sản phẩm', count: totalCount },
+    { id: null, name: t('pos.allProducts'), count: totalCount },
     ...posStore.categories.map((c) => ({
       id: c.id,
       name: c.name,
@@ -187,7 +189,7 @@ defineExpose({
           ref="searchInputRef"
           v-model="scanCode"
           type="text"
-          placeholder="Quét mã vạch (Barcode) hoặc gõ tìm tên sản phẩm..."
+          :placeholder="t('pos.searchPlaceholder')"
           class="w-full h-11 sm:h-12 pl-12 sm:pl-18 pr-11 rounded-2xl bg-slate-100/90 hover:bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm sm:text-base border border-slate-200 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition-all font-medium"
         />
 
@@ -196,7 +198,7 @@ defineExpose({
           type="button"
           @click="clearSearch"
           class="absolute right-3 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs transition-colors cursor-pointer"
-          title="Xóa tìm kiếm"
+          :title="t('pos.clearSearchTitle')"
         >
           <CloseOutlined class="text-[10px]" />
         </button>
@@ -204,7 +206,7 @@ defineExpose({
           v-else
           type="submit"
           class="absolute right-3 text-slate-400 hover:text-sky-500 transition-colors cursor-pointer p-1"
-          title="Tìm kiếm"
+          :title="t('pos.searchTitle')"
         >
           <SearchOutlined class="text-base sm:text-lg" />
         </button>
@@ -217,7 +219,7 @@ defineExpose({
           type="button"
           @click="scrollCategory('left')"
           class="w-7 h-7 rounded-full bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 shadow-xs flex items-center justify-center shrink-0 mr-2 transition-all cursor-pointer z-10"
-          title="Cuộn danh mục sang trái"
+          :title="t('pos.scrollLeftTitle')"
         >
           <LeftOutlined class="text-[10px]" />
         </button>
@@ -264,7 +266,7 @@ defineExpose({
           type="button"
           @click="scrollCategory('right')"
           class="w-7 h-7 rounded-full bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 shadow-xs flex items-center justify-center shrink-0 ml-2 transition-all cursor-pointer z-10"
-          title="Cuộn danh mục sang phải"
+          :title="t('pos.scrollRightTitle')"
         >
           <RightOutlined class="text-[10px]" />
         </button>
@@ -279,7 +281,7 @@ defineExpose({
       <!-- Loading state -->
       <div v-if="posStore.isLoading" class="flex flex-col items-center justify-center h-64 text-slate-400">
         <a-spin size="large" />
-        <span class="mt-3 text-sm font-medium text-slate-500">Đang tải danh sách hàng hóa...</span>
+        <span class="mt-3 text-sm font-medium text-slate-500">{{ t('pos.loadingProducts') }}</span>
       </div>
 
       <!-- Empty state (No Data mặc định Ant Design) -->
@@ -326,19 +328,19 @@ defineExpose({
                 v-if="product.stock_quantity <= 0"
                 class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500 text-white shadow-xs"
               >
-                Hết hàng
+                {{ t('pos.outOfStock') }}
               </span>
               <span
                 v-else-if="product.stock_quantity <= 10"
                 class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500 text-white shadow-xs"
               >
-                Còn {{ product.stock_quantity }}
+                {{ t('pos.remainingStock', { count: product.stock_quantity }) }}
               </span>
               <span
                 v-else
                 class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/95 text-slate-700 shadow-2xs backdrop-blur-xs border border-slate-100"
               >
-                Kho: {{ product.stock_quantity }}
+                {{ t('pos.inStock', { count: product.stock_quantity }) }}
               </span>
             </div>
 
@@ -348,7 +350,7 @@ defineExpose({
               class="absolute top-2 right-2 z-10"
             >
               <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sky-500 text-white shadow-xs">
-                {{ product.product_units.length }} quy cách
+                {{ t('pos.unitVariantsCount', { count: product.product_units.length }) }}
               </span>
             </div>
           </div>
@@ -394,7 +396,7 @@ defineExpose({
                       ? 'bg-sky-500 text-white border-sky-500 shadow-md scale-105'
                       : 'bg-sky-50 hover:bg-sky-500 text-sky-600 hover:text-white border-sky-200/80 hover:border-sky-500'
                   "
-                  title="Chọn quy cách"
+                  :title="t('pos.selectUnitTitle')"
                 >
                   <PlusOutlined
                     class="text-xs sm:text-sm font-bold transition-transform duration-200"
@@ -439,7 +441,7 @@ defineExpose({
                 type="button"
                 @click.stop="posStore.addToCart(product, 1)"
                 class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-sky-500 text-slate-500 hover:text-white flex items-center justify-center transition-all cursor-pointer border border-slate-200 hover:border-sky-500 shadow-2xs active:scale-95"
-                title="Thêm vào giỏ"
+                :title="t('pos.addToCartTitle')"
               >
                 <PlusOutlined class="text-xs sm:text-sm font-bold" />
               </button>

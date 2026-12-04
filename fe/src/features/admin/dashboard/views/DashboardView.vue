@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
@@ -8,184 +8,178 @@ import {
   AppstoreOutlined,
   TeamOutlined,
   ArrowUpOutlined,
+  ArrowDownOutlined,
   PlusOutlined,
-  ReloadOutlined,
-  DownloadOutlined,
-  ClockCircleOutlined,
   WarningOutlined,
   EyeOutlined,
   ShopOutlined,
-  BarcodeOutlined,
-  CheckCircleOutlined,
-  FileTextOutlined,
   TagsOutlined,
+  InboxOutlined,
+  RiseOutlined,
+  UsergroupAddOutlined,
+  CalculatorOutlined,
+  CalendarOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/features/admin/auth/stores/authStore'
 import { useToast } from '@/composables/useToast'
+import { formatNumber, formatPrice } from '@/utils/format'
+import { useDashboardStore } from '../stores/dashboardStore'
+import RevenueChart from '../components/RevenueChart.vue'
+import DateRangePickerModal, { type DateRangeSelection } from '../components/DateRangePickerModal.vue'
+import type { RecentOrder } from '../types'
 
 const router = useRouter()
 const { t } = useI18n()
 const authStore = useAuthStore()
+const dashboardStore = useDashboardStore()
 const toast = useToast()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
-const selectedPeriod = ref<string>('today')
-const isRefreshing = ref<boolean>(false)
-const selectedOrder = ref<any>(null)
+function getTodayYmd(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function formatShortDate(ymd: string): string {
+  const parts = ymd.split('-')
+  if (parts.length !== 3) return ymd
+  return `${parts[2]}-${parts[1]}-${parts[0]}`
+}
+
+const selectedStartDate = ref<string>(getTodayYmd())
+const selectedEndDate = ref<string>(getTodayYmd())
+const selectedPresetKey = ref<string | undefined>('today')
+const isDateModalOpen = ref<boolean>(false)
+
+const selectedOrder = ref<RecentOrder | null>(null)
 const isModalVisible = ref<boolean>(false)
 
 const currentUserName = computed(() => authStore.user?.name || t('admin.adminRole'))
+const stats = computed(() => dashboardStore.stats)
+const summary = computed(() => stats.value?.summary)
+const isLoading = computed(() => dashboardStore.isLoading)
 
-const periodOptions = computed(() => [
-  { label: t('admin.today'), value: 'today' },
-  { label: t('admin.sevenDays'), value: 'week' },
-  { label: t('admin.month'), value: 'month' },
-])
+const presetLabels = computed<Record<string, string>>(() => ({
+  today: t('dashboard.todayPreset'),
+  yesterday: t('dashboard.yesterdayPreset'),
+  week: t('dashboard.sevenDaysPreset'),
+  month: t('dashboard.thirtyDaysPreset'),
+  this_month: t('dashboard.thisMonthPreset'),
+  prev_month: t('dashboard.prevMonthPreset'),
+}))
 
-function refreshData() {
-  isRefreshing.value = true
-  setTimeout(() => {
-    isRefreshing.value = false
-    toast.success(t('admin.refreshSuccess'))
-  }, 600)
+const dateRangeButtonLabel = computed(() => {
+  const startLabel = formatShortDate(selectedStartDate.value)
+  const endLabel = formatShortDate(selectedEndDate.value)
+  const rangeText = selectedStartDate.value === selectedEndDate.value ? startLabel : `${startLabel} - ${endLabel}`
+
+  if (selectedPresetKey.value && presetLabels.value[selectedPresetKey.value]) {
+    return `${presetLabels.value[selectedPresetKey.value]} (${rangeText})`
+  }
+  return rangeText
+})
+
+const periodComparisonLabel = computed(() => {
+  if (selectedPresetKey.value === 'today') return t('admin.vsYesterday')
+  return t('dashboard.vsPrevPeriod')
+})
+
+const revenueTitle = computed(() => {
+  if (selectedPresetKey.value === 'today') return t('admin.todayRevenue')
+  if (selectedPresetKey.value === 'yesterday') return t('dashboard.yesterdayRevenue')
+  return t('dashboard.periodRevenue')
+})
+
+async function loadDashboard() {
+  try {
+    await dashboardStore.fetchStats({
+      start_date: selectedStartDate.value,
+      end_date: selectedEndDate.value,
+    })
+  } catch {
+    toast.error(t('admin.loadError'))
+  }
 }
 
-function handleQuickAction(actionName: string) {
-  toast.info(t('admin.comingSoon', { name: actionName }))
+function handleDateRangeApply(payload: DateRangeSelection) {
+  selectedStartDate.value = payload.startDate
+  selectedEndDate.value = payload.endDate
+  selectedPresetKey.value = payload.presetKey
+  loadDashboard()
 }
 
-function viewOrderDetail(record: any) {
+onMounted(() => {
+  loadDashboard()
+})
+
+function viewOrderDetail(record: RecentOrder) {
   selectedOrder.value = record
   isModalVisible.value = true
 }
 
-const recentOrders = ref([
-  {
-    key: '1',
-    code: '#TQ-1082',
-    customer: 'Trần Thị Mai',
-    phone: '0987***321',
-    items: 'Gạo ST25 (5kg), Dầu ăn Simply 1L, Nước mắm Nam Ngư',
-    total: '385.000 ₫',
-    paymentMethod: 'VietQR',
-    status: 'completed',
-    statusText: 'Hoàn thành',
-    statusColor: 'success',
-    time: '10 phút trước',
-  },
-  {
-    key: '2',
-    code: '#TQ-1081',
-    customer: 'Nguyễn Văn Minh',
-    phone: '0912***654',
-    items: '2x Thùng bia Tiger Crystal, 1kg Lạc rang',
-    total: '840.000 ₫',
-    paymentMethod: 'Tiền mặt',
-    status: 'shipping',
-    statusText: 'Đang giao',
-    statusColor: 'processing',
-    time: '25 phút trước',
-  },
-  {
-    key: '3',
-    code: '#TQ-1080',
-    customer: 'Lê Hoàng Yến',
-    phone: '0978***112',
-    items: 'Sữa tươi TH True Milk (Thùng 48 hộp), Bánh Chocopie',
-    total: '495.000 ₫',
-    paymentMethod: 'MoMo',
-    status: 'pending',
-    statusText: 'Chờ xử lý',
-    statusColor: 'warning',
-    time: '42 phút trước',
-  },
-  {
-    key: '4',
-    code: '#TQ-1079',
-    customer: 'Phạm Thanh Tùng',
-    phone: '0903***889',
-    items: 'Nước rửa chén Sunlight 3.8kg, Bột giặt Omo 5kg',
-    total: '310.000 ₫',
-    paymentMethod: 'VietQR',
-    status: 'completed',
-    statusText: 'Hoàn thành',
-    statusColor: 'success',
-    time: '1 giờ trước',
-  },
-  {
-    key: '5',
-    code: '#TQ-1078',
-    customer: 'Hoàng Kim Dung',
-    phone: '0965***443',
-    items: 'Mì ăn liền Hảo Hảo (1 thùng), Trứng gà Ba Huân (30 quả)',
-    total: '215.000 ₫',
-    paymentMethod: 'Tiền mặt',
-    status: 'completed',
-    statusText: 'Hoàn thành',
-    statusColor: 'success',
-    time: '2 giờ trước',
-  },
+function formatPaymentMethod(method: string): string {
+  switch (method) {
+    case 'cash':
+      return t('dashboard.paymentCash')
+    case 'qr':
+      return t('dashboard.paymentQr')
+    case 'transfer':
+      return t('dashboard.paymentTransfer')
+    case 'card':
+      return t('dashboard.paymentCard')
+    default:
+      return method
+  }
+}
+
+function getPaymentTagColor(method: string): string {
+  switch (method) {
+    case 'qr':
+      return 'blue'
+    case 'transfer':
+      return 'cyan'
+    case 'card':
+      return 'purple'
+    default:
+      return 'default'
+  }
+}
+
+function formatRelativeTime(isoDate?: string): string {
+  if (!isoDate) return ''
+  const date = new Date(isoDate)
+  const diffMs = Date.now() - date.getTime()
+  const diffMins = Math.floor(diffMs / 60000)
+
+  if (diffMins < 1) return t('dashboard.justNow')
+  if (diffMins < 60) return t('dashboard.minutesAgo', { count: diffMins })
+  const diffHours = Math.floor(diffMins / 60)
+  if (diffHours < 24) return t('dashboard.hoursAgo', { count: diffHours })
+
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${day}-${month} ${hours}:${minutes}`
+}
+
+const orderColumns = computed(() => [
+  { title: t('dashboard.orderCodeCol'), dataIndex: 'code', key: 'code', width: 150 },
+  { title: t('dashboard.customerCol'), dataIndex: 'customer_name', key: 'customer', width: 140 },
+  { title: t('dashboard.productsCol'), dataIndex: 'items_summary', key: 'items', ellipsis: true },
+  { title: t('dashboard.totalCol'), dataIndex: 'total_amount', key: 'total', width: 120 },
+  { title: t('dashboard.paymentCol'), dataIndex: 'payment_method', key: 'paymentMethod', width: 115 },
+  { title: t('dashboard.channelCol'), dataIndex: 'order_type', key: 'orderType', width: 85 },
+  { title: t('dashboard.actionCol'), key: 'action', width: 70, align: 'center' as const, fixed: 'right' as const },
 ])
-
-const lowStockProducts = ref([
-  {
-    id: 1,
-    name: 'Sữa tươi Vinamilk Không đường 1L',
-    stock: 3,
-    minStock: 20,
-    percent: 15,
-    unit: 'hộp',
-  },
-  {
-    id: 2,
-    name: 'Dầu đậu nành Simply 1L',
-    stock: 5,
-    minStock: 25,
-    percent: 20,
-    unit: 'chai',
-  },
-  {
-    id: 3,
-    name: 'Gạo ST25 Thơm Thượng Hạng 5kg',
-    stock: 2,
-    minStock: 15,
-    percent: 13,
-    unit: 'túi',
-  },
-  {
-    id: 4,
-    name: 'Nước tương Tam Thái Tử Nhất Ca 500ml',
-    stock: 6,
-    minStock: 30,
-    percent: 20,
-    unit: 'chai',
-  },
-])
-
-const categorySales = [
-  { name: 'Thực phẩm khô & Gia vị', percent: 45, color: '#0ea5e9', amount: '2.100.000 ₫' },
-  { name: 'Bia, Nước ngọt & Đồ uống', percent: 28, color: '#38bdf8', amount: '1.310.000 ₫' },
-  { name: 'Hóa mỹ phẩm & Tẩy rửa', percent: 17, color: '#8b5cf6', amount: '795.000 ₫' },
-  { name: 'Bánh kẹo & Đồ ăn vặt', percent: 10, color: '#f59e0b', amount: '475.000 ₫' },
-]
-
-const orderColumns = [
-  { title: 'Mã đơn', dataIndex: 'code', key: 'code', width: 110 },
-  { title: 'Khách hàng', dataIndex: 'customer', key: 'customer', width: 140 },
-  { title: 'Sản phẩm', dataIndex: 'items', key: 'items', ellipsis: true },
-  { title: 'Tổng tiền', dataIndex: 'total', key: 'total', width: 110 },
-  { title: 'Thanh toán', dataIndex: 'paymentMethod', key: 'paymentMethod', width: 105 },
-  { title: 'Trạng thái', dataIndex: 'status', key: 'status', width: 110 },
-  { title: 'Thao tác', key: 'action', width: 70, align: 'center' as const, fixed: 'right' as const },
-]
 </script>
 
 <template>
-  <div class="space-y-4 sm:space-y-6 max-w-full">
-
+  <div class="flex flex-col gap-4 sm:gap-6 max-w-full">
+    <!-- Header -->
     <div
       class="bg-white rounded-2xl p-4 sm:p-5 md:p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
     >
@@ -199,96 +193,104 @@ const orderColumns = [
           </a-tag>
         </div>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          Xin chào, <span class="font-semibold text-slate-700">{{ currentUserName }}</span>! {{ t('admin.welcome') }}
+          {{ t('dashboard.welcomeHello') }} <span class="font-semibold text-slate-700">{{ currentUserName }}</span>! {{ t('admin.welcome') }}
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-        <a-segmented
-          v-model:value="selectedPeriod"
-          :options="periodOptions"
-          class="shrink-0"
-        />
-
         <a-button
-          :loading="isRefreshing"
-          @click="refreshData"
-          class="!flex !items-center !gap-1.5 !rounded-lg text-xs sm:text-sm"
+          :loading="isLoading"
+          @click="isDateModalOpen = true"
+          class="!flex !items-center !gap-2 !rounded-xl !h-9 !px-3.5 !border-slate-200 hover:!border-sky-400 hover:!text-sky-600 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/70"
         >
-          <template #icon><ReloadOutlined /></template>
-          <span class="hidden sm:inline">{{ t('admin.refresh') }}</span>
-        </a-button>
-
-        <a-button
-          type="primary"
-          @click="handleQuickAction(t('admin.newOrderBtn'))"
-          class="!bg-sky-400 hover:!bg-sky-500 active:!bg-sky-600 !flex !items-center !gap-1.5 !rounded-lg !border-none !shadow-md !shadow-sky-400/25 font-medium text-xs sm:text-sm"
-        >
-          <template #icon><PlusOutlined /></template>
-          <span>{{ t('admin.newOrderBtn') }}</span>
+          <template #icon><CalendarOutlined class="text-sky-500" /></template>
+          <span>{{ dateRangeButtonLabel }}</span>
         </a-button>
       </div>
     </div>
 
-    <a-row :gutter="[12, 12]">
-
+    <!-- KPI Cards -->
+    <a-row :gutter="[16, 16]">
+      <!-- Revenue -->
       <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
-          <div class="flex items-start justify-between">
+        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-                {{ t('admin.todayRevenue') }}
+                {{ revenueTitle }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                4.680.000 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">₫</span>
+                {{ formatPrice(summary?.revenue ?? 0) }}
               </div>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-500 text-sm sm:text-xl shadow-xs shrink-0">
               <DollarCircleOutlined />
             </div>
           </div>
-          <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
-            <span class="text-sky-600 font-semibold flex items-center gap-0.5">
-              <ArrowUpOutlined /> +15.8%
+          <div class="flex items-center justify-between gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
+            <div class="flex items-center gap-1 min-w-0">
+              <span
+                class="font-semibold flex items-center gap-0.5 shrink-0"
+                :class="(summary?.revenue_growth ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-500'"
+              >
+                <ArrowUpOutlined v-if="(summary?.revenue_growth ?? 0) >= 0" />
+                <ArrowDownOutlined v-else />
+                {{ (summary?.revenue_growth ?? 0) >= 0 ? '+' : '' }}{{ summary?.revenue_growth ?? 0 }}%
+              </span>
+              <span class="text-slate-400 truncate hidden sm:inline">{{ periodComparisonLabel }}</span>
+            </div>
+            <span class="text-slate-500 font-medium hidden xl:inline shrink-0">
+              {{ t('dashboard.profitLabel', { amount: formatPrice(summary?.profit ?? 0) }) }}
             </span>
-            <span class="text-slate-400 truncate hidden sm:inline">{{ t('admin.vsYesterday') }}</span>
           </div>
         </a-card>
       </a-col>
 
+      <!-- Orders -->
       <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
-          <div class="flex items-start justify-between">
+        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-                {{ t('admin.newOrders') }}
+                {{ t('admin.orders') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                28 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.ordersUnit') }}</span>
+                {{ formatNumber(summary?.orders_count ?? 0) }}
+                <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.ordersUnit') }}</span>
               </div>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-cyan-50 flex items-center justify-center text-cyan-600 text-sm sm:text-xl shadow-xs shrink-0">
               <ShoppingCartOutlined />
             </div>
           </div>
-          <div class="flex items-center justify-between mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
-            <span class="text-amber-600 font-medium flex items-center gap-1 truncate">
-              <ClockCircleOutlined /> {{ t('admin.pendingCount', { count: 4 }) }}
+          <div class="flex items-center justify-between gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
+            <span class="text-slate-500 truncate flex items-center gap-1">
+              <CalculatorOutlined class="text-cyan-600" />
+              {{ t('dashboard.avgOrderLabel', { amount: formatPrice(summary?.avg_order_value ?? 0) }) }}
             </span>
-            <span class="text-sky-600 font-semibold shrink-0 hidden sm:inline">+8%</span>
+            <span
+              class="font-semibold flex items-center gap-0.5 shrink-0"
+              :class="(summary?.orders_growth ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-500'"
+            >
+              {{ (summary?.orders_growth ?? 0) >= 0 ? '+' : '' }}{{ summary?.orders_growth ?? 0 }}%
+            </span>
           </div>
         </a-card>
       </a-col>
 
+      <!-- Products & Stock -->
       <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
-          <div class="flex items-start justify-between">
+        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
                 {{ t('admin.products') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                542 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.itemsUnit') }}</span>
+                {{ formatNumber(summary?.active_products_count ?? 0) }}
+                <span class="text-[11px] sm:text-sm font-semibold text-slate-500">
+                  / {{ formatNumber(summary?.total_products_count ?? 0) }}
+                </span>
               </div>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 text-sm sm:text-xl shadow-xs shrink-0">
@@ -296,23 +298,29 @@ const orderColumns = [
             </div>
           </div>
           <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
-            <span class="text-rose-500 font-semibold flex items-center gap-0.5">
-              <WarningOutlined /> {{ t('admin.lowStockCount', { count: 4 }) }}
+            <span
+              class="font-semibold flex items-center gap-0.5"
+              :class="(summary?.low_stock_count ?? 0) > 0 ? 'text-rose-500' : 'text-emerald-600'"
+            >
+              <WarningOutlined v-if="(summary?.low_stock_count ?? 0) > 0" />
+              {{ t('admin.lowStockCount', { count: summary?.low_stock_count ?? 0 }) }}
             </span>
             <span class="text-slate-400 truncate hidden sm:inline">{{ t('admin.aboutToRunOut') }}</span>
           </div>
         </a-card>
       </a-col>
 
+      <!-- Customers -->
       <a-col :xs="12" :sm="12" :lg="6">
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
-          <div class="flex items-start justify-between">
+        <a-card :bordered="false" :loading="isLoading && !stats" class="!rounded-2xl !shadow-xs hover:!shadow-md transition-shadow !h-full">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
                 {{ t('admin.customers') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                136 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.membersUnit') }}</span>
+                {{ formatNumber(summary?.customers_in_period ?? 0) }}
+                <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.buyersUnit') }}</span>
               </div>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 text-sm sm:text-xl shadow-xs shrink-0">
@@ -320,155 +328,187 @@ const orderColumns = [
             </div>
           </div>
           <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
-            <span class="text-sky-600 font-semibold flex items-center gap-0.5">
-              <ArrowUpOutlined /> +5
+            <span class="text-slate-500 truncate">
+              {{ t('dashboard.totalCustomersBought', { count: formatNumber(summary?.total_customers ?? 0) }) }}
             </span>
-            <span class="text-slate-400 truncate hidden sm:inline">{{ t('admin.newCustomersToday') }}</span>
           </div>
         </a-card>
       </a-col>
     </a-row>
 
+    <!-- Main Content Grid -->
     <a-row :gutter="[16, 16]">
+      <!-- Left Column (16) -->
+      <a-col :xs="24" :lg="16">
+        <div class="flex flex-col gap-4 sm:gap-6">
+        <!-- Revenue Chart -->
+        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
+          <template #title>
+            <div class="flex items-center gap-2">
+              <RiseOutlined class="text-sky-500" />
+              <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.revenueChart') }}</span>
+            </div>
+          </template>
 
-      <a-col :xs="24" :lg="16" class="space-y-4 sm:space-y-6">
+          <RevenueChart :data="stats?.revenue_chart ?? []" :loading="isLoading && !stats" />
+        </a-card>
 
+        <!-- Recent Orders -->
         <a-card :bordered="false" class="!rounded-2xl !shadow-xs overflow-hidden">
           <template #title>
             <div class="flex items-center gap-2">
               <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.recentOrders') }}</span>
-              <a-tag color="processing" class="!text-xs !bg-sky-50 !text-sky-600 !border-sky-200">{{ t('admin.newBadge') }}</a-tag>
+              <a-tag color="processing" class="!text-xs !bg-sky-50 !text-sky-600 !border-sky-200">
+                {{ stats?.recent_orders?.length ?? 0 }}
+              </a-tag>
             </div>
           </template>
 
-          <template #extra>
-            <a-button type="link" size="small" class="!text-sky-600 !p-0" @click="handleQuickAction('Xem tất cả đơn hàng')">
-              {{ t('admin.viewAll') }} →
-            </a-button>
-          </template>
+          <div v-if="!stats?.recent_orders?.length && !isLoading" class="py-8 text-center text-xs text-slate-400">
+            {{ t('dashboard.noOrdersYet') }}
+          </div>
 
-          <!-- Desktop Table (Tablet Landscape, Laptop & Desktop) -->
-          <div class="hidden md:block">
-            <a-table
-              :columns="orderColumns"
-              :dataSource="recentOrders"
-              :pagination="false"
-              size="middle"
-              :scroll="{ x: 700 }"
-            >
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'code'">
-                  <span class="font-mono font-bold text-slate-800 text-xs">{{ record.code }}</span>
-                  <span class="block text-[10px] text-slate-400">{{ record.time }}</span>
+          <template v-else>
+            <!-- Desktop Table -->
+            <div class="hidden md:block">
+              <a-table
+                :columns="orderColumns"
+                :dataSource="stats?.recent_orders ?? []"
+                :loading="isLoading"
+                :pagination="false"
+                row-key="id"
+                size="middle"
+                :scroll="{ x: 720 }"
+              >
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'code'">
+                    <span class="font-mono font-bold text-slate-800 text-xs">{{ record.code }}</span>
+                    <span class="block text-[10px] text-slate-400">{{ formatRelativeTime(record.created_at) }}</span>
+                  </template>
+
+                  <template v-else-if="column.key === 'customer'">
+                    <div class="font-medium text-slate-800 text-xs leading-tight">
+                      {{ record.customer_name || t('dashboard.walkInCustomer') }}
+                    </div>
+                    <div v-if="record.customer_phone" class="text-[11px] text-slate-400">{{ record.customer_phone }}</div>
+                  </template>
+
+                  <template v-else-if="column.key === 'items'">
+                    <span class="text-xs text-slate-600">
+                      {{ record.items_summary || t('dashboard.productsCountUnit', { count: record.total_items }) }}
+                    </span>
+                  </template>
+
+                  <template v-else-if="column.key === 'total'">
+                    <span class="font-bold text-sky-600 text-xs">{{ formatPrice(record.total_amount) }}</span>
+                  </template>
+
+                  <template v-else-if="column.key === 'paymentMethod'">
+                    <a-tag :color="getPaymentTagColor(record.payment_method)" class="!text-[11px]">
+                      {{ formatPaymentMethod(record.payment_method) }}
+                    </a-tag>
+                  </template>
+
+                  <template v-else-if="column.key === 'orderType'">
+                    <a-tag :color="record.order_type === 'pos' ? 'green' : 'blue'" class="!text-[11px] uppercase">
+                      {{ record.order_type }}
+                    </a-tag>
+                  </template>
+
+                  <template v-else-if="column.key === 'action'">
+                    <a-button
+                      type="text"
+                      size="small"
+                      class="text-sky-600 hover:text-sky-700"
+                      @click="viewOrderDetail(record)"
+                    >
+                      <EyeOutlined />
+                    </a-button>
+                  </template>
                 </template>
+              </a-table>
+            </div>
 
-                <template v-else-if="column.key === 'customer'">
-                  <div class="font-medium text-slate-800 text-xs leading-tight">{{ record.customer }}</div>
-                  <div class="text-[11px] text-slate-400">{{ record.phone }}</div>
-                </template>
+            <!-- Mobile Card List -->
+            <div class="md:hidden divide-y divide-slate-100 -mx-3 -my-2 sm:mx-0 sm:my-0">
+              <div
+                v-for="order in stats?.recent_orders ?? []"
+                :key="order.id"
+                class="p-3 sm:p-4 hover:bg-slate-50 transition-colors flex flex-col gap-2 cursor-pointer"
+                @click="viewOrderDetail(order)"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-bold text-slate-900 text-xs">{{ order.code }}</span>
+                    <a-tag :color="order.order_type === 'pos' ? 'green' : 'blue'" class="!text-[10px] !mr-0 uppercase">
+                      {{ order.order_type }}
+                    </a-tag>
+                  </div>
+                  <span class="font-bold text-sky-600 text-sm">{{ formatPrice(order.total_amount) }}</span>
+                </div>
 
-                <template v-else-if="column.key === 'total'">
-                  <span class="font-bold text-sky-600 text-xs">{{ record.total }}</span>
-                </template>
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span class="font-medium text-slate-700">
+                    {{ order.customer_name }}
+                    <template v-if="order.customer_phone">({{ order.customer_phone }})</template>
+                  </span>
+                  <span class="text-[10px] text-slate-400">{{ formatRelativeTime(order.created_at) }}</span>
+                </div>
 
-                <template v-else-if="column.key === 'paymentMethod'">
-                  <a-tag
-                    :color="record.paymentMethod === 'VietQR' ? 'blue' : record.paymentMethod === 'MoMo' ? 'magenta' : 'default'"
-                    class="!text-[11px]"
-                  >
-                    {{ record.paymentMethod }}
+                <p class="text-[11px] text-slate-600 line-clamp-1 bg-slate-50 p-1.5 rounded-lg border border-slate-100">
+                  {{ order.items_summary }}
+                </p>
+
+                <div class="flex items-center justify-between pt-1">
+                  <a-tag :color="getPaymentTagColor(order.payment_method)" class="!text-[10px]">
+                    {{ formatPaymentMethod(order.payment_method) }}
                   </a-tag>
-                </template>
 
-                <template v-else-if="column.key === 'status'">
-                  <a-tag :color="record.statusColor" class="!text-[11px]">
-                    {{ record.statusText }}
-                  </a-tag>
-                </template>
-
-                <template v-else-if="column.key === 'action'">
-                  <a-button
-                    type="text"
-                    size="small"
-                    class="text-sky-600 hover:text-sky-700"
-                    @click="viewOrderDetail(record)"
+                  <button
+                    type="button"
+                    class="text-xs font-semibold text-sky-600 hover:text-sky-700 flex items-center gap-1 cursor-pointer py-1 px-2.5 rounded-lg bg-sky-50 transition-colors"
                   >
                     <EyeOutlined />
-                  </a-button>
-                </template>
-              </template>
-            </a-table>
-          </div>
-
-          <!-- Mobile Order Card List (< 768px: Phone & Tablet Portrait) -->
-          <div class="md:hidden divide-y divide-slate-100 -mx-3 -my-2 sm:mx-0 sm:my-0">
-            <div
-              v-for="order in recentOrders"
-              :key="order.key"
-              class="p-3 sm:p-4 hover:bg-slate-50 transition-colors flex flex-col gap-2 cursor-pointer"
-              @click="viewOrderDetail(order)"
-            >
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="font-mono font-bold text-slate-900 text-xs">{{ order.code }}</span>
-                  <a-tag :color="order.statusColor" class="!text-[10px] !mr-0">{{ order.statusText }}</a-tag>
+                    <span>{{ t('dashboard.viewDetail') }}</span>
+                  </button>
                 </div>
-                <span class="font-bold text-sky-600 text-sm">{{ order.total }}</span>
-              </div>
-
-              <div class="flex items-center justify-between text-xs text-slate-500">
-                <span class="font-medium text-slate-700">{{ order.customer }} ({{ order.phone }})</span>
-                <span class="text-[10px] text-slate-400">{{ order.time }}</span>
-              </div>
-
-              <p class="text-[11px] text-slate-600 line-clamp-1 bg-slate-50 p-1.5 rounded-lg border border-slate-100">
-                {{ order.items }}
-              </p>
-
-              <div class="flex items-center justify-between pt-1">
-                <a-tag
-                  :color="order.paymentMethod === 'VietQR' ? 'blue' : order.paymentMethod === 'MoMo' ? 'magenta' : 'default'"
-                  class="!text-[10px]"
-                >
-                  {{ order.paymentMethod }}
-                </a-tag>
-
-                <button
-                  type="button"
-                  class="text-xs font-semibold text-sky-600 hover:text-sky-700 flex items-center gap-1 cursor-pointer py-1 px-2.5 rounded-lg bg-sky-50 transition-colors"
-                >
-                  <EyeOutlined />
-                  <span>Xem chi tiết</span>
-                </button>
               </div>
             </div>
-          </div>
+          </template>
         </a-card>
 
+        <!-- Category Revenue Share -->
         <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
           <template #title>
-            <span class="font-bold text-slate-800 text-sm sm:text-base">Tỷ trọng doanh thu theo ngành hàng</span>
+            <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.categoryRevenue') }}</span>
           </template>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div v-for="cat in categorySales" :key="cat.name" class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div class="flex items-center justify-between text-xs mb-1.5">
-                <span class="font-semibold text-slate-700">{{ cat.name }}</span>
-                <span class="font-bold text-slate-900">{{ cat.amount }}</span>
+          <div v-if="!stats?.category_sales?.length" class="py-6 text-center text-xs text-slate-400">
+            {{ t('dashboard.noCategorySales') }}
+          </div>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div v-for="cat in stats.category_sales" :key="cat.name" class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
+                <span class="font-semibold text-slate-700 truncate">{{ cat.name }}</span>
+                <span class="font-bold text-slate-900 shrink-0">{{ formatPrice(cat.amount) }}</span>
               </div>
               <a-progress
                 :percent="cat.percent"
                 :stroke-color="cat.color"
                 size="small"
-                :format="(percent: number | undefined) => `${percent}%`"
+                :format="(percent: number | undefined) => `${percent ?? 0}%`"
               />
             </div>
           </div>
         </a-card>
+        </div>
       </a-col>
 
-      <a-col :xs="24" :lg="8" class="space-y-4 sm:space-y-6">
-
+      <!-- Right Column (8) -->
+      <a-col :xs="24" :lg="8">
+        <div class="flex flex-col gap-4 sm:gap-6">
+        <!-- Quick Actions -->
         <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
           <template #title>
             <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.quickActions') }}</span>
@@ -477,67 +517,99 @@ const orderColumns = [
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 sm:gap-3">
             <button
               type="button"
-              @click="handleQuickAction('Bán hàng tại quầy POS')"
+              @click="router.push({ name: 'admin-pos' })"
               class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-sky-50 hover:bg-sky-100/70 border border-sky-100 text-sky-800 transition-colors cursor-pointer group"
             >
               <ShopOutlined class="text-xl sm:text-2xl text-sky-500 group-hover:scale-110 transition-transform mb-1" />
-              <span class="text-xs font-semibold">Bán hàng POS</span>
-              <span class="text-[10px] text-sky-600">Tạo đơn nhanh</span>
+              <span class="text-xs font-semibold">{{ t('dashboard.quickPosTitle') }}</span>
+              <span class="text-[10px] text-sky-600">{{ t('dashboard.quickPosDesc') }}</span>
             </button>
 
             <button
               type="button"
-              @click="router.push('/admin/categories')"
+              @click="router.push({ name: 'admin-products' })"
+              class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-cyan-50 hover:bg-cyan-100/70 border border-cyan-100 text-cyan-800 transition-colors cursor-pointer group"
+            >
+              <InboxOutlined class="text-xl sm:text-2xl text-cyan-600 group-hover:scale-110 transition-transform mb-1" />
+              <span class="text-xs font-semibold">{{ t('dashboard.quickProductsTitle') }}</span>
+              <span class="text-[10px] text-cyan-600">{{ t('dashboard.quickProductsDesc') }}</span>
+            </button>
+
+            <button
+              type="button"
+              @click="router.push({ name: 'admin-categories' })"
               class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-100 text-emerald-800 transition-colors cursor-pointer group"
             >
               <TagsOutlined class="text-xl sm:text-2xl text-emerald-600 group-hover:scale-110 transition-transform mb-1" />
-              <span class="text-xs font-semibold">Quản lý Danh mục</span>
-              <span class="text-[10px] text-emerald-600">Rau củ & Tạp hóa</span>
+              <span class="text-xs font-semibold">{{ t('dashboard.quickCategoriesTitle') }}</span>
+              <span class="text-[10px] text-emerald-600">{{ t('dashboard.quickCategoriesDesc') }}</span>
             </button>
 
             <button
               type="button"
-              @click="handleQuickAction('Thêm sản phẩm mới')"
-              class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-cyan-50 hover:bg-cyan-100/70 border border-cyan-100 text-cyan-800 transition-colors cursor-pointer group"
-            >
-              <PlusOutlined class="text-xl sm:text-2xl text-cyan-600 group-hover:scale-110 transition-transform mb-1" />
-              <span class="text-xs font-semibold">Thêm sản phẩm</span>
-              <span class="text-[10px] text-cyan-600">Mặt hàng mới</span>
-            </button>
-
-            <button
-              type="button"
-              @click="handleQuickAction('Quét mã vạch nhập kho')"
-              class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100/70 border border-indigo-100 text-indigo-800 transition-colors cursor-pointer group"
-            >
-              <BarcodeOutlined class="text-xl sm:text-2xl text-indigo-600 group-hover:scale-110 transition-transform mb-1" />
-              <span class="text-xs font-semibold">Quét mã vạch</span>
-              <span class="text-[10px] text-indigo-600">Nhập kho</span>
-            </button>
-
-            <button
-              type="button"
-              @click="handleQuickAction('Xuất báo cáo doanh thu')"
+              @click="router.push({ name: 'admin-suppliers' })"
               class="flex flex-col items-center justify-center p-3 sm:p-3.5 rounded-xl bg-amber-50 hover:bg-amber-100/70 border border-amber-100 text-amber-800 transition-colors cursor-pointer group"
             >
-              <DownloadOutlined class="text-xl sm:text-2xl text-amber-600 group-hover:scale-110 transition-transform mb-1" />
-              <span class="text-xs font-semibold">Xuất báo cáo</span>
-              <span class="text-[10px] text-amber-600">Excel / PDF</span>
+              <UsergroupAddOutlined class="text-xl sm:text-2xl text-amber-600 group-hover:scale-110 transition-transform mb-1" />
+              <span class="text-xs font-semibold">{{ t('dashboard.quickSuppliersTitle') }}</span>
+              <span class="text-[10px] text-amber-600">{{ t('dashboard.quickSuppliersDesc') }}</span>
             </button>
           </div>
         </a-card>
 
+        <!-- Top Selling Products -->
+        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
+          <template #title>
+            <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.topProducts') }}</span>
+          </template>
+
+          <div v-if="!stats?.top_products?.length" class="py-6 text-center text-xs text-slate-400">
+            {{ t('dashboard.noTopProducts') }}
+          </div>
+
+          <div v-else class="space-y-2.5">
+            <div
+              v-for="(prod, idx) in stats.top_products"
+              :key="prod.product_id"
+              class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span
+                  class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0"
+                  :class="idx === 0 ? 'bg-amber-100 text-amber-700' : idx === 1 ? 'bg-slate-200 text-slate-700' : idx === 2 ? 'bg-orange-100 text-orange-700' : 'bg-sky-50 text-sky-600'"
+                >
+                  {{ idx + 1 }}
+                </span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-800 truncate">{{ prod.name }}</div>
+                  <div class="text-[11px] text-slate-400">
+                    {{ prod.code }} • {{ t('dashboard.soldCount', { count: formatNumber(prod.quantity_sold) }) }}
+                  </div>
+                </div>
+              </div>
+              <div class="text-xs font-bold text-sky-600 shrink-0">
+                {{ formatPrice(prod.revenue) }}
+              </div>
+            </div>
+          </div>
+        </a-card>
+
+        <!-- Low Stock Alert -->
         <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
           <template #title>
             <div class="flex items-center gap-2">
               <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.lowStockAlert') }}</span>
-              <a-badge :count="lowStockProducts.length" :overflow-count="99" />
+              <a-badge :count="summary?.low_stock_count ?? 0" :overflow-count="99" />
             </div>
           </template>
 
-          <div class="space-y-3">
+          <div v-if="!stats?.low_stock_products?.length" class="py-4 text-center text-xs text-emerald-600 font-medium">
+            {{ t('dashboard.stockSafe') }}
+          </div>
+
+          <div v-else class="space-y-3">
             <div
-              v-for="item in lowStockProducts"
+              v-for="item in stats.low_stock_products"
               :key="item.id"
               class="p-2.5 sm:p-3 rounded-xl bg-rose-50/50 border border-rose-100"
             >
@@ -546,7 +618,7 @@ const orderColumns = [
                   {{ item.name }}
                 </span>
                 <a-tag color="error" class="!text-[10px] !mr-0 shrink-0">
-                  Còn {{ item.stock }} {{ item.unit }}
+                  {{ t('dashboard.stockRemaining', { stock: formatNumber(item.stock), unit: item.unit }) }}
                 </a-tag>
               </div>
               <div class="mt-2">
@@ -562,90 +634,133 @@ const orderColumns = [
             <a-button
               block
               type="dashed"
-              @click="handleQuickAction('Tạo đơn nhập hàng loạt')"
+              @click="router.push({ name: 'admin-products' })"
               class="!text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
             >
-              <PlusOutlined /> Nhập thêm hàng kho
+              <PlusOutlined /> {{ t('dashboard.checkAndRestock') }}
             </a-button>
           </div>
         </a-card>
-
-        <a-card :bordered="false" class="!rounded-2xl !shadow-xs">
-          <template #title>
-            <span class="font-bold text-slate-800 text-sm sm:text-base">{{ t('admin.recentActivity') }}</span>
-          </template>
-
-          <a-timeline class="!mt-2 !text-xs">
-            <a-timeline-item color="blue">
-              <p class="font-medium text-slate-800 leading-snug">Đơn #TQ-1082 thanh toán thành công</p>
-              <span class="text-[11px] text-slate-400">10 phút trước • VietQR</span>
-            </a-timeline-item>
-            <a-timeline-item color="cyan">
-              <p class="font-medium text-slate-800 leading-snug">Bắt đầu giao đơn hàng #TQ-1081</p>
-              <span class="text-[11px] text-slate-400">25 phút trước • Shipper nhận hàng</span>
-            </a-timeline-item>
-            <a-timeline-item color="red">
-              <p class="font-medium text-slate-800 leading-snug">Cảnh báo: Gạo ST25 chạm ngưỡng tồn tối thiểu</p>
-              <span class="text-[11px] text-slate-400">45 phút trước • Hệ thống kho</span>
-            </a-timeline-item>
-            <a-timeline-item color="gray">
-              <p class="font-medium text-slate-800 leading-snug">Đăng nhập thành công vào trang quản trị</p>
-              <span class="text-[11px] text-slate-400">08:00 sáng • Quản trị viên</span>
-            </a-timeline-item>
-          </a-timeline>
-        </a-card>
+        </div>
       </a-col>
     </a-row>
 
+    <!-- Date Range Picker Modal -->
+    <DateRangePickerModal
+      v-model:open="isDateModalOpen"
+      :start-date="selectedStartDate"
+      :end-date="selectedEndDate"
+      :preset-key="selectedPresetKey"
+      @apply="handleDateRangeApply"
+    />
+
+    <!-- Order Detail Modal -->
     <a-modal
       v-model:open="isModalVisible"
-      :title="`Chi tiết đơn hàng ${selectedOrder?.code || ''}`"
       :footer="null"
       centered
-      :width="isMobile ? '92%' : 520"
+      :width="isMobile ? '94%' : 560"
       class="!rounded-2xl"
     >
-      <div v-if="selectedOrder" class="space-y-4 py-2">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div>
-            <span class="text-xs text-slate-400 block">Khách hàng</span>
-            <span class="font-bold text-slate-800 text-sm">{{ selectedOrder.customer }}</span>
-            <span class="text-xs text-slate-500 block">{{ selectedOrder.phone }}</span>
+      <template #title>
+        <div class="flex flex-wrap items-center gap-2 pr-6">
+          <span class="font-bold text-slate-800">{{ t('dashboard.orderDetailTitle') }}</span>
+          <span v-if="selectedOrder" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">
+            {{ selectedOrder.code }}
+          </span>
+          <span v-if="selectedOrder?.created_at" class="text-xs font-normal text-slate-400">
+            • {{ formatRelativeTime(selectedOrder.created_at) }}
+          </span>
+        </div>
+      </template>
+
+      <div v-if="selectedOrder" class="flex flex-col gap-4 pt-2">
+        <!-- Customer & Cashier Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-0.5">
+            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{{ t('dashboard.customerLabel') }}</span>
+            <span class="font-bold text-slate-800 text-sm">{{ selectedOrder.customer_name || t('dashboard.walkInCustomer') }}</span>
+            <span v-if="selectedOrder.customer_phone" class="text-xs text-slate-500">
+              {{ selectedOrder.customer_phone }}
+            </span>
           </div>
-          <div class="text-right">
-            <span class="text-xs text-slate-400 block">Trạng thái</span>
-            <a-tag :color="selectedOrder.statusColor">{{ selectedOrder.statusText }}</a-tag>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-1 sm:items-end sm:text-right">
+            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{{ t('dashboard.channelCashierLabel') }}</span>
+            <div class="flex items-center gap-2">
+              <a-tag :color="selectedOrder.order_type === 'pos' ? 'green' : 'blue'" class="!mr-0 uppercase font-semibold">
+                {{ selectedOrder.order_type }}
+              </a-tag>
+              <span v-if="selectedOrder.cashier_name" class="text-xs font-semibold text-slate-700">
+                {{ selectedOrder.cashier_name }}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div>
-          <span class="text-xs font-semibold text-slate-400 block mb-1">Mặt hàng đặt mua</span>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed">
-            {{ selectedOrder.items }}
+        <!-- Order Items -->
+        <div class="rounded-xl border border-slate-200/80 overflow-hidden">
+          <div class="bg-slate-50 px-3.5 py-2 flex items-center justify-between text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span>{{ t('dashboard.itemsHeader', { count: selectedOrder.items.length }) }}</span>
+            <span>{{ t('dashboard.lineTotalHeader') }}</span>
+          </div>
+          <div class="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+            <div
+              v-for="(item, idx) in selectedOrder.items"
+              :key="item.id"
+              class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs bg-white"
+            >
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-5 h-5 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                  {{ idx + 1 }}
+                </span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-800 leading-snug">{{ item.product_name }}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">
+                    {{ formatNumber(item.quantity) }} {{ item.unit_name || '' }} × {{ formatPrice(item.unit_price) }}
+                  </div>
+                </div>
+              </div>
+              <div class="font-bold text-slate-800 shrink-0">
+                {{ formatPrice(item.total_price) }}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2">
-          <span class="text-xs text-slate-500">Hình thức thanh toán:</span>
-          <span class="font-semibold text-xs text-slate-800">{{ selectedOrder.paymentMethod }}</span>
+        <!-- Payment Summary -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 flex flex-col gap-2 text-xs">
+          <div class="flex items-center justify-between text-slate-500">
+            <span>{{ t('dashboard.subtotalLabel') }}</span>
+            <span class="font-medium text-slate-700">{{ formatPrice(selectedOrder.subtotal) }}</span>
+          </div>
+          <div v-if="selectedOrder.discount_amount > 0" class="flex items-center justify-between text-rose-500">
+            <span>{{ t('dashboard.discountLabel') }}</span>
+            <span class="font-medium">-{{ formatPrice(selectedOrder.discount_amount) }}</span>
+          </div>
+          <div v-if="selectedOrder.vat_amount > 0" class="flex items-center justify-between text-slate-500">
+            <span>{{ t('dashboard.vatLabel') }}</span>
+            <span class="font-medium text-slate-700">{{ formatPrice(selectedOrder.vat_amount) }}</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-500">
+            <span>{{ t('dashboard.paymentMethodLabel') }}</span>
+            <a-tag :color="getPaymentTagColor(selectedOrder.payment_method)" class="!mr-0 !text-[11px] font-medium">
+              {{ formatPaymentMethod(selectedOrder.payment_method) }}
+            </a-tag>
+          </div>
+          <div v-if="selectedOrder.note" class="flex items-start justify-between gap-4 text-slate-500">
+            <span>{{ t('dashboard.noteLabel') }}</span>
+            <span class="text-right text-slate-700">{{ selectedOrder.note }}</span>
+          </div>
+
+          <div class="flex items-center justify-between pt-2.5 mt-0.5 border-t border-dashed border-slate-200">
+            <span class="text-sm font-bold text-slate-800">{{ t('dashboard.grandTotalLabel') }}</span>
+            <span class="text-lg font-black text-sky-600">{{ formatPrice(selectedOrder.total_amount) }}</span>
+          </div>
         </div>
 
-        <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-          <span class="text-sm font-semibold text-slate-700">Tổng thanh toán:</span>
-          <span class="text-lg font-bold text-sky-600">{{ selectedOrder.total }}</span>
-        </div>
-
-        <div class="pt-4 flex gap-2">
-          <a-button block @click="isModalVisible = false">Đóng</a-button>
-          <a-button
-            block
-            type="primary"
-            class="!bg-sky-400 hover:!bg-sky-500"
-            @click="toast.success('Đã in hóa đơn đơn hàng thành công!'); isModalVisible = false"
-          >
-            <template #icon><FileTextOutlined /></template>
-            In hóa đơn
-          </a-button>
+        <div class="flex justify-end">
+          <a-button class="!rounded-lg !px-5" @click="isModalVisible = false">{{ t('dashboard.closeBtn') }}</a-button>
         </div>
       </div>
     </a-modal>

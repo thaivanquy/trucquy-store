@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 
-const hotkeys = [
-  { key: 'F2', desc: 'Đưa con trỏ vào ô quét mã vạch / Tìm kiếm sản phẩm' },
-  { key: 'F8', desc: 'Chọn hoặc tạo nhanh khách hàng' },
-  { key: 'F9', desc: 'Thanh toán nhanh đơn hàng (tiền mặt)' },
-  { key: 'Enter', desc: 'Thêm sản phẩm sau khi quét / Xác nhận thanh toán' },
-  { key: 'ESC', desc: 'Đóng các hộp thoại đang mở' },
-]
+const hotkeys = computed(() => [
+  { key: 'F2', desc: t('pos.hotkeyF2') },
+  { key: 'F8', desc: t('pos.hotkeyF8') },
+  { key: 'F9', desc: t('pos.hotkeyF9') },
+  { key: 'Enter', desc: t('pos.hotkeyEnter') },
+  { key: 'ESC', desc: t('pos.hotkeyEsc') },
+])
 </script>
 
 <template>
@@ -24,8 +27,8 @@ const hotkeys = [
     <div class="py-2">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-800">Phím tắt thu ngân POS</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Thao tác nhanh trên bàn phím không cần dùng chuột</p>
+          <h3 class="text-base font-bold text-slate-800">{{ t('pos.hotkeysTitle') }}</h3>
+          <p class="text-xs text-slate-400 mt-0.5">{{ t('pos.hotkeysSubtitle') }}</p>
         </div>
       </div>
 
@@ -50,7 +53,7 @@ const hotkeys = [
           @click="posStore.isHotkeysModalOpen = false"
           class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-md shadow-sky-500/30 transition-all cursor-pointer"
         >
-          Đã hiểu
+          {{ t('pos.understoodBtn') }}
         </button>
       </div>
     </div>

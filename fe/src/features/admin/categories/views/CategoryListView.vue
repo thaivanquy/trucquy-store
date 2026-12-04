@@ -249,15 +249,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-12 sm:pb-16 overflow-x-hidden">
-    <!-- Page Title & Header Actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-0.5">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">{{ t('category.title') }}</h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Quản lý cấu trúc danh mục cha con và thứ tự hiển thị</p>
-      </div>
-
-      <div class="flex items-center gap-2 self-start sm:self-auto">
+  <div class="space-y-4">
+    <!-- Header Actions -->
+    <div class="flex items-center justify-end gap-2 pb-0.5">
         <button
           type="button"
           @click="isAllExpanded ? collapseAll() : expandAll()"
@@ -275,7 +269,6 @@ onMounted(() => {
           <PlusOutlined class="text-xs text-white" />
           <span class="text-white leading-none">{{ t('category.addRoot') }}</span>
         </button>
-      </div>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs flex flex-wrap items-center gap-2 sm:gap-3">

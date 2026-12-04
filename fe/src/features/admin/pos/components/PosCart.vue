@@ -12,9 +12,11 @@ import {
   CloseCircleOutlined,
   CrownOutlined,
 } from '@ant-design/icons-vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice, priceInputFormatter, priceInputParser } from '@/utils/format'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 
 // Discount popover state
@@ -144,14 +146,14 @@ function removeCustomer() {
           <div class="min-w-0 flex-1 flex flex-col justify-center leading-normal">
             <div class="flex items-center gap-1.5">
               <span class="text-sm sm:text-base font-bold text-slate-800 truncate leading-snug">
-                {{ posStore.currentOrder.customer ? posStore.currentOrder.customer.name : 'Khách lẻ' }}
+                {{ posStore.currentOrder.customer ? posStore.currentOrder.customer.name : t('pos.walkInCustomer') }}
               </span>
               <button
                 v-if="posStore.currentOrder.customer"
                 type="button"
                 @click="removeCustomer"
                 class="text-slate-400 hover:text-rose-500 text-xs transition-colors cursor-pointer"
-                title="Bỏ chọn khách"
+                :title="t('pos.removeCustomerTitle')"
               >
                 <CloseCircleOutlined />
               </button>
@@ -162,14 +164,14 @@ function removeCustomer() {
               style="margin: 0 !important; margin-top: 2px !important;"
             >
               {{ posStore.currentOrder.customer.phone }} •
-              <span class="text-sky-600 font-bold">{{ posStore.currentOrder.customer.points || 0 }} điểm</span>
+              <span class="text-sky-600 font-bold">{{ t('pos.pointsCount', { count: posStore.currentOrder.customer.points || 0 }) }}</span>
             </div>
             <div
               v-else
               class="text-xs text-slate-400 truncate mt-0.5 leading-tight !mb-0 !m-0"
               style="margin: 0 !important; margin-top: 2px !important;"
             >
-              Bấm để chọn khách hàng tích điểm
+              {{ t('pos.selectCustomerHint') }}
             </div>
           </div>
         </div>
@@ -178,10 +180,10 @@ function removeCustomer() {
           type="button"
           @click="posStore.isCustomerModalOpen = true"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 hover:text-sky-600 border border-slate-200 text-xs sm:text-sm font-semibold shadow-2xs transition-all cursor-pointer shrink-0"
-          title="Chọn khách hàng (F8)"
+          :title="t('pos.selectCustomerTitle')"
         >
           <UserAddOutlined class="text-sky-500 text-xs sm:text-sm" />
-          <span>Khách hàng</span>
+          <span>{{ t('pos.customerBtn') }}</span>
           <span class="text-xs text-slate-400 font-mono hidden sm:inline">F8</span>
         </button>
       </div>
@@ -197,9 +199,9 @@ function removeCustomer() {
         <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-300">
           <ShoppingCartOutlined class="text-3xl" />
         </div>
-        <p class="font-bold text-slate-700 text-sm sm:text-base">Chưa có sản phẩm nào trong giỏ</p>
+        <p class="font-bold text-slate-700 text-sm sm:text-base">{{ t('pos.emptyCartTitle') }}</p>
         <p class="text-xs text-slate-400 mt-1 text-center max-w-xs">
-          Quét mã vạch (F2) hoặc chạm vào sản phẩm ở thực đơn bên trái để thêm
+          {{ t('pos.emptyCartDesc') }}
         </p>
       </div>
 
@@ -233,7 +235,7 @@ function removeCustomer() {
               type="button"
               @click="posStore.removeItem(item.id)"
               class="text-slate-300 hover:text-rose-500 p-0.5 transition-colors cursor-pointer shrink-0"
-              title="Xóa món"
+              :title="t('pos.removeItemTitle')"
             >
               <DeleteOutlined class="text-sm" />
             </button>
@@ -283,7 +285,7 @@ function removeCustomer() {
                 type="button"
                 @click="posStore.updateItemQuantity(item.id, item.quantity - 1)"
                 class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Giảm 1"
+                :title="t('pos.decreaseOneTitle')"
               >
                 <MinusOutlined class="text-xs" />
               </button>
@@ -302,7 +304,7 @@ function removeCustomer() {
                 type="button"
                 @click="posStore.updateItemQuantity(item.id, item.quantity + 1)"
                 class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Tăng 1"
+                :title="t('pos.increaseOneTitle')"
               >
                 <PlusOutlined class="text-xs" />
               </button>
@@ -322,18 +324,18 @@ function removeCustomer() {
     <div class="bg-slate-50/90 border-t border-slate-200/80 p-3.5 sm:p-4 shrink-0 space-y-3">
       <div class="space-y-1.5 text-xs sm:text-sm">
         <div class="flex items-center justify-between text-slate-600">
-          <span>Tiền hàng ({{ posStore.totalCartItemsCount }} món):</span>
+          <span>{{ t('pos.subtotalItems', { count: posStore.totalCartItemsCount }) }}</span>
           <span class="font-bold text-slate-800">{{ formatPrice(posStore.subtotal) }}</span>
         </div>
 
         <div class="flex items-center justify-between text-slate-600">
           <div class="flex items-center gap-1">
-            <span>Chiết khấu:</span>
+            <span>{{ t('pos.discountLabel') }}</span>
             <a-popover
               v-model:open="isDiscountPopoverOpen"
               trigger="click"
               placement="top"
-              title="Cài đặt chiết khấu"
+              :title="t('pos.discountSettingsTitle')"
             >
               <template #content>
                 <div class="w-64 space-y-2.5 p-1">
@@ -344,7 +346,7 @@ function removeCustomer() {
                       class="flex-1 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer"
                       :class="tempDiscountType === 'amount' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
                     >
-                      VNĐ
+                      {{ t('pos.vndUnit') }}
                     </button>
                     <button
                       type="button"
@@ -352,12 +354,12 @@ function removeCustomer() {
                       class="flex-1 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer"
                       :class="tempDiscountType === 'percent' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
                     >
-                      %
+                      {{ t('pos.percentUnit') }}
                     </button>
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">
-                      {{ tempDiscountType === 'amount' ? 'Số tiền giảm (VNĐ)' : 'Tỉ lệ giảm (%)' }}
+                      {{ tempDiscountType === 'amount' ? t('pos.discountAmountLabel') : t('pos.discountPercentLabel') }}
                     </label>
                     <a-input-number
                       v-model:value="tempDiscountValue"
@@ -376,7 +378,7 @@ function removeCustomer() {
                       @click="isDiscountPopoverOpen = false"
                       class="px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
-                      Hủy
+                      {{ t('pos.cancelBtn') }}
                     </button>
                     <button
                       type="button"
@@ -389,7 +391,7 @@ function removeCustomer() {
                           : 'bg-sky-500 hover:bg-sky-600 text-white cursor-pointer active:scale-95'
                       "
                     >
-                      Áp dụng
+                      {{ t('pos.applyBtn') }}
                     </button>
                   </div>
                 </div>
@@ -399,7 +401,7 @@ function removeCustomer() {
                 @click="openDiscountPopover"
                 class="text-sky-600 hover:text-sky-700 underline text-xs font-semibold cursor-pointer"
               >
-                (Sửa)
+                {{ t('pos.editBtn') }}
               </button>
             </a-popover>
           </div>
@@ -410,12 +412,12 @@ function removeCustomer() {
 
         <div class="flex items-center justify-between text-slate-600">
           <div class="flex items-center gap-1">
-            <span>Thuế VAT:</span>
+            <span>{{ t('pos.vatLabel') }}</span>
             <a-popover
               v-model:open="isVatPopoverOpen"
               trigger="click"
               placement="top"
-              title="Chọn thuế VAT"
+              :title="t('pos.vatSelectTitle')"
             >
               <template #content>
                 <div class="flex flex-col gap-1 w-48 p-0.5">
@@ -427,7 +429,7 @@ function removeCustomer() {
                     class="w-full px-3 py-2 rounded-lg text-xs font-semibold text-left flex items-center justify-between hover:bg-slate-100 cursor-pointer transition-colors"
                     :class="posStore.currentOrder.vat_percent === rate ? 'text-sky-600 font-bold bg-sky-50' : 'text-slate-700'"
                   >
-                    <span>{{ rate === 0 ? '0% (Không thuế)' : `${rate}%` }}</span>
+                    <span>{{ rate === 0 ? t('pos.vatZero') : `${rate}%` }}</span>
                     <CheckOutlined v-if="posStore.currentOrder.vat_percent === rate" class="text-xs" />
                   </button>
                 </div>
@@ -453,10 +455,10 @@ function removeCustomer() {
       >
         <div>
           <span class="text-xs sm:text-sm font-black tracking-wide uppercase text-sky-950 block">
-            Khách cần trả
+            {{ t('pos.customerMustPay') }}
           </span>
           <span class="text-xs text-sky-700 mt-0.5 block font-medium">
-            Đã gồm VAT & giảm giá
+            {{ t('pos.includedVatDiscount') }}
           </span>
         </div>
         <div class="text-right">
@@ -472,7 +474,7 @@ function removeCustomer() {
           type="button"
           @click="posStore.clearCart"
           :disabled="posStore.cartItems.length === 0"
-          title="Xóa giỏ hàng"
+          :title="t('pos.clearCartTitle')"
           class="w-12 h-12 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-300 flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         >
           <DeleteOutlined class="text-base" />
@@ -484,7 +486,7 @@ function removeCustomer() {
           :disabled="posStore.cartItems.length === 0 || posStore.isProcessingPayment"
           class="flex-1 h-12 rounded-xl bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-black text-base flex items-center justify-between px-4 sm:px-5 shadow-md shadow-sky-500/25 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <span>{{ posStore.isProcessingPayment ? 'ĐANG LƯU...' : 'THANH TOÁN' }}</span>
+          <span>{{ posStore.isProcessingPayment ? t('pos.savingOrder') : t('pos.checkoutBtn') }}</span>
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded-lg bg-white/20 text-white text-xs font-mono font-bold">
               F9

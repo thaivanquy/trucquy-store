@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import PosProductCatalog from '../components/PosProductCatalog.vue'
 import PosCart from '../components/PosCart.vue'
@@ -11,6 +12,7 @@ import {
   ShoppingCartOutlined,
 } from '@ant-design/icons-vue'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 const posCatalogRef = ref<InstanceType<typeof PosProductCatalog> | null>(null)
 
@@ -76,7 +78,7 @@ onUnmounted(() => {
           "
         >
           <AppstoreOutlined class="text-xs" />
-          <span>Sản phẩm</span>
+          <span>{{ t('pos.productsTab') }}</span>
         </button>
 
         <button
@@ -90,7 +92,7 @@ onUnmounted(() => {
           "
         >
           <ShoppingCartOutlined class="text-xs" />
-          <span>Giỏ hàng</span>
+          <span>{{ t('pos.cartTab') }}</span>
           <span
             v-if="posStore.totalCartItemsCount > 0"
             class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-sky-500 text-white ml-1"

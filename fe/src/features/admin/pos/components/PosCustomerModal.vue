@@ -8,10 +8,12 @@ import {
   PhoneOutlined,
   HomeOutlined,
 } from '@ant-design/icons-vue'
+import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { useToast } from '@/composables/useToast'
 import type { PosCustomer } from '../types'
 
+const { t } = useI18n()
 const posStore = usePosStore()
 const toast = useToast()
 
@@ -35,16 +37,16 @@ const searchResults = computed(() => {
 function handleSelectCustomer(customer: PosCustomer) {
   posStore.setCustomer(customer)
   posStore.isCustomerModalOpen = false
-  toast.success(`Đã chọn khách hàng: ${customer.name}`)
+  toast.success(t('pos.customerSelectedToast', { name: customer.name }))
 }
 
 function handleCreateCustomer() {
   if (!newName.value.trim()) {
-    toast.error('Vui lòng nhập họ tên khách hàng')
+    toast.error(t('pos.customerNameRequired'))
     return
   }
   if (!newPhone.value.trim()) {
-    toast.error('Vui lòng nhập số điện thoại')
+    toast.error(t('pos.customerPhoneRequired'))
     return
   }
 
@@ -63,7 +65,7 @@ function handleCreateCustomer() {
   activeTabKey.value = 'search'
 
   posStore.isCustomerModalOpen = false
-  toast.success(`Đã tạo và chọn khách hàng: ${created.name}`)
+  toast.success(t('pos.customerCreatedToast', { name: created.name }))
 }
 </script>
 
@@ -80,7 +82,7 @@ function handleCreateCustomer() {
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
-          <h3 class="text-base font-bold text-slate-800">Quản lý khách hàng</h3>
+          <h3 class="text-base font-bold text-slate-800">{{ t('pos.customerModalTitle') }}</h3>
         </div>
       </div>
 
@@ -97,7 +99,7 @@ function handleCreateCustomer() {
           "
         >
           <SearchOutlined class="text-xs" />
-          <span>Tìm khách hàng</span>
+          <span>{{ t('pos.findCustomerTab') }}</span>
         </button>
 
         <button
@@ -111,7 +113,7 @@ function handleCreateCustomer() {
           "
         >
           <UserAddOutlined class="text-xs" />
-          <span>Thêm khách hàng mới</span>
+          <span>{{ t('pos.createCustomerTab') }}</span>
         </button>
       </div>
 
@@ -121,7 +123,7 @@ function handleCreateCustomer() {
           <input
             v-model="searchKeyword"
             type="text"
-            placeholder="Tìm theo tên hoặc số điện thoại..."
+            :placeholder="t('pos.searchCustomerPlaceholder')"
             class="w-full h-10 pl-9 pr-4 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
           <SearchOutlined class="absolute left-3 top-3 text-slate-400 text-sm" />
@@ -146,7 +148,7 @@ function handleCreateCustomer() {
                     {{ c.phone }}
                   </span>
                   <span>•</span>
-                  <span class="text-sky-600 font-semibold">{{ c.points || 0 }} điểm</span>
+                  <span class="text-sky-600 font-semibold">{{ t('pos.pointsCount', { count: c.points || 0 }) }}</span>
                 </div>
               </div>
             </div>
@@ -156,19 +158,19 @@ function handleCreateCustomer() {
                 v-if="posStore.currentOrder.customer?.id === c.id"
                 class="px-2 py-1 rounded-md text-[10px] font-bold bg-sky-500 text-white flex items-center gap-1"
               >
-                <CheckOutlined class="text-[9px]" /> Đang chọn
+                <CheckOutlined class="text-[9px]" /> {{ t('pos.selectedBadge') }}
               </span>
               <span
                 v-else
                 class="text-xs text-sky-600 font-semibold opacity-0 hover:opacity-100 group-hover:opacity-100"
               >
-                Chọn
+                {{ t('pos.selectBtn') }}
               </span>
             </div>
           </div>
 
           <div v-if="searchResults.length === 0" class="py-8 text-center text-slate-400 text-xs">
-            Không tìm thấy khách hàng phù hợp. Bạn có thể bấm "Thêm khách hàng mới".
+            {{ t('pos.noCustomerFound') }}
           </div>
         </div>
       </div>
@@ -177,40 +179,40 @@ function handleCreateCustomer() {
       <div v-else class="space-y-3 py-1">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">
-            Họ và tên khách hàng <span class="text-rose-500">*</span>:
+            {{ t('pos.fullNameLabel') }} <span class="text-rose-500">*</span>:
           </label>
           <input
             v-model="newName"
             type="text"
-            placeholder="Ví dụ: Nguyễn Văn A"
+            :placeholder="t('pos.fullNamePlaceholder')"
             class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">
-            Số điện thoại <span class="text-rose-500">*</span>:
+            {{ t('pos.phoneLabel') }} <span class="text-rose-500">*</span>:
           </label>
           <input
             v-model="newPhone"
             type="text"
-            placeholder="Ví dụ: 0912345678"
+            :placeholder="t('pos.phonePlaceholder')"
             class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ (tùy chọn):</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">{{ t('pos.addressLabel') }}</label>
           <input
             v-model="newAddress"
             type="text"
-            placeholder="Số nhà, đường, quận/huyện..."
+            :placeholder="t('pos.addressPlaceholder')"
             class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Email (tùy chọn):</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">{{ t('pos.emailLabel') }}</label>
           <input
             v-model="newEmail"
             type="email"
@@ -225,14 +227,14 @@ function handleCreateCustomer() {
             @click="activeTabKey = 'search'"
             class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition-colors"
           >
-            Quay lại
+            {{ t('pos.backBtn') }}
           </button>
           <button
             type="button"
             @click="handleCreateCustomer"
             class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-md shadow-sky-500/30 transition-all cursor-pointer"
           >
-            Lưu & Chọn khách này
+            {{ t('pos.saveAndSelectBtn') }}
           </button>
         </div>
       </div>

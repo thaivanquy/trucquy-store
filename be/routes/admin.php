@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\CommonDataController;
+use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
 use App\Http\Controllers\Api\Admin\ProductController;
@@ -22,6 +23,8 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware(AuthenticateAdminToken::class)->group(function () {
+    Route::get('dashboard/stats', [DashboardController::class, 'stats']);
+
     Route::get('categories/stats', [CategoryController::class, 'stats']);
     Route::patch('categories/reorder', [CategoryController::class, 'reorder']);
     Route::patch('categories/{category}/toggle-status', [CategoryController::class, 'toggleStatus']);

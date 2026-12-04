@@ -175,17 +175,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-12 sm:pb-16 overflow-x-hidden">
+  <div class="space-y-4">
 
-    <!-- Page Header Bar: Balanced title + action -->
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight leading-tight">
-          {{ t('admin.units') }}
-        </h1>
-        <p class="text-xs text-slate-400 hidden sm:block mt-0.5">Quản lý quy cách đóng gói và đơn vị tính sản phẩm</p>
-      </div>
-
+    <!-- Page Header Bar -->
+    <div class="flex items-center justify-end gap-3">
       <button
         type="button"
         @click="openCreateModal"

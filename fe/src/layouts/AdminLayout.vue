@@ -19,7 +19,6 @@ import {
   LogoutOutlined,
   UserOutlined,
   BellOutlined,
-  ExportOutlined,
   DownOutlined,
   CheckCircleOutlined,
   WarningOutlined,
@@ -356,19 +355,6 @@ async function handleLogout() {
             </a-menu-item>
           </a-menu>
         </div>
-
-        <div class="p-3 border-t border-slate-800 bg-slate-900/60 shrink-0">
-          <a
-            href="/"
-            target="_blank"
-            class="flex items-center gap-2.5 px-3 py-2 text-xs text-slate-400 hover:text-sky-400 hover:bg-slate-800/80 rounded-lg transition-colors group"
-            :class="{ 'justify-center': collapsed }"
-            :title="t('common.viewStorefront')"
-          >
-            <ExportOutlined class="text-sm shrink-0 group-hover:scale-110 transition-transform" />
-            <span v-if="!collapsed" class="truncate">{{ t('common.viewStorefront') }}</span>
-          </a>
-        </div>
       </a-layout-sider>
 
       <a-drawer
@@ -520,15 +506,6 @@ async function handleLogout() {
               <LogoutOutlined class="text-xs" />
             </button>
           </div>
-
-          <a
-            href="/"
-            target="_blank"
-            class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/40 transition-colors"
-          >
-            <ExportOutlined class="text-xs shrink-0 text-sky-400" />
-            <span>{{ t('common.viewStorefront') }}</span>
-          </a>
         </div>
       </a-drawer>
 
@@ -690,11 +667,11 @@ async function handleLogout() {
           :class="route.meta?.noScroll ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden admin-main-scroll'"
         >
           <div
-            class="flex-1 min-h-0 w-full"
+            class="w-full"
             :class="
               route.meta?.noPadding
-                ? 'h-full flex flex-col'
-                : 'px-2 py-3 sm:p-5 md:p-6 lg:p-8 pb-16 sm:pb-24 min-h-[calc(100vh-64px-52px)] max-w-[1920px] mx-auto flex flex-col'
+                ? 'flex-1 min-h-0 h-full flex flex-col'
+                : 'px-3 py-3 sm:p-5 md:p-6 max-w-[1920px] mx-auto'
             "
           >
             <RouterView />

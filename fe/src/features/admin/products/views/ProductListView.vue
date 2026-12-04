@@ -180,7 +180,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4 pb-12 sm:pb-16 overflow-x-hidden">
+  <div class="space-y-4">
 
     <!-- Adaptive Filter Bar -->
     <div class="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-3.5 shadow-2xs flex flex-wrap items-center gap-2 sm:gap-3">
