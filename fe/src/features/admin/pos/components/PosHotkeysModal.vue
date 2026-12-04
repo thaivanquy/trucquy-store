@@ -27,7 +27,7 @@ const hotkeys = computed(() => [
     <div class="py-2">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-800">{{ t('pos.hotkeysTitle') }}</h3>
+          <h3 class="text-base font-bold text-slate-800 !mb-0">{{ t('pos.hotkeysTitle') }}</h3>
           <p class="text-xs text-slate-400 mt-0.5">{{ t('pos.hotkeysSubtitle') }}</p>
         </div>
       </div>

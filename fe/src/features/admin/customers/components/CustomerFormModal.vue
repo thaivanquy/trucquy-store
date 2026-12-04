@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import {
   UserOutlined,
@@ -299,7 +300,7 @@ async function handleSubmit() {
       <!-- Drawer Header -->
       <div class="px-4 py-3 sm:px-5 sm:py-4 bg-white border-b border-slate-200/80 flex items-center justify-between sticky top-0 z-10 shrink-0">
         <div class="min-w-0 pr-2">
-          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
             {{
               isView
                 ? t('customer.viewTitle')
@@ -313,14 +314,7 @@ async function handleSubmit() {
           </p>
         </div>
 
-        <button
-          type="button"
-          @click="handleClose"
-          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 text-xs"
-          aria-label="Đóng"
-        >
-          ✕
-        </button>
+        <AppCloseButton @click="handleClose" />
       </div>
 
       <!-- Drawer Body -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { computed, ref, watch } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { CalendarOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons-vue'
@@ -307,14 +308,7 @@ const weekdays = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`dashboard.we
         <CalendarOutlined class="text-sky-500" />
         <span>{{ t('dashboard.dateModalTitle') }}</span>
       </div>
-      <button
-        type="button"
-        @click="handleCancel"
-        class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
-        aria-label="Đóng"
-      >
-        ✕
-      </button>
+      <AppCloseButton @click="handleCancel" />
     </div>
 
     <div class="flex flex-col md:flex-row gap-4" :class="isMobile ? 'p-3.5 overflow-y-auto bg-slate-50 flex-1' : 'pt-2'">

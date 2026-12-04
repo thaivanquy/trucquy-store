@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
@@ -846,14 +847,7 @@ const orderColumns = computed(() => [
               {{ formatRelativeTime(selectedOrder.created_at) }}
             </p>
           </div>
-          <button
-            type="button"
-            @click="isModalVisible = false"
-            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0 cursor-pointer"
-            aria-label="Đóng"
-          >
-            ✕
-          </button>
+          <AppCloseButton @click="isModalVisible = false" />
         </div>
 
         <div :class="isMobile ? 'flex-1 overflow-y-auto p-3.5 flex flex-col gap-3.5' : 'flex flex-col gap-4'">

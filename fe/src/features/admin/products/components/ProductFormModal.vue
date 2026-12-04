@@ -9,6 +9,7 @@ import {
   ShopOutlined,
   InboxOutlined,
   InfoCircleOutlined,
+  CameraOutlined,
 } from '@ant-design/icons-vue'
 import type { Product, ProductFormData, ProductUnitItem } from '../types'
 import { useProductStore } from '../stores/productStore'
@@ -16,6 +17,8 @@ import { useCategoryStore } from '@/features/admin/categories/stores/categorySto
 import { useUnitStore } from '@/features/admin/units/stores/unitStore'
 import { useSupplierStore } from '@/features/admin/suppliers/stores/supplierStore'
 import AppImageUpload from '@/components/common/AppImageUpload.vue'
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
+import PosBarcodeScannerModal from '@/features/admin/pos/components/PosBarcodeScannerModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { generateBarcode } from '@/utils/generator'
@@ -174,6 +177,31 @@ function handleGenerateUnitBarcode(index: number) {
   if (cu) {
     cu.barcode = generateBarcode('201')
     toast.success('Đã tự động tạo mã vạch: ' + cu.barcode)
+  }
+}
+
+const scannerTarget = ref<'base' | number | null>(null)
+const isBarcodeScannerOpen = computed({
+  get: () => scannerTarget.value !== null,
+  set: (val: boolean) => {
+    if (!val) scannerTarget.value = null
+  },
+})
+
+function openBarcodeScanner(target: 'base' | number) {
+  scannerTarget.value = target
+}
+
+function handleCameraScanned(code: string) {
+  if (scannerTarget.value === 'base') {
+    form.value.base_barcode = code
+    toast.success('Đã quét mã vạch: ' + code)
+  } else if (typeof scannerTarget.value === 'number') {
+    const cu = form.value.conversion_units[scannerTarget.value]
+    if (cu) {
+      cu.barcode = code
+      toast.success('Đã quét mã vạch: ' + code)
+    }
   }
 }
 
@@ -404,17 +432,10 @@ async function handleSubmit() {
       </div>
 
       <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white shrink-0">
-        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
           {{ isEdit ? t('product.modalEditTitle') : t('product.modalCreateTitle') }}
         </h3>
-        <button
-          type="button"
-          @click="handleCancel"
-          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
-          aria-label="Đóng"
-        >
-          ✕
-        </button>
+        <AppCloseButton @click="handleCancel" />
       </div>
 
       <div class="px-3.5 sm:px-5 pt-1.5 border-b border-slate-200/80 flex items-center gap-2 sm:gap-6 bg-white shrink-0 text-xs font-semibold overflow-x-auto no-scrollbar">
@@ -596,15 +617,27 @@ async function handleSubmit() {
                 >
                   <template #prefix><BarcodeOutlined class="text-slate-400 text-sm" /></template>
                   <template #suffix>
-                    <a-tooltip :title="t('product.autoGenBarcodeTooltip')">
-                      <button
-                        type="button"
-                        @click="handleGenerateBaseBarcode"
-                        class="text-[11px] text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer font-medium"
-                      >
-                        {{ t('product.autoGenBarcode') }}
-                      </button>
-                    </a-tooltip>
+                    <div class="flex items-center gap-1">
+                      <a-tooltip :title="t('pos.scanCameraTitle')">
+                        <button
+                          type="button"
+                          @click="openBarcodeScanner('base')"
+                          class="text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer flex items-center"
+                          :aria-label="t('pos.scanCameraTitle')"
+                        >
+                          <CameraOutlined class="text-xs" />
+                        </button>
+                      </a-tooltip>
+                      <a-tooltip :title="t('product.autoGenBarcodeTooltip')">
+                        <button
+                          type="button"
+                          @click="handleGenerateBaseBarcode"
+                          class="text-[11px] text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer font-medium"
+                        >
+                          {{ t('product.autoGenBarcode') }}
+                        </button>
+                      </a-tooltip>
+                    </div>
                   </template>
                 </a-input>
               </div>
@@ -765,15 +798,27 @@ async function handleSubmit() {
                       allow-clear
                     >
                       <template #suffix>
-                        <a-tooltip :title="t('product.autoGenBarcodeTooltip')">
-                          <button
-                            type="button"
-                            @click="() => handleGenerateUnitBarcode(idx)"
-                            class="text-[11px] text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer font-medium"
-                          >
-                            {{ t('product.autoGenBarcode') }}
-                          </button>
-                        </a-tooltip>
+                        <div class="flex items-center gap-1">
+                          <a-tooltip :title="t('pos.scanCameraTitle')">
+                            <button
+                              type="button"
+                              @click="() => openBarcodeScanner(idx)"
+                              class="text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer flex items-center"
+                              :aria-label="t('pos.scanCameraTitle')"
+                            >
+                              <CameraOutlined class="text-xs" />
+                            </button>
+                          </a-tooltip>
+                          <a-tooltip :title="t('product.autoGenBarcodeTooltip')">
+                            <button
+                              type="button"
+                              @click="() => handleGenerateUnitBarcode(idx)"
+                              class="text-[11px] text-slate-500 hover:text-sky-600 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 transition-colors cursor-pointer font-medium"
+                            >
+                              {{ t('product.autoGenBarcode') }}
+                            </button>
+                          </a-tooltip>
+                        </div>
                       </template>
                     </a-input>
                   </div>
@@ -898,5 +943,11 @@ async function handleSubmit() {
         </button>
       </div>
     </div>
+
+    <PosBarcodeScannerModal
+      v-model:open="isBarcodeScannerOpen"
+      mode="single"
+      @scanned="handleCameraScanned"
+    />
   </a-drawer>
 </template>

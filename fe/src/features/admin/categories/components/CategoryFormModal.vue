@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import {
   TagOutlined,
@@ -229,17 +230,10 @@ async function handleSubmit() {
       </div>
 
       <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
           {{ isEdit ? t('category.modalEditTitle') : t('category.modalCreateTitle') }}
         </h3>
-        <button
-          type="button"
-          @click="emit('update:visible', false)"
-          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
-          aria-label="Đóng"
-        >
-          ✕
-        </button>
+        <AppCloseButton @click="emit('update:visible', false)" />
       </div>
 
       <form @submit.prevent="handleSubmit" id="category-form" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">

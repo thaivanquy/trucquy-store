@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { computed, ref } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { GlobalOutlined, DownOutlined, CheckOutlined } from '@ant-design/icons-vue'
@@ -107,14 +108,7 @@ function selectLanguage(code: string) {
 
       <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
         <span class="text-sm font-bold text-slate-800">Ngôn ngữ</span>
-        <button
-          type="button"
-          @click="mobileLangOpen = false"
-          class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
-          aria-label="Đóng"
-        >
-          ✕
-        </button>
+        <AppCloseButton @click="mobileLangOpen = false" />
       </div>
 
       <div class="p-3.5 space-y-2 pb-safe">

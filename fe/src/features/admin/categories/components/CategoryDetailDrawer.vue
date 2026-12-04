@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { computed } from 'vue'
 import {
   EditOutlined,
@@ -74,21 +75,14 @@ function handleEdit() {
 
       <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 shrink-0 bg-white">
         <div class="min-w-0 pr-2">
-          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
             {{ t('category.modalDetailTitle') }}
           </h3>
           <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
             {{ `${category.code} • ${category.name}` }}
           </p>
         </div>
-        <button
-          type="button"
-          @click="handleClose"
-          class="w-8 h-8 rounded-full bg-slate-100 sm:bg-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0 text-xs"
-          aria-label="Đóng"
-        >
-          ✕
-        </button>
+        <AppCloseButton @click="handleClose" />
       </div>
 
       <div class="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-3.5 sm:space-y-4">

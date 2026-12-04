@@ -104,6 +104,37 @@ body {
   padding-bottom: calc(var(--safe-bottom) + 6px);
 }
 
+/* Unified circular close button for Ant Design Modals & Drawers */
+.ant-modal .ant-modal-close,
+.ant-drawer .ant-drawer-close {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 9999px !important;
+  background-color: #f1f5f9 !important;
+  color: #64748b !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.ant-modal .ant-modal-close:hover,
+.ant-drawer .ant-drawer-close:hover {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+
+.ant-modal .ant-modal-close .anticon-close,
+.ant-drawer .ant-drawer-close .anticon-close {
+  font-size: 12px !important;
+}
+
+.ant-modal h3,
+.ant-drawer h3 {
+  margin-bottom: 0 !important;
+}
+
 /* Ant Design responsive adjustments */
 @media (max-width: 639px) {
   .ant-drawer-right .ant-drawer-content-wrapper {

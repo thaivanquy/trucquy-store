@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, watch } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
@@ -485,13 +486,7 @@ function removeCustomer() {
         </div>
         <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
           <span class="text-sm font-bold text-slate-800">{{ t('pos.discountSettingsTitle') }}</span>
-          <button
-            type="button"
-            @click="isDiscountPopoverOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
-          >
-            ✕
-          </button>
+          <AppCloseButton @click="isDiscountPopoverOpen = false" />
         </div>
 
         <div class="p-3.5 space-y-3">
@@ -571,13 +566,7 @@ function removeCustomer() {
         </div>
         <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between">
           <span class="text-sm font-bold text-slate-800">{{ t('pos.vatSelectTitle') }}</span>
-          <button
-            type="button"
-            @click="isVatPopoverOpen = false"
-            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs cursor-pointer"
-          >
-            ✕
-          </button>
+          <AppCloseButton @click="isVatPopoverOpen = false" />
         </div>
 
         <div class="p-3.5 space-y-2 pb-safe">

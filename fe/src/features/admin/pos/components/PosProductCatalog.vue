@@ -9,11 +9,13 @@ import {
   LeftOutlined,
   RightOutlined,
   PlusOutlined,
+  CameraOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice } from '@/utils/format'
 import type { PosProduct } from '../types'
+import PosBarcodeScannerModal from './PosBarcodeScannerModal.vue'
 
 const { t } = useI18n()
 const posStore = usePosStore()
@@ -23,6 +25,7 @@ const isMobile = breakpoints.smaller('md')
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const scanCode = ref<string>('')
 const categoryContainerRef = ref<HTMLDivElement | null>(null)
+const isCameraScannerOpen = ref(false)
 
 // Track active multi-unit dropdown (desktop/tablet) & bottom sheet (mobile)
 const activeDropdownProductId = ref<number | null>(null)
@@ -187,40 +190,52 @@ defineExpose({
     <!-- Compact Unified Search & Category Header -->
     <div class="bg-white border-b border-slate-200/80 px-4 py-3 shrink-0 space-y-2.5 select-none shadow-2xs">
       <!-- Search & Barcode Input -->
-      <form @submit.prevent="handleScanSubmit" class="relative flex items-center">
-        <div class="absolute left-3.5 text-sky-500 pointer-events-none flex items-center gap-2">
-          <BarcodeOutlined class="text-lg sm:text-xl" />
-          <span class="text-xs font-mono text-slate-400 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 hidden sm:inline leading-none font-semibold">
-            F2
-          </span>
-        </div>
+      <div class="flex items-center gap-2">
+        <form @submit.prevent="handleScanSubmit" class="relative flex-1 flex items-center">
+          <div class="absolute left-3.5 text-sky-500 pointer-events-none flex items-center gap-2">
+            <BarcodeOutlined class="text-lg sm:text-xl" />
+            <span class="text-xs font-mono text-slate-400 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 hidden sm:inline leading-none font-semibold">
+              F2
+            </span>
+          </div>
 
-        <input
-          ref="searchInputRef"
-          v-model="scanCode"
-          type="text"
-          :placeholder="t('pos.searchPlaceholder')"
-          class="w-full h-11 sm:h-12 pl-12 sm:pl-18 pr-11 rounded-2xl bg-slate-100/90 hover:bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm sm:text-base border border-slate-200 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition-all font-medium"
-        />
+          <input
+            ref="searchInputRef"
+            v-model="scanCode"
+            type="text"
+            :placeholder="t('pos.searchPlaceholder')"
+            class="w-full h-11 sm:h-12 pl-12 sm:pl-18 pr-11 rounded-2xl bg-slate-100/90 hover:bg-slate-100 focus:bg-white text-slate-800 placeholder-slate-400 text-sm sm:text-base border border-slate-200 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition-all font-medium"
+          />
+
+          <button
+            v-if="scanCode"
+            type="button"
+            @click="clearSearch"
+            class="absolute right-3 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs transition-colors cursor-pointer"
+            :title="t('pos.clearSearchTitle')"
+          >
+            <CloseOutlined class="text-[10px]" />
+          </button>
+          <button
+            v-else
+            type="submit"
+            class="absolute right-3 text-slate-400 hover:text-sky-500 transition-colors cursor-pointer p-1"
+            :title="t('pos.searchTitle')"
+          >
+            <SearchOutlined class="text-base sm:text-lg" />
+          </button>
+        </form>
 
         <button
-          v-if="scanCode"
           type="button"
-          @click="clearSearch"
-          class="absolute right-3 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-xs transition-colors cursor-pointer"
-          :title="t('pos.clearSearchTitle')"
+          @click="isCameraScannerOpen = true"
+          class="h-11 sm:h-12 w-11 sm:w-12 shrink-0 rounded-2xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 text-sky-600 border border-sky-200/80 flex items-center justify-center transition-colors cursor-pointer"
+          :title="t('pos.scanCameraTitle')"
+          :aria-label="t('pos.scanCameraTitle')"
         >
-          <CloseOutlined class="text-[10px]" />
+          <CameraOutlined class="text-lg sm:text-xl" />
         </button>
-        <button
-          v-else
-          type="submit"
-          class="absolute right-3 text-slate-400 hover:text-sky-500 transition-colors cursor-pointer p-1"
-          :title="t('pos.searchTitle')"
-        >
-          <SearchOutlined class="text-base sm:text-lg" />
-        </button>
-      </form>
+      </div>
 
       <!-- Category Filter Pills with Wheel, Drag & Arrow Navigation -->
       <div class="relative flex items-center">
@@ -484,7 +499,8 @@ defineExpose({
           <button
             type="button"
             @click="mobileUnitModalOpen = false"
-            class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+            class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            :aria-label="t('pos.closeBtn')"
           >
             <CloseOutlined class="text-xs" />
           </button>
@@ -504,5 +520,7 @@ defineExpose({
         </div>
       </div>
     </a-drawer>
+
+    <PosBarcodeScannerModal v-model:open="isCameraScannerOpen" />
   </div>
 </template>

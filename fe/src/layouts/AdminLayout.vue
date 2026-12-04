@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
@@ -580,14 +581,7 @@ async function handleLogout() {
                     <p class="text-xs text-slate-500 truncate mt-0.5">{{ currentUserEmail }}</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  @click="mobileUserMenuOpen = false"
-                  class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0 cursor-pointer"
-                  aria-label="Đóng"
-                >
-                  ✕
-                </button>
+                <AppCloseButton @click="mobileUserMenuOpen = false" />
               </div>
 
               <div class="p-3.5 space-y-2 pb-safe">
@@ -714,14 +708,7 @@ async function handleLogout() {
 
           <div class="px-4 py-2.5 flex items-center justify-between border-b border-slate-100">
             <span class="text-sm font-bold text-slate-800">Danh mục quản lý</span>
-            <button
-              type="button"
-              @click="mobileMoreOpen = false"
-              class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer"
-              aria-label="Đóng"
-            >
-              <CloseOutlined class="text-xs" />
-            </button>
+            <AppCloseButton @click="mobileMoreOpen = false" />
           </div>
 
           <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto pb-safe">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import {
@@ -474,13 +475,7 @@ onMounted(() => {
             <BarcodeOutlined class="text-sky-600 text-base" />
             <span>{{ t('product.barcodeModalTitle') }}</span>
           </div>
-          <button
-            type="button"
-            @click="isBarcodeModalVisible = false"
-            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-lg leading-none"
-          >
-            &times;
-          </button>
+          <AppCloseButton @click="isBarcodeModalVisible = false" />
         </div>
 
         <!-- Product Summary Box -->
