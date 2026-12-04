@@ -158,6 +158,13 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
           return { width: Math.max(width, 180), height: Math.max(height, 110) }
         },
         aspectRatio: 1.333,
+        videoConstraints: {
+          ...(typeof targetCamera === 'string'
+            ? { deviceId: { exact: targetCamera } }
+            : targetCamera),
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
       },
       handleDecodedText,
       () => {
@@ -167,6 +174,20 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
 
     if (token !== sessionToken || !props.open) {
       await stopScanner()
+      return
+    }
+
+    try {
+      const capabilities = instance.getRunningTrackCapabilities() as MediaTrackCapabilities & {
+        focusMode?: string[]
+      }
+      if (capabilities?.focusMode?.includes('continuous')) {
+        await instance.applyVideoConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        })
+      }
+    } catch {
+      // Ignore if device/browser does not support focusMode constraint
     }
   } catch {
     if (token === sessionToken) {
