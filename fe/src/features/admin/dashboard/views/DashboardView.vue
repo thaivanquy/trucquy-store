@@ -27,7 +27,7 @@ import { useToast } from '@/composables/useToast'
 import { formatNumber, formatPrice } from '@/utils/format'
 import { useDashboardStore } from '../stores/dashboardStore'
 import RevenueChart from '../components/RevenueChart.vue'
-import DateRangePickerModal, { type DateRangeSelection } from '../components/DateRangePickerModal.vue'
+import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
 import type { RecentOrder } from '../types'
 
 const router = useRouter()

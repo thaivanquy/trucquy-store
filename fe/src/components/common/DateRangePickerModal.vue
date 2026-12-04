@@ -375,12 +375,12 @@ const weekdays = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`dashboard.we
                 class="h-8 flex items-center justify-center transition-colors cursor-pointer relative"
                 :class="[
                   !cell.inCurrentMonth ? 'text-slate-300' : 'text-slate-700',
-                  isRangeStart(cell.ymd) || isRangeEnd(cell.ymd)
+                  cell.inCurrentMonth && (isRangeStart(cell.ymd) || isRangeEnd(cell.ymd))
                     ? '!bg-sky-500 !text-white font-bold rounded-lg z-10'
-                    : isInRange(cell.ymd)
+                    : cell.inCurrentMonth && isInRange(cell.ymd)
                       ? 'bg-sky-50 !text-sky-700'
                       : 'hover:bg-slate-100 rounded-lg',
-                  cell.isToday && !isRangeStart(cell.ymd) && !isRangeEnd(cell.ymd)
+                  cell.inCurrentMonth && cell.isToday && !isRangeStart(cell.ymd) && !isRangeEnd(cell.ymd)
                     ? 'ring-1 ring-sky-400 font-semibold rounded-lg'
                     : '',
                 ]"

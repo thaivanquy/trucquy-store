@@ -30,7 +30,24 @@ class OrderController extends Controller
             });
         }
 
-        $orders = $query->paginate((int) $request->input('per_page', 20));
+        if ($request->filled('order_type')) {
+            $query->where('order_type', (string) $request->input('order_type'));
+        }
+
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', (string) $request->input('payment_method'));
+        }
+
+        if ($request->filled('start_date')) {
+            $query->where('created_at', '>=', \Carbon\Carbon::parse((string) $request->input('start_date'))->startOfDay());
+        }
+
+        if ($request->filled('end_date')) {
+            $query->where('created_at', '<=', \Carbon\Carbon::parse((string) $request->input('end_date'))->endOfDay());
+        }
+
+        $perPage = min(100, max(1, (int) $request->input('per_page', 10)));
+        $orders = $query->paginate($perPage);
 
         return $this->successResponse($orders, 'Lấy danh sách đơn hàng thành công.');
     }

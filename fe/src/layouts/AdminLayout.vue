@@ -47,7 +47,11 @@ const mobileMoreOpen = ref<boolean>(false)
 const mobileUserMenuOpen = ref<boolean>(false)
 
 const selectedKeys = ref<string[]>([
-  route.name === 'admin-products'
+  route.name === 'admin-orders'
+    ? 'orders-list'
+    : route.name === 'admin-pos'
+    ? 'pos'
+    : route.name === 'admin-products'
     ? 'products-list'
     : route.name === 'admin-categories'
     ? 'categories'
@@ -60,7 +64,9 @@ const selectedKeys = ref<string[]>([
     : 'dashboard',
 ])
 const openKeys = ref<string[]>(
-  route.name === 'admin-products' || route.name === 'admin-categories' || route.name === 'admin-units'
+  route.name === 'admin-orders' || route.name === 'admin-pos'
+    ? ['sub-sales']
+    : route.name === 'admin-products' || route.name === 'admin-categories' || route.name === 'admin-units'
     ? ['sub-inventory']
     : route.name === 'admin-suppliers' || route.name === 'admin-customers'
     ? ['sub-customers']
@@ -126,6 +132,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     ]
   }
 
+  if (route.name === 'admin-orders') {
+    return [{ title: t('admin.orders') }]
+  }
+
   if (route.name === 'admin-pos') {
     return [
       { title: t('admin.orders') },
@@ -160,6 +170,9 @@ watch(
     } else if (name === 'admin-suppliers') {
       selectedKeys.value = ['suppliers']
       if (!collapsed.value) openKeys.value = ['sub-customers']
+    } else if (name === 'admin-orders') {
+      selectedKeys.value = ['orders-list']
+      if (!collapsed.value) openKeys.value = ['sub-sales']
     } else if (name === 'admin-pos') {
       selectedKeys.value = ['pos']
       if (!collapsed.value) openKeys.value = ['sub-sales']
@@ -232,6 +245,8 @@ function handleMenuSelect({ key }: { key: string }) {
   }
   if (key === 'dashboard') {
     router.push('/admin/dashboard')
+  } else if (key === 'orders-list') {
+    router.push('/admin/orders')
   } else if (key === 'pos') {
     router.push('/admin/pos')
   } else if (key === 'products-list' || key === 'products') {
