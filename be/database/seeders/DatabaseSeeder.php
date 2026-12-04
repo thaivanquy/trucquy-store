@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 AccountAdminSeeder::class,
                 AdministrativeDivisionSeeder::class,
+                BankSeeder::class,
             ]);
 
             return;
