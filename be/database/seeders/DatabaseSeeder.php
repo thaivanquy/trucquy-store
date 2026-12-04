@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
         if (app()->isProduction()) {
             $this->call([
                 AccountAdminSeeder::class,
+                AdministrativeDivisionSeeder::class,
             ]);
 
             return;
