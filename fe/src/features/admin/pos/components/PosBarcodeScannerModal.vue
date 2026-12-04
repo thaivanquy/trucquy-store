@@ -165,24 +165,32 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
     })
     scanner = instance
 
-    const targetCamera = cameraConstraint ?? { facingMode: 'environment' }
+    const targetCamera: string | MediaTrackConstraints =
+      cameraConstraint ?? { facingMode: 'environment' }
+
+    if (!cameraConstraint) {
+      const backIdx = devices.findIndex((d) => /back|rear|environment|sau/i.test(d.label))
+      if (backIdx >= 0) {
+        currentCameraIndex.value = backIdx
+      }
+    }
 
     await instance.start(
       targetCamera,
       {
-        fps: 10,
+        fps: 15,
         qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const width = Math.min(Math.floor(viewfinderWidth * 0.8), 320)
-          const height = Math.min(Math.floor(viewfinderHeight * 0.55), 180)
-          return { width: Math.max(width, 180), height: Math.max(height, 110) }
+          const width = Math.min(Math.floor(viewfinderWidth * 0.82), 320)
+          const height = Math.min(Math.floor(viewfinderHeight * 0.68), 240)
+          return { width: Math.max(width, 200), height: Math.max(height, 160) }
         },
         aspectRatio: 1.333,
         videoConstraints: {
           ...(typeof targetCamera === 'string'
             ? { deviceId: { exact: targetCamera } }
             : targetCamera),
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         },
       },
       handleDecodedText,
