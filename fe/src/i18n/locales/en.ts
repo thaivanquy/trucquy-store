@@ -597,7 +597,6 @@ export default {
     cameraLoading: 'Starting camera...',
     cameraPermissionDenied: 'Cannot access camera. Please grant camera permission and ensure the site is served over HTTPS.',
     cameraNoDevice: 'No camera found on this device.',
-    cameraLastScanned: 'Last scanned:',
     cameraNotFound: 'No product found for code: {code}',
     cameraContinuousHint: 'Continuous scan enabled • 1.5s duplicate cooldown',
     cameraSwitchBtn: 'Switch camera',

@@ -4,7 +4,6 @@ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { Html5Qrcode, type CameraDevice } from 'html5-qrcode'
 import {
   SyncOutlined,
-  CheckCircleOutlined,
   WarningOutlined,
   BulbOutlined,
 } from '@ant-design/icons-vue'
@@ -41,8 +40,6 @@ const isStarting = ref(false)
 const errorMessage = ref<string>('')
 const cameras = ref<CameraDevice[]>([])
 const currentCameraIndex = ref(0)
-const lastScannedCode = ref<string>('')
-const scanStatus = ref<'idle' | 'success' | 'not_found'>('idle')
 
 const supportsZoom = ref(false)
 const zoomMin = ref(1)
@@ -113,7 +110,6 @@ async function handleDecodedText(decodedText: string) {
   isProcessing = true
   lastCode = code
   lastScanAt = now
-  lastScannedCode.value = code
 
   try {
     if (props.mode === 'single') {
@@ -127,7 +123,6 @@ async function handleDecodedText(decodedText: string) {
     }
 
     const found = await posStore.handleBarcodeScan(code)
-    scanStatus.value = found ? 'success' : 'not_found'
     playBeep(found)
     if (found && 'vibrate' in navigator) {
       navigator.vibrate(60)
@@ -328,8 +323,6 @@ watch(
   () => props.open,
   async (isOpen) => {
     if (isOpen) {
-      lastScannedCode.value = ''
-      scanStatus.value = 'idle'
       lastCode = ''
       lastScanAt = 0
       await startScanner()
@@ -468,26 +461,6 @@ onUnmounted(() => {
             <WarningOutlined class="text-3xl text-amber-400" />
             <p class="text-xs sm:text-sm leading-relaxed">{{ errorMessage }}</p>
           </div>
-        </div>
-
-        <!-- Last Scanned Feedback -->
-        <div
-          v-if="lastScannedCode"
-          class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 border"
-          :class="
-            scanStatus === 'success'
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : 'bg-amber-50 text-amber-700 border-amber-200'
-          "
-        >
-          <CheckCircleOutlined v-if="scanStatus === 'success'" class="text-sm shrink-0" />
-          <WarningOutlined v-else class="text-sm shrink-0" />
-          <span v-if="scanStatus === 'success'" class="truncate">
-            {{ t('pos.cameraLastScanned') }} <strong class="font-mono">{{ lastScannedCode }}</strong>
-          </span>
-          <span v-else class="truncate">
-            {{ t('pos.cameraNotFound', { code: lastScannedCode }) }}
-          </span>
         </div>
 
         <p v-if="mode === 'pos'" class="text-[11px] text-slate-400 text-center">

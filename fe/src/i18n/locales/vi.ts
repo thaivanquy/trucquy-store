@@ -596,7 +596,6 @@ export default {
     cameraLoading: 'Đang khởi động camera...',
     cameraPermissionDenied: 'Không thể mở camera. Vui lòng cấp quyền camera trên trình duyệt và đảm bảo truy cập qua HTTPS.',
     cameraNoDevice: 'Không tìm thấy camera trên thiết bị này.',
-    cameraLastScanned: 'Vừa quét:',
     cameraNotFound: 'Không tìm thấy sản phẩm cho mã: {code}',
     cameraContinuousHint: 'Hỗ trợ quét liên tục • Tự động chống quét trùng trong 1.5 giây',
     cameraSwitchBtn: 'Đổi camera',
