@@ -601,6 +601,8 @@ export default {
     cameraNotFound: 'Không tìm thấy sản phẩm cho mã: {code}',
     cameraContinuousHint: 'Hỗ trợ quét liên tục • Tự động chống quét trùng trong 1.5 giây',
     cameraSwitchBtn: 'Đổi camera',
+    cameraCaptureBtn: 'Chụp ảnh quét',
+    cameraCaptureFailed: 'Không đọc được mã từ ảnh vừa chụp, vui lòng thử lại.',
     scrollLeftTitle: 'Cuộn danh mục sang trái',
     scrollRightTitle: 'Cuộn danh mục sang phải',
     loadingProducts: 'Đang tải danh sách hàng hóa...',

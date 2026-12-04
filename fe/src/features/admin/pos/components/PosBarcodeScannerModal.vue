@@ -7,8 +7,10 @@ import {
   CheckCircleOutlined,
   WarningOutlined,
   BulbOutlined,
+  CameraOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
+import { useToast } from '@/composables/useToast'
 import { usePosStore } from '../stores/posStore'
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
 
@@ -28,12 +30,15 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useToast()
 const posStore = usePosStore()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
 const READER_ELEMENT_ID = 'pos-barcode-reader'
+const FILE_READER_ELEMENT_ID = 'pos-barcode-file-reader'
 const DUPLICATE_COOLDOWN_MS = 1500
+const fileInputRef = ref<HTMLInputElement | null>(null)
 
 const isStarting = ref(false)
 const errorMessage = ref<string>('')
@@ -179,18 +184,12 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
       targetCamera,
       {
         fps: 15,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-          const width = Math.min(Math.floor(viewfinderWidth * 0.82), 320)
-          const height = Math.min(Math.floor(viewfinderHeight * 0.68), 240)
-          return { width: Math.max(width, 200), height: Math.max(height, 160) }
-        },
-        aspectRatio: 1.333,
         videoConstraints: {
           ...(typeof targetCamera === 'string'
             ? { deviceId: { exact: targetCamera } }
             : targetCamera),
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
+          width: { min: 640, ideal: 1280, max: 1920 },
+          height: { min: 480, ideal: 720, max: 1080 },
         },
       },
       handleDecodedText,
@@ -212,25 +211,21 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
       }
 
       supportedFocusModes.value = capabilities?.focusMode ?? []
-      if (supportedFocusModes.value.includes('continuous')) {
-        await instance.applyVideoConstraints({
-          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
-        })
-      }
-
       if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
         supportsZoom.value = true
         zoomMin.value = capabilities.zoom.min
         zoomMax.value = capabilities.zoom.max
-        const initialZoom = Math.min(Math.max(1.5, capabilities.zoom.min), capabilities.zoom.max)
-        currentZoom.value = Number(initialZoom.toFixed(1))
-        await instance.applyVideoConstraints({
-          advanced: [{ zoom: currentZoom.value } as MediaTrackConstraintSet],
-        })
+        currentZoom.value = Number(Math.max(1, capabilities.zoom.min).toFixed(1))
       }
 
       if (capabilities?.torch) {
         supportsTorch.value = true
+      }
+
+      if (supportedFocusModes.value.includes('continuous')) {
+        await instance.applyVideoConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        })
       }
     } catch {
       // Ignore if device/browser does not support advanced track constraints
@@ -255,6 +250,14 @@ async function switchCamera() {
   }
 }
 
+function buildAdvancedConstraint(extra: Record<string, unknown>): MediaTrackConstraints {
+  const merged: Record<string, unknown> = { ...extra }
+  if (supportedFocusModes.value.includes('continuous') && !('focusMode' in merged)) {
+    merged.focusMode = 'continuous'
+  }
+  return { advanced: [merged as MediaTrackConstraintSet] }
+}
+
 async function cycleZoom() {
   if (!scanner || !supportsZoom.value) return
   const presets = [1, 1.5, 2].filter((z) => z >= zoomMin.value && z <= zoomMax.value)
@@ -263,9 +266,7 @@ async function cycleZoom() {
   const nextZoom = presets[(idx + 1) % presets.length] ?? presets[0]!
   currentZoom.value = nextZoom
   try {
-    await scanner.applyVideoConstraints({
-      advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet],
-    })
+    await scanner.applyVideoConstraints(buildAdvancedConstraint({ zoom: nextZoom }))
   } catch {
     // Ignore unsupported zoom change
   }
@@ -275,12 +276,38 @@ async function toggleTorch() {
   if (!scanner || !supportsTorch.value) return
   const nextState = !torchEnabled.value
   try {
-    await scanner.applyVideoConstraints({
-      advanced: [{ torch: nextState } as MediaTrackConstraintSet],
-    })
+    await scanner.applyVideoConstraints(buildAdvancedConstraint({ torch: nextState }))
     torchEnabled.value = nextState
   } catch {
     // Ignore unsupported torch change
+  }
+}
+
+function triggerCapturePhoto() {
+  fileInputRef.value?.click()
+}
+
+async function handleFileScan(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+
+  const fileScanner = new Html5Qrcode(FILE_READER_ELEMENT_ID, {
+    verbose: false,
+    useBarCodeDetectorIfSupported: true,
+  })
+  try {
+    const decodedText = await fileScanner.scanFile(file, false)
+    await handleDecodedText(decodedText)
+  } catch {
+    toast.warning(t('pos.cameraCaptureFailed'))
+  } finally {
+    try {
+      fileScanner.clear()
+    } catch {
+      // Ignore
+    }
   }
 }
 
@@ -400,6 +427,28 @@ onUnmounted(() => {
           class="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[260px] flex items-center justify-center select-none"
         >
           <div :id="READER_ELEMENT_ID" class="w-full" />
+          <div :id="FILE_READER_ELEMENT_ID" class="hidden" />
+          <input
+            ref="fileInputRef"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            class="hidden"
+            @change="handleFileScan"
+          />
+
+          <!-- Lightweight visual scan guide -->
+          <div
+            v-if="!isStarting && !errorMessage"
+            class="pointer-events-none absolute inset-0 flex items-center justify-center"
+          >
+            <div class="w-56 h-40 sm:w-64 sm:h-44 relative">
+              <span class="absolute top-0 left-0 w-5 h-5 border-t-3 border-l-3 border-sky-400 rounded-tl-lg" />
+              <span class="absolute top-0 right-0 w-5 h-5 border-t-3 border-r-3 border-sky-400 rounded-tr-lg" />
+              <span class="absolute bottom-0 left-0 w-5 h-5 border-b-3 border-l-3 border-sky-400 rounded-bl-lg" />
+              <span class="absolute bottom-0 right-0 w-5 h-5 border-b-3 border-r-3 border-sky-400 rounded-br-lg" />
+            </div>
+          </div>
 
           <!-- Tap-to-focus visual ring -->
           <div
@@ -481,22 +530,32 @@ onUnmounted(() => {
 
         <!-- Actions -->
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button
-            v-if="cameras.length > 1"
-            type="button"
-            @click="switchCamera"
-            :disabled="isStarting"
-            class="px-3.5 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <SyncOutlined />
-            <span>{{ t('pos.cameraSwitchBtn') }}</span>
-          </button>
-          <div v-else />
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button
+              v-if="cameras.length > 1"
+              type="button"
+              @click="switchCamera"
+              :disabled="isStarting"
+              class="px-3 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <SyncOutlined />
+              <span>{{ t('pos.cameraSwitchBtn') }}</span>
+            </button>
+
+            <button
+              type="button"
+              @click="triggerCapturePhoto"
+              class="px-3 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <CameraOutlined />
+              <span>{{ t('pos.cameraCaptureBtn') }}</span>
+            </button>
+          </div>
 
           <button
             type="button"
             @click="closeModal"
-            class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-md shadow-sky-500/25 transition-all cursor-pointer"
+            class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-md shadow-sky-500/25 transition-all cursor-pointer shrink-0"
           >
             {{ t('pos.closeBtn') }}
           </button>

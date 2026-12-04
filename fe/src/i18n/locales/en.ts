@@ -602,6 +602,8 @@ export default {
     cameraNotFound: 'No product found for code: {code}',
     cameraContinuousHint: 'Continuous scan enabled • 1.5s duplicate cooldown',
     cameraSwitchBtn: 'Switch camera',
+    cameraCaptureBtn: 'Take photo to scan',
+    cameraCaptureFailed: 'Could not read a barcode from the photo, please try again.',
     scrollLeftTitle: 'Scroll categories left',
     scrollRightTitle: 'Scroll categories right',
     loadingProducts: 'Loading products...',
