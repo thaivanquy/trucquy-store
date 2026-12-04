@@ -18,6 +18,11 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force || echo "Warning: migration failed or DB not ready yet"
 fi
 
+# Run AccountAdminSeeder only when explicitly enabled
+if [ "${RUN_SEED:-false}" = "true" ]; then
+    php artisan db:seed --class="Database\\Seeders\\Admin\\AccountAdminSeeder" --force || echo "Warning: seeder failed"
+fi
+
 # Create storage symlink if missing
 php artisan storage:link 2>/dev/null || true
 

@@ -9,6 +9,14 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->call([
+                AccountAdminSeeder::class,
+            ]);
+
+            return;
+        }
+
         $this->call([
             AccountAdminSeeder::class,
             CategorySeeder::class,
