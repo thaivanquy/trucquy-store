@@ -55,6 +55,8 @@ const selectedKeys = ref<string[]>([
     ? 'categories'
     : route.name === 'admin-units'
     ? 'units'
+    : route.name === 'admin-customers'
+    ? 'customers-list'
     : route.name === 'admin-suppliers'
     ? 'suppliers'
     : 'dashboard',
@@ -62,7 +64,7 @@ const selectedKeys = ref<string[]>([
 const openKeys = ref<string[]>(
   route.name === 'admin-products' || route.name === 'admin-categories' || route.name === 'admin-units'
     ? ['sub-inventory']
-    : route.name === 'admin-suppliers'
+    : route.name === 'admin-suppliers' || route.name === 'admin-customers'
     ? ['sub-customers']
     : [],
 )
@@ -112,6 +114,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     ]
   }
 
+  if (route.name === 'admin-customers') {
+    return [
+      { title: t('admin.customers') },
+      { title: t('admin.customersList') },
+    ]
+  }
+
   if (route.name === 'admin-suppliers') {
     return [
       { title: t('admin.customers') },
@@ -153,6 +162,9 @@ watch(
     } else if (name === 'admin-purchases-returns') {
       selectedKeys.value = ['purchase-returns']
       if (!collapsed.value) openKeys.value = ['sub-purchases']
+    } else if (name === 'admin-customers') {
+      selectedKeys.value = ['customers-list']
+      if (!collapsed.value) openKeys.value = ['sub-customers']
     } else if (name === 'admin-suppliers') {
       selectedKeys.value = ['suppliers']
       if (!collapsed.value) openKeys.value = ['sub-customers']
@@ -204,6 +216,8 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/categories')
   } else if (key === 'units') {
     router.push('/admin/units')
+  } else if (key === 'customers-list') {
+    router.push('/admin/customers')
   } else if (key === 'suppliers') {
     router.push('/admin/suppliers')
   } else if (key === 'purchases') {
@@ -344,11 +358,6 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
-            <a-menu-item key="reports">
-              <template #icon><BarChartOutlined /></template>
-              <span>{{ t('admin.reports') }}</span>
-            </a-menu-item>
-
             <a-menu-item key="settings">
               <template #icon><SettingOutlined /></template>
               <span>{{ t('admin.settings') }}</span>
@@ -471,11 +480,6 @@ async function handleLogout() {
                 <span>{{ t('admin.suppliers') }}</span>
               </a-menu-item>
             </a-sub-menu>
-
-            <a-menu-item key="reports">
-              <template #icon><BarChartOutlined /></template>
-              <span>{{ t('admin.reports') }}</span>
-            </a-menu-item>
 
             <a-menu-item key="settings">
               <template #icon><SettingOutlined /></template>

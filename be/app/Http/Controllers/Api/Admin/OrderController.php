@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\StoreOrderRequest;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
@@ -106,14 +107,35 @@ class OrderController extends Controller
             $vatAmount = $vatPercent > 0 ? round($afterDiscount * $vatPercent / 100) : 0;
             $totalAmount = $afterDiscount + $vatAmount;
 
+            $customerId = $validated['customer_id'] ?? null;
+            $customerName = $validated['customer_name'] ?? '';
+            $customerPhone = $validated['customer_phone'] ?? '';
+
+            if ($customerId) {
+                $customer = Customer::lockForUpdate()->find($customerId);
+                if ($customer) {
+                    if (empty($customerName)) {
+                        $customerName = $customer->name;
+                    }
+                    if (empty($customerPhone)) {
+                        $customerPhone = $customer->phone ?? '';
+                    }
+                    $customer->increment('total_orders');
+                    $customer->total_spent = (float) $customer->total_spent + $totalAmount;
+                    $customer->save();
+                } else {
+                    $customerId = null;
+                }
+            }
+
             $order = Order::create([
                 'code' => $code,
                 'order_type' => $validated['order_type'] ?? 'pos',
                 'cashier_id' => $user?->id,
                 'cashier_name' => $user?->name ?? '',
-                'customer_id' => $validated['customer_id'] ?? null,
-                'customer_name' => $validated['customer_name'] ?? '',
-                'customer_phone' => $validated['customer_phone'] ?? '',
+                'customer_id' => $customerId,
+                'customer_name' => $customerName,
+                'customer_phone' => $customerPhone,
                 'total_items' => $totalItems,
                 'subtotal' => $subtotal,
                 'discount_type' => $discountType,

@@ -53,4 +53,9 @@ class Order extends Model
     {
         return $this->belongsTo(User::class, 'cashier_id');
     }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
+    }
 }

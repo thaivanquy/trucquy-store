@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import {
   SearchOutlined,
   UserAddOutlined,
-  UserOutlined,
   CheckOutlined,
   PhoneOutlined,
-  HomeOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
@@ -19,6 +17,7 @@ const toast = useToast()
 
 const activeTabKey = ref<'search' | 'create'>('search')
 const searchKeyword = ref<string>('')
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
 // Form state for creating customer
 const newName = ref<string>('')
@@ -26,12 +25,25 @@ const newPhone = ref<string>('')
 const newAddress = ref<string>('')
 const newEmail = ref<string>('')
 
-const searchResults = computed(() => {
-  const q = searchKeyword.value.trim().toLowerCase()
-  if (!q) return posStore.customersList
-  return posStore.customersList.filter(
-    (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
-  )
+const searchResults = computed(() => posStore.customersList)
+
+watch(
+  () => posStore.isCustomerModalOpen,
+  (isOpen) => {
+    if (isOpen) {
+      activeTabKey.value = 'search'
+      posStore.loadCustomers(searchKeyword.value)
+    }
+  },
+)
+
+watch(searchKeyword, (val) => {
+  if (searchDebounce) clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    if (posStore.isCustomerModalOpen) {
+      posStore.loadCustomers(val)
+    }
+  }, 300)
 })
 
 function handleSelectCustomer(customer: PosCustomer) {
@@ -40,7 +52,7 @@ function handleSelectCustomer(customer: PosCustomer) {
   toast.success(t('pos.customerSelectedToast', { name: customer.name }))
 }
 
-function handleCreateCustomer() {
+async function handleCreateCustomer() {
   if (!newName.value.trim()) {
     toast.error(t('pos.customerNameRequired'))
     return
@@ -50,12 +62,17 @@ function handleCreateCustomer() {
     return
   }
 
-  const created = posStore.addCustomer({
+  const result = await posStore.addCustomer({
     name: newName.value.trim(),
     phone: newPhone.value.trim(),
     address: newAddress.value.trim() || undefined,
     email: newEmail.value.trim() || undefined,
   })
+
+  if (!result.success || !result.data) {
+    toast.error(result.message)
+    return
+  }
 
   // Reset form
   newName.value = ''
@@ -65,7 +82,7 @@ function handleCreateCustomer() {
   activeTabKey.value = 'search'
 
   posStore.isCustomerModalOpen = false
-  toast.success(t('pos.customerCreatedToast', { name: created.name }))
+  toast.success(t('pos.customerCreatedToast', { name: result.data.name }))
 }
 </script>
 
@@ -130,48 +147,57 @@ function handleCreateCustomer() {
         </div>
 
         <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
-          <div
-            v-for="c in searchResults"
-            :key="c.id"
-            @click="handleSelectCustomer(c)"
-            class="p-2.5 flex items-center justify-between hover:bg-sky-50/60 cursor-pointer transition-colors"
-          >
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-xs shrink-0">
-                {{ c.name.charAt(0) }}
-              </div>
-              <div>
-                <p class="text-xs font-bold text-slate-800">{{ c.name }}</p>
-                <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                  <span class="flex items-center gap-1">
-                    <PhoneOutlined class="text-[10px]" />
-                    {{ c.phone }}
-                  </span>
-                  <span>•</span>
-                  <span class="text-sky-600 font-semibold">{{ t('pos.pointsCount', { count: c.points || 0 }) }}</span>
+          <div v-if="posStore.isLoadingCustomers" class="py-8 text-center">
+            <a-spin size="small" />
+          </div>
+
+          <template v-else>
+            <div
+              v-for="c in searchResults"
+              :key="c.id"
+              @click="handleSelectCustomer(c)"
+              class="p-2.5 flex items-center justify-between hover:bg-sky-50/60 cursor-pointer transition-colors"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-xs shrink-0">
+                  {{ c.name.charAt(0) }}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-xs font-bold text-slate-800">{{ c.name }}</p>
+                    <span v-if="c.code" class="text-[10px] font-mono text-slate-400">{{ c.code }}</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                    <span v-if="c.phone" class="flex items-center gap-1">
+                      <PhoneOutlined class="text-[10px]" />
+                      {{ c.phone }}
+                    </span>
+                    <span v-if="c.phone">•</span>
+                    <span class="text-sky-600 font-semibold">{{ t('pos.pointsCount', { count: c.points || 0 }) }}</span>
+                  </div>
                 </div>
               </div>
+
+              <div>
+                <span
+                  v-if="posStore.currentOrder.customer?.id === c.id"
+                  class="px-2 py-1 rounded-md text-[10px] font-bold bg-sky-500 text-white flex items-center gap-1"
+                >
+                  <CheckOutlined class="text-[9px]" /> {{ t('pos.selectedBadge') }}
+                </span>
+                <span
+                  v-else
+                  class="text-xs text-sky-600 font-semibold opacity-0 hover:opacity-100 group-hover:opacity-100"
+                >
+                  {{ t('pos.selectBtn') }}
+                </span>
+              </div>
             </div>
 
-            <div>
-              <span
-                v-if="posStore.currentOrder.customer?.id === c.id"
-                class="px-2 py-1 rounded-md text-[10px] font-bold bg-sky-500 text-white flex items-center gap-1"
-              >
-                <CheckOutlined class="text-[9px]" /> {{ t('pos.selectedBadge') }}
-              </span>
-              <span
-                v-else
-                class="text-xs text-sky-600 font-semibold opacity-0 hover:opacity-100 group-hover:opacity-100"
-              >
-                {{ t('pos.selectBtn') }}
-              </span>
+            <div v-if="searchResults.length === 0" class="py-8 text-center text-slate-400 text-xs">
+              {{ t('pos.noCustomerFound') }}
             </div>
-          </div>
-
-          <div v-if="searchResults.length === 0" class="py-8 text-center text-slate-400 text-xs">
-            {{ t('pos.noCustomerFound') }}
-          </div>
+          </template>
         </div>
       </div>
 
@@ -231,10 +257,12 @@ function handleCreateCustomer() {
           </button>
           <button
             type="button"
+            :disabled="posStore.isCreatingCustomer"
             @click="handleCreateCustomer"
-            class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-md shadow-sky-500/30 transition-all cursor-pointer"
+            class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-sky-500/30 transition-all cursor-pointer inline-flex items-center gap-1.5"
           >
-            {{ t('pos.saveAndSelectBtn') }}
+            <a-spin v-if="posStore.isCreatingCustomer" size="small" />
+            <span>{{ t('pos.saveAndSelectBtn') }}</span>
           </button>
         </div>
       </div>

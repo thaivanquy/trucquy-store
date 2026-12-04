@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\CommonDataController;
+use App\Http\Controllers\Api\Admin\CustomerController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
@@ -38,6 +39,10 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::patch('suppliers/{supplier}/toggle-status', [SupplierController::class, 'toggleStatus']);
     Route::apiResource('suppliers', SupplierController::class);
 
+    Route::get('customers/stats', [CustomerController::class, 'stats']);
+    Route::patch('customers/{customer}/toggle-status', [CustomerController::class, 'toggleStatus']);
+    Route::apiResource('customers', CustomerController::class);
+
     Route::get('units/stats', [UnitController::class, 'stats']);
     Route::patch('units/reorder', [UnitController::class, 'reorder']);
     Route::patch('units/{unit}/toggle-status', [UnitController::class, 'toggleStatus']);
@@ -50,6 +55,8 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::prefix('pos')->group(function () {
         Route::get('products', [PosController::class, 'products']);
         Route::get('categories', [PosController::class, 'categories']);
+        Route::get('customers', [PosController::class, 'customers']);
+        Route::post('customers', [PosController::class, 'storeCustomer']);
     });
 
     Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'store']);

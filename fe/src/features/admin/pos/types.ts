@@ -54,12 +54,21 @@ export interface PosCartItem {
 
 export interface PosCustomer {
   id: number
+  code?: string
   name: string
   phone: string
   email?: string
   address?: string
+  customer_group?: string
   points?: number
   debt?: number
+}
+
+export interface CreatePosCustomerPayload {
+  name: string
+  phone: string
+  address?: string
+  email?: string
 }
 
 export type PaymentMethod = 'cash' | 'transfer' | 'card' | 'qr'

@@ -4,12 +4,13 @@ import type {
   PosProduct,
   PosCategory,
   PosCustomer,
+  CreatePosCustomerPayload,
   PosOrder,
   PosCartItem,
   PaymentMethod,
   PosReceipt,
 } from '../types'
-import { posService, MOCK_CUSTOMERS } from '../services/posService'
+import { posService } from '../services/posService'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/features/admin/auth/stores/authStore'
 import { formatPrice } from '@/utils/format'
@@ -58,7 +59,9 @@ export const usePosStore = defineStore('admin-pos', () => {
   const isProcessingPayment = ref<boolean>(false)
 
   // Customers cache
-  const customersList = ref<PosCustomer[]>([...MOCK_CUSTOMERS])
+  const customersList = ref<PosCustomer[]>([])
+  const isLoadingCustomers = ref<boolean>(false)
+  const isCreatingCustomer = ref<boolean>(false)
 
   // Getters
   const cartItems = computed<PosCartItem[]>(() => {
@@ -120,18 +123,29 @@ export const usePosStore = defineStore('admin-pos', () => {
     }
   }
 
+  async function loadCustomers(search?: string) {
+    isLoadingCustomers.value = true
+    try {
+      customersList.value = await posService.fetchCustomers(search)
+    } finally {
+      isLoadingCustomers.value = false
+    }
+  }
+
   async function loadData() {
     isLoading.value = true
     try {
-      const [fetchedProducts, fetchedCategories] = await Promise.all([
+      const [fetchedProducts, fetchedCategories, fetchedCustomers] = await Promise.all([
         posService.fetchProducts({
           search: searchQuery.value,
           category_id: selectedCategoryId.value,
         }),
         posService.fetchCategories(),
+        posService.fetchCustomers(),
       ])
       products.value = fetchedProducts
       categories.value = fetchedCategories
+      customersList.value = fetchedCustomers
     } catch {
       // Handle error quietly as fallback is handled in service
     } finally {
@@ -312,16 +326,20 @@ export const usePosStore = defineStore('admin-pos', () => {
     currentOrder.value.customer = customer
   }
 
-  function addCustomer(newCustomer: Omit<PosCustomer, 'id'>): PosCustomer {
-    const created: PosCustomer = {
-      ...newCustomer,
-      id: Date.now(),
-      points: 0,
-      debt: 0,
+  async function addCustomer(
+    newCustomer: CreatePosCustomerPayload
+  ): Promise<{ success: boolean; message: string; data?: PosCustomer }> {
+    isCreatingCustomer.value = true
+    try {
+      const result = await posService.createCustomer(newCustomer)
+      if (result.success && result.data) {
+        customersList.value.unshift(result.data)
+        setCustomer(result.data)
+      }
+      return result
+    } finally {
+      isCreatingCustomer.value = false
     }
-    customersList.value.unshift(created)
-    setCustomer(created)
-    return created
   }
 
   // Checkout & Instant Payment (1-click tiền mặt nhanh)
@@ -443,6 +461,8 @@ export const usePosStore = defineStore('admin-pos', () => {
     cartItems,
     filteredProducts,
     customersList,
+    isLoadingCustomers,
+    isCreatingCustomer,
 
     // Modals
     isPaymentModalOpen,
@@ -466,6 +486,7 @@ export const usePosStore = defineStore('admin-pos', () => {
     // Actions
     loadData,
     loadProducts,
+    loadCustomers,
     addToCart,
     updateItemQuantity,
     updateItemPrice,

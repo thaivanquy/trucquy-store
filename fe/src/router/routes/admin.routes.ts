@@ -71,6 +71,16 @@ export const adminRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'customers',
+        name: 'admin-customers',
+        component: () => import('@/features/admin/customers/views/CustomerListView.vue'),
+        meta: {
+          title: 'Quản lý Khách hàng',
+          requiresAuth: true,
+          breadcrumbs: ['admin.customers', 'admin.customersList'],
+        },
+      },
+      {
         path: 'suppliers',
         name: 'admin-suppliers',
         component: () => import('@/features/admin/suppliers/views/SupplierListView.vue'),

@@ -1,13 +1,11 @@
 import { apiClient } from '@/services/apiClient'
-import type { PosProduct, PosCategory, PosCustomer, CreatePosOrderPayload } from '../types'
-
-// Fallback customers list for quick selection
-export const MOCK_CUSTOMERS: PosCustomer[] = [
-  { id: 1, name: 'Nguyễn Văn An', phone: '0901234567', email: 'an.nguyen@gmail.com', points: 150, debt: 0, address: '123 Cầu Giấy, Hà Nội' },
-  { id: 2, name: 'Trần Thị Mai', phone: '0988776655', email: 'mai.tran@yahoo.com', points: 340, debt: 0, address: 'Chung cư Hateco Apollo, Nam Từ Liêm' },
-  { id: 3, name: 'Lê Hoàng Nam', phone: '0912334455', email: 'nam.le@gmail.com', points: 80, debt: 50000, address: '88 Trúc Quy, Gia Lâm' },
-  { id: 4, name: 'Phạm Thu Hương', phone: '0977889900', email: 'huong.pham@outlook.com', points: 520, debt: 0, address: 'Phố Nối, Hưng Yên' },
-]
+import type {
+  PosProduct,
+  PosCategory,
+  PosCustomer,
+  CreatePosCustomerPayload,
+  CreatePosOrderPayload,
+} from '../types'
 
 export const posService = {
   /**
@@ -46,6 +44,48 @@ export const posService = {
     } catch (err) {
       console.error('Lỗi khi tải danh mục POS từ API:', err)
       return []
+    }
+  },
+
+  /**
+   * Tải danh sách khách hàng POS trực tiếp từ backend API /admin/pos/customers
+   */
+  async fetchCustomers(search?: string): Promise<PosCustomer[]> {
+    try {
+      const queryParams: Record<string, any> = {}
+      if (search && search.trim()) {
+        queryParams.search = search.trim()
+      }
+      const response = await apiClient.get('/admin/pos/customers', {
+        params: queryParams,
+      })
+      const data = response.data?.data ?? response.data
+      return Array.isArray(data) ? data : []
+    } catch (err) {
+      console.error('Lỗi khi tải danh sách khách hàng POS từ API:', err)
+      return []
+    }
+  },
+
+  /**
+   * Tạo nhanh khách hàng mới từ POS qua API POST /admin/pos/customers
+   */
+  async createCustomer(
+    payload: CreatePosCustomerPayload
+  ): Promise<{ success: boolean; message: string; data?: PosCustomer }> {
+    try {
+      const response = await apiClient.post('/admin/pos/customers', payload)
+      return {
+        success: true,
+        message: response.data?.message || 'Tạo khách hàng mới thành công',
+        data: response.data?.data,
+      }
+    } catch (err: any) {
+      const apiErrors = err?.response?.data?.errors
+      const firstError = apiErrors ? Object.values(apiErrors).flat()[0] : null
+      const message =
+        String(firstError || err?.response?.data?.message || 'Không thể tạo khách hàng mới.')
+      return { success: false, message }
     }
   },
 

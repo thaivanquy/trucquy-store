@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Customer\StoreCustomerRequest;
 use App\Http\Resources\PosProductResource;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
+use App\Services\Admin\CustomerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -85,6 +88,47 @@ class PosController extends Controller
         return $this->successResponse(
             $categoryData,
             'Lấy danh mục POS thành công.'
+        );
+    }
+
+    /**
+     * Lấy danh sách khách hàng phục vụ POS (hỗ trợ tìm kiếm theo tên, SĐT, mã KH).
+     */
+    public function customers(Request $request): JsonResponse
+    {
+        $query = Customer::query()->active();
+
+        if ($request->filled('search')) {
+            $query->search((string) $request->input('search'));
+        }
+
+        $customers = $query
+            ->orderBy('name', 'asc')
+            ->limit(50)
+            ->get(['id', 'code', 'name', 'phone', 'email', 'address', 'customer_group', 'points', 'debt']);
+
+        return $this->successResponse(
+            $customers,
+            'Lấy danh sách khách hàng POS thành công.'
+        );
+    }
+
+    /**
+     * Tạo nhanh khách hàng từ màn hình POS.
+     */
+    public function storeCustomer(StoreCustomerRequest $request, CustomerService $customerService): JsonResponse
+    {
+        $data = $request->validated();
+        if (empty($data['phone'])) {
+            return $this->errorResponse('Vui lòng nhập số điện thoại khách hàng.', 422);
+        }
+
+        $customer = $customerService->create($data);
+
+        return $this->successResponse(
+            $customer->only(['id', 'code', 'name', 'phone', 'email', 'address', 'customer_group', 'points', 'debt']),
+            'Tạo khách hàng mới thành công.',
+            201
         );
     }
 }
