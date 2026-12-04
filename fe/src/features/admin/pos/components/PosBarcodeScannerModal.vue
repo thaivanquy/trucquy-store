@@ -34,7 +34,7 @@ const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
 const READER_ELEMENT_ID = 'pos-barcode-reader'
-const DUPLICATE_COOLDOWN_MS = 1500
+const DUPLICATE_COOLDOWN_MS = 3000
 
 const isStarting = ref(false)
 const errorMessage = ref<string>('')
@@ -101,22 +101,15 @@ async function stopScanner() {
 async function handleDecodedText(decodedText: string) {
   const code = decodedText.trim()
   if (!code || isProcessing) return
-
-  const now = Date.now()
-  if (code === lastCode && now - lastScanAt < DUPLICATE_COOLDOWN_MS) {
-    return
-  }
+  if (code === lastCode && Date.now() - lastScanAt < DUPLICATE_COOLDOWN_MS) return
 
   isProcessing = true
   lastCode = code
-  lastScanAt = now
 
   try {
     if (props.mode === 'single') {
       playBeep(true)
-      if ('vibrate' in navigator) {
-        navigator.vibrate(60)
-      }
+      if ('vibrate' in navigator) navigator.vibrate(60)
       emit('scanned', code)
       emit('update:open', false)
       return
@@ -130,6 +123,7 @@ async function handleDecodedText(decodedText: string) {
       toast.warning(t('pos.cameraNotFound', { code }))
     }
   } finally {
+    lastScanAt = Date.now()
     isProcessing = false
   }
 }
