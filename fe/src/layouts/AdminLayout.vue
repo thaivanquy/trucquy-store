@@ -21,7 +21,6 @@ import {
   DownOutlined,
   CheckCircleOutlined,
   WarningOutlined,
-  CloseOutlined,
   DeploymentUnitOutlined,
   FileTextOutlined,
   RollbackOutlined,
