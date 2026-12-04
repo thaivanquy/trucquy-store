@@ -6,6 +6,7 @@ import {
   SyncOutlined,
   CheckCircleOutlined,
   WarningOutlined,
+  BulbOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
@@ -41,6 +42,16 @@ const currentCameraIndex = ref(0)
 const lastScannedCode = ref<string>('')
 const scanStatus = ref<'idle' | 'success' | 'not_found'>('idle')
 
+const supportsZoom = ref(false)
+const zoomMin = ref(1)
+const zoomMax = ref(1)
+const currentZoom = ref(1)
+const supportsTorch = ref(false)
+const torchEnabled = ref(false)
+const supportedFocusModes = ref<string[]>([])
+const focusRing = ref<{ x: number; y: number; visible: boolean }>({ x: 0, y: 0, visible: false })
+let focusRingTimer: ReturnType<typeof setTimeout> | null = null
+
 let scanner: Html5Qrcode | null = null
 let isProcessing = false
 let lastCode = ''
@@ -70,6 +81,11 @@ function playBeep(success: boolean) {
 }
 
 async function stopScanner() {
+  supportsZoom.value = false
+  supportsTorch.value = false
+  torchEnabled.value = false
+  supportedFocusModes.value = []
+  currentZoom.value = 1
   if (!scanner) return
   const activeScanner = scanner
   scanner = null
@@ -183,14 +199,33 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
     try {
       const capabilities = instance.getRunningTrackCapabilities() as MediaTrackCapabilities & {
         focusMode?: string[]
+        zoom?: { min: number; max: number; step: number }
+        torch?: boolean
       }
-      if (capabilities?.focusMode?.includes('continuous')) {
+
+      supportedFocusModes.value = capabilities?.focusMode ?? []
+      if (supportedFocusModes.value.includes('continuous')) {
         await instance.applyVideoConstraints({
           advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
         })
       }
+
+      if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
+        supportsZoom.value = true
+        zoomMin.value = capabilities.zoom.min
+        zoomMax.value = capabilities.zoom.max
+        const initialZoom = Math.min(Math.max(1.5, capabilities.zoom.min), capabilities.zoom.max)
+        currentZoom.value = Number(initialZoom.toFixed(1))
+        await instance.applyVideoConstraints({
+          advanced: [{ zoom: currentZoom.value } as MediaTrackConstraintSet],
+        })
+      }
+
+      if (capabilities?.torch) {
+        supportsTorch.value = true
+      }
     } catch {
-      // Ignore if device/browser does not support focusMode constraint
+      // Ignore if device/browser does not support advanced track constraints
     }
   } catch {
     if (token === sessionToken) {
@@ -209,6 +244,69 @@ async function switchCamera() {
   const nextCam = cameras.value[currentCameraIndex.value]
   if (nextCam) {
     await startScanner(nextCam.id)
+  }
+}
+
+async function cycleZoom() {
+  if (!scanner || !supportsZoom.value) return
+  const presets = [1, 1.5, 2].filter((z) => z >= zoomMin.value && z <= zoomMax.value)
+  if (presets.length === 0) return
+  const idx = presets.findIndex((z) => Math.abs(z - currentZoom.value) < 0.15)
+  const nextZoom = presets[(idx + 1) % presets.length] ?? presets[0]!
+  currentZoom.value = nextZoom
+  try {
+    await scanner.applyVideoConstraints({
+      advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet],
+    })
+  } catch {
+    // Ignore unsupported zoom change
+  }
+}
+
+async function toggleTorch() {
+  if (!scanner || !supportsTorch.value) return
+  const nextState = !torchEnabled.value
+  try {
+    await scanner.applyVideoConstraints({
+      advanced: [{ torch: nextState } as MediaTrackConstraintSet],
+    })
+    torchEnabled.value = nextState
+  } catch {
+    // Ignore unsupported torch change
+  }
+}
+
+async function handleTapFocus(e: MouseEvent) {
+  if (!scanner || isStarting.value || errorMessage.value) return
+  const container = e.currentTarget as HTMLElement | null
+  if (container) {
+    const rect = container.getBoundingClientRect()
+    focusRing.value = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      visible: true,
+    }
+    if (focusRingTimer) clearTimeout(focusRingTimer)
+    focusRingTimer = setTimeout(() => {
+      focusRing.value.visible = false
+    }, 650)
+  }
+
+  try {
+    if (supportedFocusModes.value.includes('single-shot')) {
+      await scanner.applyVideoConstraints({
+        advanced: [{ focusMode: 'single-shot' } as MediaTrackConstraintSet],
+      })
+    }
+    if (supportedFocusModes.value.includes('continuous')) {
+      setTimeout(() => {
+        scanner?.applyVideoConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        }).catch(() => {})
+      }, 300)
+    }
+  } catch {
+    // Ignore if device/browser does not support focusMode re-trigger
   }
 }
 
@@ -289,8 +387,48 @@ onUnmounted(() => {
       <!-- Body -->
       <div :class="isMobile ? 'p-3.5 space-y-3 overflow-y-auto pb-safe' : 'space-y-3'">
         <!-- Camera Viewport -->
-        <div class="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[260px] flex items-center justify-center">
+        <div
+          @click="handleTapFocus"
+          class="relative rounded-2xl overflow-hidden bg-slate-900 min-h-[260px] flex items-center justify-center select-none"
+        >
           <div :id="READER_ELEMENT_ID" class="w-full" />
+
+          <!-- Tap-to-focus visual ring -->
+          <div
+            v-if="focusRing.visible"
+            class="pointer-events-none absolute w-14 h-14 -ml-7 -mt-7 rounded-full border-2 border-amber-400 shadow-[0_0_0_2px_rgba(0,0,0,0.25)] animate-ping"
+            :style="{ left: `${focusRing.x}px`, top: `${focusRing.y}px` }"
+          />
+
+          <!-- Overlay Camera Controls (Zoom & Torch) -->
+          <div
+            v-if="!isStarting && !errorMessage && (supportsZoom || supportsTorch)"
+            class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 z-10"
+            @click.stop
+          >
+            <button
+              v-if="supportsZoom"
+              type="button"
+              @click="cycleZoom"
+              class="h-8 px-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900/90 text-white text-xs font-bold backdrop-blur-xs border border-white/15 cursor-pointer transition-colors"
+            >
+              {{ currentZoom }}x
+            </button>
+            <button
+              v-if="supportsTorch"
+              type="button"
+              @click="toggleTorch"
+              class="w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xs border cursor-pointer transition-colors"
+              :class="
+                torchEnabled
+                  ? 'bg-amber-400 text-slate-900 border-amber-300'
+                  : 'bg-slate-900/70 hover:bg-slate-900/90 text-white border-white/15'
+              "
+              aria-label="Đèn flash"
+            >
+              <BulbOutlined class="text-sm" />
+            </button>
+          </div>
 
           <div
             v-if="isStarting"
