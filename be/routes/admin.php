@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\CommonDataController;
+use App\Http\Controllers\Api\Admin\OrderController;
+use App\Http\Controllers\Api\Admin\PosController;
 use App\Http\Controllers\Api\Admin\ProductController;
 use App\Http\Controllers\Api\Admin\SupplierController;
 use App\Http\Controllers\Api\Admin\UnitController;
@@ -41,4 +43,11 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::get('provinces', [CommonDataController::class, 'getProvinces']);
     Route::get('provinces/{province}/wards', [CommonDataController::class, 'getWards']);
     Route::get('banks', [CommonDataController::class, 'getBanks']);
+
+    Route::prefix('pos')->group(function () {
+        Route::get('products', [PosController::class, 'products']);
+        Route::get('categories', [PosController::class, 'categories']);
+    });
+
+    Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'store']);
 });

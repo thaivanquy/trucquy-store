@@ -141,7 +141,7 @@ class ProductService
             if (empty($units) && !empty($data['unit_id'])) {
                 $units[] = [
                     'unit_id' => $data['unit_id'],
-                    'barcode' => $data['barcode'] ?? null,
+                    'barcode' => $data['barcode'] ?? '',
                     'conversion_rate' => 1,
                     'is_base_unit' => true,
                     'cost_price' => $costPrice,
@@ -162,8 +162,8 @@ class ProductService
                 'code' => $data['code'],
                 'name' => $data['name'],
                 'slug' => $data['slug'],
-                'image' => $data['image'] ?? null,
-                'description' => $data['description'] ?? null,
+                'image' => $data['image'] ?? '',
+                'description' => $data['description'] ?? '',
                 'is_active' => isset($data['is_active']) ? (bool) $data['is_active'] : true,
             ]);
 
@@ -176,7 +176,7 @@ class ProductService
                 ProductUnit::create([
                     'product_id' => $product->id,
                     'unit_id' => $u['unit_id'],
-                    'barcode' => !empty($u['barcode']) ? trim($u['barcode']) : null,
+                    'barcode' => !empty($u['barcode']) ? trim($u['barcode']) : '',
                     'conversion_rate' => !empty($u['conversion_rate']) ? (float) $u['conversion_rate'] : 1,
                     'is_base_unit' => $isBase,
                     'cost_price' => isset($u['cost_price']) ? (float) $u['cost_price'] : $costPrice,
@@ -197,7 +197,7 @@ class ProductService
                 ProductSupplier::create([
                     'product_id' => $product->id,
                     'supplier_id' => $s['supplier_id'],
-                    'supplier_product_code' => $s['supplier_product_code'] ?? null,
+                    'supplier_product_code' => $s['supplier_product_code'] ?? '',
                     'purchase_price' => isset($s['purchase_price']) ? (float) $s['purchase_price'] : $costPrice,
                     'is_default' => !empty($s['is_default']),
                 ]);
@@ -226,8 +226,8 @@ class ProductService
                 'category_id' => array_key_exists('category_id', $data) ? $data['category_id'] : $product->category_id,
                 'name' => $data['name'] ?? $product->name,
                 'code' => $data['code'] ?? $product->code,
-                'image' => array_key_exists('image', $data) ? $data['image'] : $product->image,
-                'description' => array_key_exists('description', $data) ? $data['description'] : $product->description,
+                'image' => array_key_exists('image', $data) ? ($data['image'] ?? '') : ($product->image ?? ''),
+                'description' => array_key_exists('description', $data) ? ($data['description'] ?? '') : ($product->description ?? ''),
                 'is_active' => isset($data['is_active']) ? (bool) $data['is_active'] : $product->is_active,
             ]);
 
@@ -244,7 +244,7 @@ class ProductService
                     ProductUnit::create([
                         'product_id' => $product->id,
                         'unit_id' => $u['unit_id'],
-                        'barcode' => !empty($u['barcode']) ? trim($u['barcode']) : null,
+                        'barcode' => !empty($u['barcode']) ? trim($u['barcode']) : '',
                         'conversion_rate' => !empty($u['conversion_rate']) ? (float) $u['conversion_rate'] : 1,
                         'is_base_unit' => $isBase,
                         'cost_price' => isset($u['cost_price']) ? (float) $u['cost_price'] : 0,
@@ -262,7 +262,7 @@ class ProductService
                 if ($baseUnit) {
                     $baseUnit->update([
                         'unit_id' => $data['unit_id'] ?? $baseUnit->unit_id,
-                        'barcode' => array_key_exists('barcode', $data) ? $data['barcode'] : $baseUnit->barcode,
+                        'barcode' => array_key_exists('barcode', $data) ? ($data['barcode'] ?? '') : ($baseUnit->barcode ?? ''),
                         'selling_price' => isset($data['selling_price']) ? (float) $data['selling_price'] : $baseUnit->selling_price,
                         'cost_price' => $costPrice !== null ? $costPrice : $baseUnit->cost_price,
                     ]);
@@ -270,7 +270,7 @@ class ProductService
                     ProductUnit::create([
                         'product_id' => $product->id,
                         'unit_id' => $data['unit_id'],
-                        'barcode' => $data['barcode'] ?? null,
+                        'barcode' => $data['barcode'] ?? '',
                         'conversion_rate' => 1,
                         'is_base_unit' => true,
                         'cost_price' => $costPrice ?? 0,
@@ -286,7 +286,7 @@ class ProductService
                     ProductSupplier::create([
                         'product_id' => $product->id,
                         'supplier_id' => $s['supplier_id'],
-                        'supplier_product_code' => $s['supplier_product_code'] ?? null,
+                        'supplier_product_code' => $s['supplier_product_code'] ?? '',
                         'purchase_price' => isset($s['purchase_price']) ? (float) $s['purchase_price'] : 0,
                         'is_default' => !empty($s['is_default']),
                     ]);

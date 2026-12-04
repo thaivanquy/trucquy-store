@@ -25,6 +25,10 @@ import {
   WarningOutlined,
   CloseOutlined,
   DeploymentUnitOutlined,
+  FileTextOutlined,
+  AuditOutlined,
+  RollbackOutlined,
+  HistoryOutlined,
 } from '@ant-design/icons-vue'
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
@@ -116,6 +120,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     ]
   }
 
+  if (route.name === 'admin-pos') {
+    return [
+      { title: t('admin.orders') },
+      { title: t('admin.pos') },
+    ]
+  }
+
   return [{ title: t('admin.dashboard') }]
 })
 
@@ -124,24 +135,31 @@ watch(
   (name) => {
     if (name === 'admin-products') {
       selectedKeys.value = ['products-list']
-      if (!collapsed.value) {
-        openKeys.value = ['sub-inventory']
-      }
+      if (!collapsed.value) openKeys.value = ['sub-inventory']
     } else if (name === 'admin-categories') {
       selectedKeys.value = ['categories']
-      if (!collapsed.value) {
-        openKeys.value = ['sub-inventory']
-      }
+      if (!collapsed.value) openKeys.value = ['sub-inventory']
     } else if (name === 'admin-units') {
       selectedKeys.value = ['units']
-      if (!collapsed.value) {
-        openKeys.value = ['sub-inventory']
-      }
+      if (!collapsed.value) openKeys.value = ['sub-inventory']
+    } else if (name === 'admin-inventory') {
+      selectedKeys.value = ['inventory']
+      if (!collapsed.value) openKeys.value = ['sub-inventory']
+    } else if (name === 'admin-stock-audits' || name === 'admin-stock-audits-create') {
+      selectedKeys.value = ['stock-audits']
+      if (!collapsed.value) openKeys.value = ['sub-inventory']
+    } else if (name === 'admin-purchases' || name === 'admin-purchases-create') {
+      selectedKeys.value = ['purchases']
+      if (!collapsed.value) openKeys.value = ['sub-purchases']
+    } else if (name === 'admin-purchases-returns') {
+      selectedKeys.value = ['purchase-returns']
+      if (!collapsed.value) openKeys.value = ['sub-purchases']
     } else if (name === 'admin-suppliers') {
       selectedKeys.value = ['suppliers']
-      if (!collapsed.value) {
-        openKeys.value = ['sub-customers']
-      }
+      if (!collapsed.value) openKeys.value = ['sub-customers']
+    } else if (name === 'admin-pos') {
+      selectedKeys.value = ['pos']
+      if (!collapsed.value) openKeys.value = ['sub-sales']
     } else if (name === 'admin-dashboard') {
       selectedKeys.value = ['dashboard']
     }
@@ -179,6 +197,8 @@ function handleMenuSelect({ key }: { key: string }) {
   }
   if (key === 'dashboard') {
     router.push('/admin/dashboard')
+  } else if (key === 'pos') {
+    router.push('/admin/pos')
   } else if (key === 'products-list' || key === 'products') {
     router.push('/admin/products')
   } else if (key === 'categories') {
@@ -187,6 +207,14 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/units')
   } else if (key === 'suppliers') {
     router.push('/admin/suppliers')
+  } else if (key === 'purchases') {
+    router.push('/admin/purchases')
+  } else if (key === 'purchase-returns') {
+    router.push('/admin/purchases/returns')
+  } else if (key === 'inventory') {
+    router.push('/admin/inventory')
+  } else if (key === 'stock-audits') {
+    router.push('/admin/inventory/audits')
   } else {
     toast.info(`${t('admin.overview')} - Tính năng đang phát triển`)
   }
@@ -266,6 +294,19 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
+            <a-sub-menu key="sub-purchases">
+              <template #icon><FileTextOutlined /></template>
+              <template #title>Nhập hàng</template>
+              <a-menu-item key="purchases">
+                <template #icon><FileTextOutlined /></template>
+                <span>Phiếu nhập hàng</span>
+              </a-menu-item>
+              <a-menu-item key="purchase-returns">
+                <template #icon><RollbackOutlined /></template>
+                <span>Trả hàng nhập</span>
+              </a-menu-item>
+            </a-sub-menu>
+
             <a-sub-menu key="sub-inventory">
               <template #icon><AppstoreOutlined /></template>
               <template #title>{{ t('admin.products') }}</template>
@@ -283,7 +324,11 @@ async function handleLogout() {
               </a-menu-item>
               <a-menu-item key="inventory">
                 <template #icon><InboxOutlined /></template>
-                <span>{{ t('admin.inventory') }}</span>
+                <span>Tồn kho & Thẻ kho</span>
+              </a-menu-item>
+              <a-menu-item key="stock-audits">
+                <template #icon><AuditOutlined /></template>
+                <span>Kiểm kho</span>
               </a-menu-item>
             </a-sub-menu>
 
@@ -390,6 +435,19 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
+            <a-sub-menu key="sub-purchases">
+              <template #icon><FileTextOutlined /></template>
+              <template #title>Nhập hàng</template>
+              <a-menu-item key="purchases">
+                <template #icon><FileTextOutlined /></template>
+                <span>Phiếu nhập hàng</span>
+              </a-menu-item>
+              <a-menu-item key="purchase-returns">
+                <template #icon><RollbackOutlined /></template>
+                <span>Trả hàng nhập</span>
+              </a-menu-item>
+            </a-sub-menu>
+
             <a-sub-menu key="sub-inventory">
               <template #icon><AppstoreOutlined /></template>
               <template #title>{{ t('admin.products') }}</template>
@@ -407,7 +465,11 @@ async function handleLogout() {
               </a-menu-item>
               <a-menu-item key="inventory">
                 <template #icon><InboxOutlined /></template>
-                <span>{{ t('admin.inventory') }}</span>
+                <span>Tồn kho & Thẻ kho</span>
+              </a-menu-item>
+              <a-menu-item key="stock-audits">
+                <template #icon><AuditOutlined /></template>
+                <span>Kiểm kho</span>
               </a-menu-item>
             </a-sub-menu>
 
@@ -623,8 +685,18 @@ async function handleLogout() {
           </div>
         </a-layout-header>
 
-        <a-layout-content class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden min-w-0 flex flex-col admin-main-scroll">
-          <div class="px-2 py-3 sm:p-5 md:p-6 lg:p-8 pb-16 sm:pb-24 flex-1 min-h-[calc(100vh-64px-52px)] max-w-[1920px] mx-auto w-full">
+        <a-layout-content
+          class="flex-1 min-h-0 min-w-0 flex flex-col"
+          :class="route.meta?.noScroll ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden admin-main-scroll'"
+        >
+          <div
+            class="flex-1 min-h-0 w-full"
+            :class="
+              route.meta?.noPadding
+                ? 'h-full flex flex-col'
+                : 'px-2 py-3 sm:p-5 md:p-6 lg:p-8 pb-16 sm:pb-24 min-h-[calc(100vh-64px-52px)] max-w-[1920px] mx-auto flex flex-col'
+            "
+          >
             <RouterView />
           </div>
         </a-layout-content>

@@ -1,0 +1,511 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import {
+  UserOutlined,
+  UserAddOutlined,
+  DeleteOutlined,
+  PlusOutlined,
+  MinusOutlined,
+  ShoppingCartOutlined,
+  DownOutlined,
+  CheckOutlined,
+  CloseCircleOutlined,
+  CrownOutlined,
+} from '@ant-design/icons-vue'
+import { usePosStore } from '../stores/posStore'
+import { formatPrice, priceInputFormatter, priceInputParser } from '@/utils/format'
+
+const posStore = usePosStore()
+
+// Discount popover state
+const isDiscountPopoverOpen = ref<boolean>(false)
+const isDiscountInputFocused = ref<boolean>(false)
+const tempDiscountType = ref<'amount' | 'percent'>('amount')
+const tempDiscountValue = ref<number>(0)
+
+function setDiscountType(type: 'amount' | 'percent') {
+  tempDiscountType.value = type
+  if (type === 'percent' && Number(tempDiscountValue.value) > 100) {
+    tempDiscountValue.value = 100
+  }
+}
+
+watch(
+  () => tempDiscountValue.value,
+  (val) => {
+    if (tempDiscountType.value === 'percent' && val !== null && val !== undefined) {
+      if (Number(val) > 100) {
+        tempDiscountValue.value = 100
+      }
+    }
+  }
+)
+
+function parseDiscountInput(val: string): string {
+  if (!val) return ''
+  if (tempDiscountType.value === 'percent') {
+    const num = Number(val.replace(/\D/g, ''))
+    return num > 100 ? '100' : `${num}`
+  }
+  return priceInputParser(val)
+}
+
+function openDiscountPopover() {
+  isDiscountInputFocused.value = false
+  if (posStore.currentOrder) {
+    tempDiscountType.value = posStore.currentOrder.discount_type
+    tempDiscountValue.value = posStore.currentOrder.discount_value
+  }
+  isDiscountPopoverOpen.value = true
+}
+
+function applyDiscount() {
+  if (isDiscountInputFocused.value) return
+  if (posStore.currentOrder) {
+    posStore.currentOrder.discount_type = tempDiscountType.value
+    let val = Math.max(0, Number(tempDiscountValue.value) || 0)
+    if (tempDiscountType.value === 'percent') {
+      if (val > 100) val = 100
+    } else {
+      if (val > posStore.subtotal) val = posStore.subtotal
+    }
+    posStore.currentOrder.discount_value = val
+  }
+  isDiscountPopoverOpen.value = false
+}
+
+// Quantity input handlers - disallow values < 0 or negative numbers
+function handleQuantityKeydown(e: KeyboardEvent) {
+  // Prevent minus (-), plus (+), exponential notation (e, E), decimal point (.)
+  if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+    e.preventDefault()
+  }
+}
+
+function handleQuantityInput(e: Event) {
+  const target = e.target as HTMLInputElement
+  const clean = target.value.replace(/\D/g, '')
+  if (target.value !== clean) {
+    target.value = clean
+  }
+}
+
+function handleQuantityChange(e: Event, itemId: string) {
+  const target = e.target as HTMLInputElement
+  let num = parseInt(target.value.replace(/\D/g, ''), 10)
+  if (isNaN(num) || num < 1) {
+    num = 1
+  }
+  target.value = String(num)
+  posStore.updateItemQuantity(itemId, num)
+}
+
+// VAT popover state
+const isVatPopoverOpen = ref<boolean>(false)
+const tempVatPercent = ref<number>(0)
+
+function openVatPopover() {
+  if (posStore.currentOrder) {
+    tempVatPercent.value = posStore.currentOrder.vat_percent || 0
+  }
+  isVatPopoverOpen.value = true
+}
+
+function applyVat(rate: number) {
+  if (posStore.currentOrder) {
+    posStore.currentOrder.vat_percent = rate
+  }
+  isVatPopoverOpen.value = false
+}
+
+function removeCustomer() {
+  posStore.setCustomer(null)
+}
+</script>
+
+<template>
+  <div class="flex flex-col h-full bg-white select-none">
+    <!-- Customer Bar (Căn giữa hoàn hảo trên dưới) -->
+    <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200/80 shrink-0 flex items-center min-h-[64px]">
+      <div class="flex items-center justify-between gap-3 w-full">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div
+            class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border transition-all"
+            :class="
+              posStore.currentOrder.customer
+                ? 'bg-sky-500 text-white border-sky-400 shadow-2xs'
+                : 'bg-slate-200 text-slate-500 border-slate-300'
+            "
+          >
+            <CrownOutlined v-if="posStore.currentOrder.customer" class="text-sm" />
+            <UserOutlined v-else class="text-sm" />
+          </div>
+
+          <div class="min-w-0 flex-1 flex flex-col justify-center leading-normal">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm sm:text-base font-bold text-slate-800 truncate leading-snug">
+                {{ posStore.currentOrder.customer ? posStore.currentOrder.customer.name : 'Khách lẻ' }}
+              </span>
+              <button
+                v-if="posStore.currentOrder.customer"
+                type="button"
+                @click="removeCustomer"
+                class="text-slate-400 hover:text-rose-500 text-xs transition-colors cursor-pointer"
+                title="Bỏ chọn khách"
+              >
+                <CloseCircleOutlined />
+              </button>
+            </div>
+            <div
+              v-if="posStore.currentOrder.customer"
+              class="text-xs text-slate-500 truncate mt-0.5 leading-tight !mb-0 !m-0"
+              style="margin: 0 !important; margin-top: 2px !important;"
+            >
+              {{ posStore.currentOrder.customer.phone }} •
+              <span class="text-sky-600 font-bold">{{ posStore.currentOrder.customer.points || 0 }} điểm</span>
+            </div>
+            <div
+              v-else
+              class="text-xs text-slate-400 truncate mt-0.5 leading-tight !mb-0 !m-0"
+              style="margin: 0 !important; margin-top: 2px !important;"
+            >
+              Bấm để chọn khách hàng tích điểm
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          @click="posStore.isCustomerModalOpen = true"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 hover:text-sky-600 border border-slate-200 text-xs sm:text-sm font-semibold shadow-2xs transition-all cursor-pointer shrink-0"
+          title="Chọn khách hàng (F8)"
+        >
+          <UserAddOutlined class="text-sky-500 text-xs sm:text-sm" />
+          <span>Khách hàng</span>
+          <span class="text-xs text-slate-400 font-mono hidden sm:inline">F8</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cart Items List (Bigger & Friendly Text) -->
+    <div class="flex-1 overflow-y-auto px-3.5 py-2.5 divide-y divide-slate-100 admin-main-scroll">
+      <!-- Empty Cart State -->
+      <div
+        v-if="posStore.cartItems.length === 0"
+        class="flex flex-col items-center justify-center h-full min-h-[220px] text-slate-400 py-10"
+      >
+        <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-300">
+          <ShoppingCartOutlined class="text-3xl" />
+        </div>
+        <p class="font-bold text-slate-700 text-sm sm:text-base">Chưa có sản phẩm nào trong giỏ</p>
+        <p class="text-xs text-slate-400 mt-1 text-center max-w-xs">
+          Quét mã vạch (F2) hoặc chạm vào sản phẩm ở thực đơn bên trái để thêm
+        </p>
+      </div>
+
+      <!-- Item Row -->
+      <div
+        v-for="item in posStore.cartItems"
+        :key="item.id"
+        class="py-3 flex items-stretch gap-3 group hover:bg-slate-50/80 -mx-1 px-2 rounded-xl transition-colors"
+      >
+        <!-- Item Thumbnail -->
+        <div
+          class="relative w-20 sm:w-24 rounded-xl bg-slate-50 shrink-0 overflow-hidden border border-slate-200/80 flex items-center justify-center"
+        >
+          <img
+            v-if="item.image"
+            :src="item.image"
+            :alt="item.name"
+            class="absolute inset-0 w-full h-full object-cover"
+            @error="(e: any) => (e.target.style.display = 'none')"
+          />
+          <ShoppingCartOutlined v-else class="text-2xl text-slate-300" />
+        </div>
+
+        <!-- Item Details -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-1.5">
+            <h4 class="text-sm sm:text-base font-bold text-slate-800 leading-snug line-clamp-2" :title="item.name">
+              {{ item.name }}
+            </h4>
+            <button
+              type="button"
+              @click="posStore.removeItem(item.id)"
+              class="text-slate-300 hover:text-rose-500 p-0.5 transition-colors cursor-pointer shrink-0"
+              title="Xóa món"
+            >
+              <DeleteOutlined class="text-sm" />
+            </button>
+          </div>
+
+          <!-- Unit Selector & Unit Price -->
+          <div class="flex items-center gap-2 mt-1">
+            <a-dropdown v-if="item.available_units.length > 1" trigger="click">
+              <span
+                class="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 bg-sky-50 hover:bg-sky-100 px-2 py-0.5 rounded-md cursor-pointer border border-sky-200 transition-colors"
+              >
+                <span>{{ item.unit_name }}</span>
+                <DownOutlined class="text-[9px]" />
+              </span>
+              <template #overlay>
+                <a-menu class="!p-1 !rounded-lg text-xs">
+                  <a-menu-item
+                    v-for="u in item.available_units"
+                    :key="u.unit_name"
+                    @click="posStore.updateItemUnit(item.id, u.unit_name)"
+                    class="!py-2 !px-3"
+                  >
+                    <div class="flex items-center justify-between gap-4">
+                      <span class="font-medium text-slate-700 text-xs">{{ u.unit_name }}</span>
+                      <span class="font-bold text-sky-600 text-xs">{{ formatPrice(u.selling_price) }}</span>
+                    </div>
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
+            <span
+              v-else
+              class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md font-medium"
+            >
+              {{ item.unit_name }}
+            </span>
+
+            <span class="text-xs text-slate-400">
+              {{ formatPrice(item.price) }}
+            </span>
+          </div>
+
+          <!-- Stepper & Line Total -->
+          <div class="flex items-center justify-between mt-2 pt-0.5">
+            <div class="flex items-center bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+              <button
+                type="button"
+                @click="posStore.updateItemQuantity(item.id, item.quantity - 1)"
+                class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+                title="Giảm 1"
+              >
+                <MinusOutlined class="text-xs" />
+              </button>
+              <input
+                type="number"
+                min="1"
+                :value="item.quantity"
+                @keydown="handleQuantityKeydown"
+                @input="handleQuantityInput"
+                @change="handleQuantityChange($event, item.id)"
+                @blur="handleQuantityChange($event, item.id)"
+                @wheel.prevent
+                class="no-spinner w-10 sm:w-11 h-7 sm:h-8 text-center text-sm font-bold text-slate-800 bg-white border-x border-slate-200 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                @click="posStore.updateItemQuantity(item.id, item.quantity + 1)"
+                class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+                title="Tăng 1"
+              >
+                <PlusOutlined class="text-xs" />
+              </button>
+            </div>
+
+            <div class="text-right">
+              <span class="text-sm sm:text-base font-black text-slate-900">
+                {{ formatPrice(item.price * item.quantity - item.discount) }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Summary & Bright High-Visibility Grand Total -->
+    <div class="bg-slate-50/90 border-t border-slate-200/80 p-3.5 sm:p-4 shrink-0 space-y-3">
+      <div class="space-y-1.5 text-xs sm:text-sm">
+        <div class="flex items-center justify-between text-slate-600">
+          <span>Tiền hàng ({{ posStore.totalCartItemsCount }} món):</span>
+          <span class="font-bold text-slate-800">{{ formatPrice(posStore.subtotal) }}</span>
+        </div>
+
+        <div class="flex items-center justify-between text-slate-600">
+          <div class="flex items-center gap-1">
+            <span>Chiết khấu:</span>
+            <a-popover
+              v-model:open="isDiscountPopoverOpen"
+              trigger="click"
+              placement="top"
+              title="Cài đặt chiết khấu"
+            >
+              <template #content>
+                <div class="w-64 space-y-2.5 p-1">
+                  <div class="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    <button
+                      type="button"
+                      @click="setDiscountType('amount')"
+                      class="flex-1 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                      :class="tempDiscountType === 'amount' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
+                    >
+                      VNĐ
+                    </button>
+                    <button
+                      type="button"
+                      @click="setDiscountType('percent')"
+                      class="flex-1 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                      :class="tempDiscountType === 'percent' ? 'bg-white shadow-xs text-sky-600' : 'text-slate-600'"
+                    >
+                      %
+                    </button>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">
+                      {{ tempDiscountType === 'amount' ? 'Số tiền giảm (VNĐ)' : 'Tỉ lệ giảm (%)' }}
+                    </label>
+                    <a-input-number
+                      v-model:value="tempDiscountValue"
+                      :min="0"
+                      :max="tempDiscountType === 'percent' ? 100 : posStore.subtotal"
+                      class="!w-full"
+                      :formatter="(val: any) => tempDiscountType === 'amount' ? priceInputFormatter(val) : val"
+                      :parser="(val: any) => parseDiscountInput(val)"
+                      @focus="isDiscountInputFocused = true"
+                      @blur="isDiscountInputFocused = false"
+                    />
+                  </div>
+                  <div class="flex justify-end gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      @click="isDiscountPopoverOpen = false"
+                      class="px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="isDiscountInputFocused"
+                      @click="applyDiscount"
+                      class="px-3 py-1 text-xs font-bold rounded-lg transition-all shadow-xs"
+                      :class="
+                        isDiscountInputFocused
+                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                          : 'bg-sky-500 hover:bg-sky-600 text-white cursor-pointer active:scale-95'
+                      "
+                    >
+                      Áp dụng
+                    </button>
+                  </div>
+                </div>
+              </template>
+              <button
+                type="button"
+                @click="openDiscountPopover"
+                class="text-sky-600 hover:text-sky-700 underline text-xs font-semibold cursor-pointer"
+              >
+                (Sửa)
+              </button>
+            </a-popover>
+          </div>
+          <span class="font-bold text-rose-500">
+            -{{ formatPrice(posStore.discountAmount) }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between text-slate-600">
+          <div class="flex items-center gap-1">
+            <span>Thuế VAT:</span>
+            <a-popover
+              v-model:open="isVatPopoverOpen"
+              trigger="click"
+              placement="top"
+              title="Chọn thuế VAT"
+            >
+              <template #content>
+                <div class="flex flex-col gap-1 w-48 p-0.5">
+                  <button
+                    v-for="rate in [0, 8, 10]"
+                    :key="rate"
+                    type="button"
+                    @click="applyVat(rate)"
+                    class="w-full px-3 py-2 rounded-lg text-xs font-semibold text-left flex items-center justify-between hover:bg-slate-100 cursor-pointer transition-colors"
+                    :class="posStore.currentOrder.vat_percent === rate ? 'text-sky-600 font-bold bg-sky-50' : 'text-slate-700'"
+                  >
+                    <span>{{ rate === 0 ? '0% (Không thuế)' : `${rate}%` }}</span>
+                    <CheckOutlined v-if="posStore.currentOrder.vat_percent === rate" class="text-xs" />
+                  </button>
+                </div>
+              </template>
+              <button
+                type="button"
+                @click="openVatPopover"
+                class="text-sky-600 hover:text-sky-700 underline text-xs font-semibold cursor-pointer"
+              >
+                ({{ posStore.currentOrder.vat_percent }}%)
+              </button>
+            </a-popover>
+          </div>
+          <span class="font-bold text-slate-700">
+            {{ formatPrice(posStore.vatAmount) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Bright High-Visibility Grand Total Card (Thiết kế lại sáng sủa, cực kỳ dễ nhìn) -->
+      <div
+        class="rounded-2xl p-3.5 sm:p-4 bg-sky-50/90 border-2 border-sky-400 shadow-xs flex items-center justify-between"
+      >
+        <div>
+          <span class="text-xs sm:text-sm font-black tracking-wide uppercase text-sky-950 block">
+            Khách cần trả
+          </span>
+          <span class="text-xs text-sky-700 mt-0.5 block font-medium">
+            Đã gồm VAT & giảm giá
+          </span>
+        </div>
+        <div class="text-right">
+          <span class="text-2xl sm:text-3xl font-black text-sky-600 tracking-tight block">
+            {{ formatPrice(posStore.totalAmount) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5 pt-0.5">
+        <button
+          type="button"
+          @click="posStore.clearCart"
+          :disabled="posStore.cartItems.length === 0"
+          title="Xóa giỏ hàng"
+          class="w-12 h-12 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-300 flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+        >
+          <DeleteOutlined class="text-base" />
+        </button>
+
+        <button
+          type="button"
+          @click="posStore.processPayment()"
+          :disabled="posStore.cartItems.length === 0 || posStore.isProcessingPayment"
+          class="flex-1 h-12 rounded-xl bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-black text-base flex items-center justify-between px-4 sm:px-5 shadow-md shadow-sky-500/25 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <span>{{ posStore.isProcessingPayment ? 'ĐANG LƯU...' : 'THANH TOÁN' }}</span>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-white/20 text-white text-xs font-mono font-bold">
+              F9
+            </span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.no-spinner::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner,
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+</style>

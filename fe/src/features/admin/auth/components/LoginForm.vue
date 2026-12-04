@@ -10,7 +10,6 @@ const {
   togglePasswordVisibility,
   onSubmit,
   isLoading,
-  errorMessage,
 } = useLoginForm()
 </script>
 
@@ -19,18 +18,6 @@ const {
     <div class="flex flex-col items-center mb-5 sm:mb-6 text-center">
       <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">{{ t('auth.loginTitle') }}</h1>
       <p class="text-xs sm:text-sm text-slate-400 mt-1">{{ t('auth.loginSubtitle') }}</p>
-    </div>
-
-    <div
-      v-if="errorMessage"
-      class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs sm:text-sm flex items-center gap-2"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="10" />
-        <line x1="12" y1="8" x2="12" y2="12" />
-        <line x1="12" y1="16" x2="12.01" y2="16" />
-      </svg>
-      <span>{{ errorMessage }}</span>
     </div>
 
     <form @submit.prevent="onSubmit" class="space-y-4">

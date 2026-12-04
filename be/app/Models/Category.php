@@ -117,6 +117,11 @@ class Category extends Model
         return $this->hasMany(Category::class, 'parent_id')->orderBy('sort_order', 'asc');
     }
 
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'category_id');
+    }
+
     public function scopeRoots($query)
     {
         return $query->whereNull('parent_id');

@@ -18,6 +18,19 @@ export const adminRoutes: RouteRecordRaw[] = [
         redirect: { name: 'admin-dashboard' },
       },
       {
+        path: '/pos',
+        alias: '/admin/pos',
+        name: 'admin-pos',
+        component: () => import('@/features/admin/pos/views/PosView.vue'),
+        meta: {
+          title: 'Bán hàng POS',
+          requiresAuth: true,
+          breadcrumbs: ['admin.orders', 'admin.pos'],
+          noPadding: true,
+          noScroll: true,
+        },
+      },
+      {
         path: 'dashboard',
         name: 'admin-dashboard',
         component: () => import('@/features/admin/dashboard/views/DashboardView.vue'),

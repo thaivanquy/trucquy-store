@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { loginSchema, type LoginFormData } from '../types'
@@ -10,6 +11,7 @@ import { useI18n } from '@/i18n'
 export function useLoginForm() {
   const router = useRouter()
   const authStore = useAuthStore()
+  const { isLoading, errorMessage } = storeToRefs(authStore)
   const toast = useToast()
   const { t } = useI18n()
   const showPassword = ref(false)
@@ -33,6 +35,9 @@ export function useLoginForm() {
       toast.success(t('auth.loginSuccess'))
       router.push('/admin')
     } catch {
+      if (errorMessage.value) {
+        toast.error(errorMessage.value)
+      }
     }
   })
 
@@ -41,7 +46,7 @@ export function useLoginForm() {
     showPassword,
     togglePasswordVisibility,
     onSubmit,
-    isLoading: authStore.isLoading,
-    errorMessage: authStore.errorMessage,
+    isLoading,
+    errorMessage,
   }
 }

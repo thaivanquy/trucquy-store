@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'ant-design-vue/dist/reset.css' layer(base);
 
 :root {
   --color-primary: #38bdf8;
