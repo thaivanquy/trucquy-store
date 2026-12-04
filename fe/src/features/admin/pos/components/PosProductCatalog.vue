@@ -177,12 +177,6 @@ function handleCategoryClick(catId: number | null) {
   }
 }
 
-onMounted(() => {
-  setTimeout(() => {
-    searchInputRef.value?.focus()
-  }, 200)
-})
-
 defineExpose({
   focusSearch,
 })
