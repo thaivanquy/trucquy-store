@@ -169,6 +169,9 @@ function removeCustomer() {
             >
               {{ posStore.currentOrder.customer.phone }} •
               <span class="text-sky-600 font-bold">{{ t('pos.pointsCount', { count: posStore.currentOrder.customer.points || 0 }) }}</span>
+              <span v-if="(posStore.currentOrder.customer.debt || 0) > 0" class="text-rose-600 font-bold ml-1">
+                • Nợ: {{ formatPrice(posStore.currentOrder.customer.debt) }}
+              </span>
             </div>
             <div
               v-else
@@ -617,6 +620,16 @@ function removeCustomer() {
           class="w-12 h-12 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-300 flex items-center justify-center transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
         >
           <DeleteOutlined class="text-base" />
+        </button>
+
+        <button
+          type="button"
+          @click="posStore.processPayment(false, 'debt')"
+          :disabled="!posStore.currentOrder.customer || posStore.cartItems.length === 0 || posStore.isProcessingPayment"
+          class="h-12 px-3.5 sm:px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm flex items-center justify-center shadow-md shadow-amber-500/20 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          :title="posStore.currentOrder.customer ? 'Ghi nợ đơn hàng cho khách hàng' : 'Vui lòng chọn khách hàng để ghi nợ'"
+        >
+          Ghi nợ
         </button>
 
         <button

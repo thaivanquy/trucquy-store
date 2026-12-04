@@ -71,7 +71,7 @@ export interface CreatePosCustomerPayload {
   email?: string
 }
 
-export type PaymentMethod = 'cash' | 'transfer' | 'card' | 'qr'
+export type PaymentMethod = 'cash' | 'transfer' | 'card' | 'qr' | 'debt'
 
 export interface PosOrder {
   code: string
@@ -94,6 +94,7 @@ export interface CreatePosOrderPayload {
   discount_value: number
   vat_percent: number
   payment_method: PaymentMethod
+  purchase_date?: string
   note?: string
   items: Array<{
     product_id: number

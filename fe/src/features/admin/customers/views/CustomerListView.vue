@@ -304,9 +304,14 @@ onMounted(() => {
                     <GiftOutlined class="text-[11px]" />
                     <span>{{ formatNumber(customer.points) }} đ</span>
                   </div>
-                  <div v-if="customer.debt > 0" class="text-rose-600 font-medium">
+                  <button
+                    v-if="customer.debt > 0"
+                    type="button"
+                    @click="openEditModal(customer)"
+                    class="block ml-auto text-rose-600 hover:underline font-medium cursor-pointer"
+                  >
                     {{ t('customer.debtShort') }}: {{ formatPrice(customer.debt) }}
-                  </div>
+                  </button>
                 </div>
               </td>
 
@@ -460,6 +465,7 @@ onMounted(() => {
       :customer="selectedCustomer"
       :mode="modalMode"
       @success="handleModalSuccess"
+      @debt-updated="loadData"
     />
   </div>
 </template>

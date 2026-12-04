@@ -24,8 +24,9 @@ body {
   height: auto;
   min-height: 100dvh;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-size: 15px;
+  color: #0f172a;
+  -webkit-font-smoothing: subpixel-antialiased;
   overflow-x: clip;
   background-color: #f8fafc;
 }
@@ -157,21 +158,84 @@ body {
     border-radius: 16px !important;
   }
 
+  body {
+    font-size: 16.5px !important;
+  }
+
   .ant-pagination {
-    font-size: 13px !important;
+    font-size: 15px !important;
   }
 
   .ant-pagination-item,
   .ant-pagination-prev,
   .ant-pagination-next {
-    min-width: 32px !important;
-    height: 32px !important;
-    line-height: 30px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    line-height: 34px !important;
     border-radius: 8px !important;
   }
 
   .ant-table {
-    font-size: 12px !important;
+    font-size: 15px !important;
+  }
+
+  .admin-readable,
+  .ant-drawer-content,
+  .ant-modal-content {
+    font-size: 16.5px !important;
+  }
+
+  .admin-readable .text-\[10px\],
+  .ant-drawer-content .text-\[10px\],
+  .ant-modal-content .text-\[10px\] {
+    font-size: 13.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  .admin-readable .text-\[11px\],
+  .ant-drawer-content .text-\[11px\],
+  .ant-modal-content .text-\[11px\] {
+    font-size: 14.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .admin-readable .text-xs,
+  .ant-drawer-content .text-xs,
+  .ant-modal-content .text-xs {
+    font-size: 15.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .admin-readable .text-sm,
+  .ant-drawer-content .text-sm,
+  .ant-modal-content .text-sm {
+    font-size: 16.5px !important;
+    line-height: 1.5 !important;
+  }
+
+  .admin-readable .text-base,
+  .ant-drawer-content .text-base,
+  .ant-modal-content .text-base {
+    font-size: 17.5px !important;
+    line-height: 1.5 !important;
+  }
+
+  .admin-readable .ant-input,
+  .admin-readable .ant-input-number-input,
+  .admin-readable .ant-select-selection-item,
+  .admin-readable .ant-select-selection-placeholder,
+  .admin-readable .ant-btn,
+  .ant-drawer-content .ant-input,
+  .ant-drawer-content .ant-input-number-input,
+  .ant-drawer-content .ant-select-selection-item,
+  .ant-drawer-content .ant-select-selection-placeholder,
+  .ant-drawer-content .ant-btn,
+  .ant-modal-content .ant-input,
+  .ant-modal-content .ant-input-number-input,
+  .ant-modal-content .ant-select-selection-item,
+  .ant-modal-content .ant-select-selection-placeholder,
+  .ant-modal-content .ant-btn {
+    font-size: 16px !important;
   }
 }
 
@@ -192,4 +256,58 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Improved readability & sharper typography for Admin pages, Modals, and Drawers */
+.admin-readable,
+.ant-drawer-content,
+.ant-modal-content {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.admin-readable .text-\[10px\],
+.ant-drawer-content .text-\[10px\],
+.ant-modal-content .text-\[10px\] {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+.admin-readable .text-\[11px\],
+.ant-drawer-content .text-\[11px\],
+.ant-modal-content .text-\[11px\] {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+.admin-readable .text-xs,
+.ant-drawer-content .text-xs,
+.ant-modal-content .text-xs {
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+
+.admin-readable .text-sm,
+.ant-drawer-content .text-sm,
+.ant-modal-content .text-sm {
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+
+.admin-readable .text-slate-400,
+.ant-drawer-content .text-slate-400,
+.ant-modal-content .text-slate-400 {
+  color: #64748b !important;
+}
+
+.admin-readable .text-slate-500,
+.ant-drawer-content .text-slate-500,
+.ant-modal-content .text-slate-500 {
+  color: #475569 !important;
+}
+
+.admin-readable .ant-table,
+.ant-drawer-content .ant-table,
+.ant-modal-content .ant-table {
+  font-size: 14.5px !important;
 }

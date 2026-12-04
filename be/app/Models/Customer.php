@@ -59,6 +59,16 @@ class Customer extends Model
         return $this->hasMany(Order::class, 'customer_id');
     }
 
+    public function debts(): HasMany
+    {
+        return $this->hasMany(CustomerDebt::class, 'customer_id')->latest('purchase_date')->latest('id');
+    }
+
+    public function debtPayments(): HasMany
+    {
+        return $this->hasMany(CustomerDebtPayment::class, 'customer_id')->latest('payment_date')->latest('id');
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Customer $customer) {

@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\StoreOrderRequest;
 use App\Models\Customer;
+use App\Models\CustomerDebt;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Admin\CustomerDebtService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -107,9 +110,11 @@ class OrderController extends Controller
             $vatAmount = $vatPercent > 0 ? round($afterDiscount * $vatPercent / 100) : 0;
             $totalAmount = $afterDiscount + $vatAmount;
 
+            $paymentMethod = $validated['payment_method'] ?? 'cash';
             $customerId = $validated['customer_id'] ?? null;
             $customerName = $validated['customer_name'] ?? '';
             $customerPhone = $validated['customer_phone'] ?? '';
+            $customer = null;
 
             if ($customerId) {
                 $customer = Customer::lockForUpdate()->find($customerId);
@@ -128,6 +133,12 @@ class OrderController extends Controller
                 }
             }
 
+            if ($paymentMethod === 'debt' && !$customer) {
+                throw ValidationException::withMessages([
+                    'customer_id' => ['Vui lòng chọn khách hàng để ghi nợ.'],
+                ]);
+            }
+
             $order = Order::create([
                 'code' => $code,
                 'order_type' => $validated['order_type'] ?? 'pos',
@@ -144,11 +155,39 @@ class OrderController extends Controller
                 'vat_percent' => $vatPercent,
                 'vat_amount' => $vatAmount,
                 'total_amount' => $totalAmount,
-                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'payment_method' => $paymentMethod,
                 'note' => $validated['note'] ?? '',
             ]);
 
             $order->items()->createMany($preparedItems);
+
+            if ($paymentMethod === 'debt' && $customer) {
+                $debt = CustomerDebt::create([
+                    'customer_id' => $customer->id,
+                    'order_id' => $order->id,
+                    'purchase_date' => $validated['purchase_date'] ?? now()->toDateString(),
+                    'total_amount' => $totalAmount,
+                    'paid_amount' => 0,
+                    'remaining_amount' => $totalAmount,
+                    'status' => $totalAmount > 0 ? 'unpaid' : 'paid',
+                    'note' => $validated['note'] ?? "Ghi nợ từ đơn hàng {$order->code}",
+                    'created_by' => $user?->id,
+                ]);
+
+                $debtItems = array_map(fn (array $item) => [
+                    'product_id' => $item['product_id'],
+                    'unit_id' => $item['unit_id'],
+                    'product_code' => $item['product_code'],
+                    'product_name' => $item['product_name'],
+                    'unit_name' => $item['unit_name'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                    'total_price' => $item['total_price'],
+                ], $preparedItems);
+
+                $debt->items()->createMany($debtItems);
+                app(CustomerDebtService::class)->syncCustomerDebt($customer);
+            }
 
             return $order->load('items');
         });

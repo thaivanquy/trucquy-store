@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\CommonDataController;
 use App\Http\Controllers\Api\Admin\CustomerController;
+use App\Http\Controllers\Api\Admin\CustomerDebtController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
@@ -42,6 +43,11 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::get('customers/stats', [CustomerController::class, 'stats']);
     Route::patch('customers/{customer}/toggle-status', [CustomerController::class, 'toggleStatus']);
     Route::apiResource('customers', CustomerController::class);
+
+    Route::get('customer-debts/stats', [CustomerDebtController::class, 'stats']);
+    Route::post('customer-debts/{customerDebt}/pay', [CustomerDebtController::class, 'pay']);
+    Route::post('customer-debts/{customerDebt}/cancel', [CustomerDebtController::class, 'cancel']);
+    Route::apiResource('customer-debts', CustomerDebtController::class)->only(['index', 'show', 'store']);
 
     Route::get('units/stats', [UnitController::class, 'stats']);
     Route::patch('units/reorder', [UnitController::class, 'reorder']);

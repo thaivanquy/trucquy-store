@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import PosProductCatalog from '../components/PosProductCatalog.vue'
@@ -13,6 +14,8 @@ import {
 } from '@ant-design/icons-vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const posStore = usePosStore()
 const posCatalogRef = ref<InstanceType<typeof PosProductCatalog> | null>(null)
 
@@ -52,8 +55,16 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => {
-  posStore.loadData()
+onMounted(async () => {
+  await posStore.loadData()
+  const customerIdParam = Number(route.query.customer_id)
+  if (customerIdParam) {
+    const matched = posStore.customersList.find((c) => c.id === customerIdParam)
+    if (matched) {
+      posStore.setCustomer(matched)
+    }
+    router.replace({ name: 'admin-pos' })
+  }
   window.addEventListener('keydown', handleGlobalKeydown)
 })
 

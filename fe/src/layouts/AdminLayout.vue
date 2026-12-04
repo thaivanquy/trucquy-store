@@ -221,6 +221,7 @@ const themeConfig = {
     colorPrimary: '#0ea5e9',
     colorInfo: '#0ea5e9',
     borderRadius: 8,
+    fontSize: 15,
     fontFamily: 'inherit',
   },
 }
@@ -628,7 +629,7 @@ async function handleLogout() {
             :class="[
               route.meta?.noPadding
                 ? 'flex-1 min-h-0 h-full flex flex-col'
-                : 'px-3 py-3 sm:p-5 md:p-6 max-w-[1920px] mx-auto',
+                : 'admin-readable px-3 py-3 sm:p-5 md:p-6 max-w-[1920px] mx-auto',
               isMobile
                 ? route.meta?.noPadding
                   ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))]'

@@ -347,11 +347,21 @@ export const usePosStore = defineStore('admin-pos', () => {
     return processPayment()
   }
 
-  async function processPayment(printReceiptAfter = false) {
+  async function processPayment(
+    printReceiptAfter = false,
+    method: PaymentMethod = 'cash',
+    purchaseDate?: string
+  ) {
     if (isProcessingPayment.value) return
     const order = currentOrder.value
     if (order.items.length === 0) {
       toast.warning('Giỏ hàng đang trống! Vui lòng chọn sản phẩm.')
+      return
+    }
+
+    if (method === 'debt' && !order.customer) {
+      toast.warning('Vui lòng chọn khách hàng trước khi ghi nợ!')
+      isCustomerModalOpen.value = true
       return
     }
 
@@ -368,7 +378,8 @@ export const usePosStore = defineStore('admin-pos', () => {
         discount_type: order.discount_type,
         discount_value: order.discount_value,
         vat_percent: order.vat_percent,
-        payment_method: 'cash',
+        payment_method: method,
+        purchase_date: purchaseDate,
         note: order.note,
         items: order.items.map((i) => ({
           product_id: i.product_id,
@@ -387,6 +398,13 @@ export const usePosStore = defineStore('admin-pos', () => {
       }
 
       const finalOrderCode = result.data?.code || order.code
+
+      if (method === 'debt' && order.customer) {
+        const custInList = customersList.value.find((c) => c.id === order.customer?.id)
+        if (custInList) {
+          custInList.debt = (Number(custInList.debt) || 0) + currentTotal
+        }
+      }
 
       const receipt: PosReceipt = {
         order_code: finalOrderCode,
@@ -410,9 +428,9 @@ export const usePosStore = defineStore('admin-pos', () => {
         discount_amount: discountAmount.value,
         vat_amount: vatAmount.value,
         final_total: currentTotal,
-        payment_method: 'cash',
-        payment_method_label: 'Tiền mặt',
-        customer_paid: currentTotal,
+        payment_method: method,
+        payment_method_label: method === 'debt' ? 'Ghi nợ' : 'Tiền mặt',
+        customer_paid: method === 'debt' ? 0 : currentTotal,
         change_amount: 0,
         note: order.note,
         store_info: {
@@ -435,7 +453,13 @@ export const usePosStore = defineStore('admin-pos', () => {
         }
       })
 
-      toast.success(`Đã thanh toán đơn ${finalOrderCode} (${formatPrice(currentTotal)}) thành công!`)
+      if (method === 'debt') {
+        toast.success(
+          `Đã ghi nợ đơn ${finalOrderCode} (${formatPrice(currentTotal)}) cho ${order.customer?.name}!`
+        )
+      } else {
+        toast.success(`Đã thanh toán đơn ${finalOrderCode} (${formatPrice(currentTotal)}) thành công!`)
+      }
 
       // Reset order for next customer
       clearCart()

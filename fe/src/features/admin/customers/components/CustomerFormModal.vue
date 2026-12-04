@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import {
@@ -9,10 +10,17 @@ import {
   HomeOutlined,
   GiftOutlined,
   WalletOutlined,
+  PlusOutlined,
+  CloseCircleOutlined,
+  CalendarOutlined,
+  DollarOutlined,
 } from '@ant-design/icons-vue'
 import type { Customer, CustomerFormData, Province, Ward } from '../types'
 import { customerSchema } from '../types'
 import { useCustomerStore } from '../stores/customerStore'
+import { customerDebtService } from '@/features/admin/customer-debts/services/customerDebtService'
+import type { CustomerDebt, DebtPaymentMethod, DebtStatus } from '@/features/admin/customer-debts/types'
+import { usePosStore } from '@/features/admin/pos/stores/posStore'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
@@ -32,13 +40,16 @@ const props = withDefaults(defineProps<Props>(), {
 interface Emits {
   (e: 'update:visible', val: boolean): void
   (e: 'success'): void
+  (e: 'debtUpdated'): void
 }
 
 const emit = defineEmits<Emits>()
 
 const toast = useToast()
 const { t } = useI18n()
+const router = useRouter()
 const customerStore = useCustomerStore()
+const posStore = usePosStore()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
@@ -90,6 +101,103 @@ function clearError(field: string) {
 
 const isEdit = computed(() => currentMode.value === 'edit')
 const isView = computed(() => currentMode.value === 'view')
+
+// Customer Debts (inline inside edit/view drawer)
+const debts = ref<CustomerDebt[]>([])
+const isLoadingDebts = ref(false)
+
+const payingDebtId = ref<number | null>(null)
+const payAmount = ref<number>(0)
+const payDate = ref<string>(new Date().toISOString().slice(0, 10))
+const payMethod = ref<DebtPaymentMethod>('cash')
+const payNote = ref<string>('')
+const isPayingDebt = ref(false)
+
+const debtStatusMap: Record<DebtStatus, { label: string; color: string }> = {
+  unpaid: { label: 'Chưa trả', color: 'red' },
+  partial: { label: 'Trả 1 phần', color: 'orange' },
+  paid: { label: 'Đã trả đủ', color: 'green' },
+  cancelled: { label: 'Đã hủy', color: 'default' },
+}
+
+async function loadCustomerDebts(customerId: number) {
+  isLoadingDebts.value = true
+  try {
+    const res = await customerDebtService.getDebts({ customer_id: customerId, all: true })
+    debts.value = res.data
+    const totalRemaining = res.data.reduce((sum, d) => sum + Number(d.remaining_amount || 0), 0)
+    form.value.debt = totalRemaining
+  } catch {
+    // quiet
+  } finally {
+    isLoadingDebts.value = false
+  }
+}
+
+function goToPosForDebt() {
+  if (!props.customer?.id) return
+  posStore.setCustomer({
+    id: props.customer.id,
+    code: props.customer.code,
+    name: props.customer.name,
+    phone: props.customer.phone || '',
+    email: props.customer.email || undefined,
+    address: props.customer.address || undefined,
+    customer_group: props.customer.customer_group,
+    points: props.customer.points,
+    debt: form.value.debt ?? props.customer.debt,
+  })
+  handleClose()
+  router.push({ name: 'admin-pos', query: { customer_id: String(props.customer.id) } })
+}
+
+function startPayDebt(debt: CustomerDebt) {
+  payingDebtId.value = debt.id
+  payAmount.value = Number(debt.remaining_amount) || 0
+  payDate.value = new Date().toISOString().slice(0, 10)
+  payMethod.value = 'cash'
+  payNote.value = ''
+}
+
+async function handleConfirmPayDebt(debt: CustomerDebt) {
+  if (!props.customer?.id || !payAmount.value || payAmount.value <= 0) {
+    toast.warning('Vui lòng nhập số tiền trả hợp lệ!')
+    return
+  }
+  isPayingDebt.value = true
+  try {
+    await customerDebtService.payDebt(debt.id, {
+      amount: Number(payAmount.value),
+      payment_date: payDate.value,
+      payment_method: payMethod.value,
+      note: payNote.value.trim() || undefined,
+    })
+    toast.success('Đã ghi nhận trả nợ!')
+    payingDebtId.value = null
+    await loadCustomerDebts(props.customer.id)
+    emit('debtUpdated')
+  } catch (err: any) {
+    const apiErrors = err.response?.data?.errors
+    const firstError = apiErrors ? Object.values(apiErrors).flat()[0] : null
+    toast.error(String(firstError || err.response?.data?.message || err.message || 'Không thể thanh toán nợ'))
+  } finally {
+    isPayingDebt.value = false
+  }
+}
+
+async function handleCancelDebt(debt: CustomerDebt) {
+  if (!props.customer?.id) return
+  try {
+    await customerDebtService.cancelDebt(debt.id)
+    toast.success(`Đã hủy phiếu nợ ${debt.code}`)
+    await loadCustomerDebts(props.customer.id)
+    emit('debtUpdated')
+  } catch (err: any) {
+    const apiErrors = err.response?.data?.errors
+    const firstError = apiErrors ? Object.values(apiErrors).flat()[0] : null
+    toast.error(String(firstError || err.response?.data?.message || err.message || 'Không thể hủy phiếu nợ'))
+  }
+}
 
 const selectedProvince = computed(() => {
   if (!form.value.province_id) return null
@@ -158,6 +266,8 @@ watch(
       await loadInitialResources()
 
       if (props.customer) {
+        payingDebtId.value = null
+        loadCustomerDebts(props.customer.id)
         form.value = {
           id: props.customer.id,
           code: props.customer.code || '',
@@ -189,6 +299,8 @@ watch(
       } else {
         form.value = { ...defaultForm }
         wards.value = []
+        debts.value = []
+        payingDebtId.value = null
       }
     }
   },
@@ -413,8 +525,8 @@ async function handleSubmit() {
           <!-- Section 1: Basic Info -->
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
-              <UserOutlined class="text-sky-600" />
-              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.basicInfoSection') }}</h4>
+              <UserOutlined class="text-sky-600 leading-none" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800 !m-0 leading-snug">{{ t('customer.basicInfoSection') }}</h4>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -539,8 +651,8 @@ async function handleSubmit() {
           <!-- Section 2: Address -->
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
-              <HomeOutlined class="text-sky-600" />
-              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.addressSection') }}</h4>
+              <HomeOutlined class="text-sky-600 leading-none" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800 !m-0 leading-snug">{{ t('customer.addressSection') }}</h4>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -612,8 +724,8 @@ async function handleSubmit() {
           <!-- Section 3: Loyalty Points, Debt & Note -->
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3 sm:space-y-4">
             <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
-              <WalletOutlined class="text-sky-600" />
-              <h4 class="text-xs sm:text-sm font-bold text-slate-800">{{ t('customer.loyaltyDebtSection') }}</h4>
+              <WalletOutlined class="text-sky-600 leading-none" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800 !m-0 leading-snug">{{ t('customer.loyaltyDebtSection') }}</h4>
             </div>
 
             <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -638,6 +750,7 @@ async function handleSubmit() {
                   v-model:value="form.debt"
                   :size="isMobile ? 'large' : 'middle'"
                   :min="0"
+                  disabled
                   :formatter="priceInputFormatter"
                   :parser="priceInputParser"
                   class="!w-full"
@@ -658,6 +771,141 @@ async function handleSubmit() {
             </div>
           </div>
         </template>
+
+        <!-- Section 4: Inline Customer Debts (Edit & View when customer exists) -->
+        <div
+          v-if="customer?.id"
+          class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3"
+        >
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <WalletOutlined class="text-amber-500" />
+              <h4 class="text-xs sm:text-sm font-bold text-slate-800 m-0">
+                Công nợ & Lịch sử ghi nợ ({{ debts.length }} lần)
+              </h4>
+            </div>
+            <button
+              type="button"
+              @click="goToPosForDebt"
+              class="inline-flex items-center justify-center gap-1.5 px-3 h-8 rounded-lg bg-sky-600 hover:bg-sky-700 !text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
+            >
+              <PlusOutlined class="text-xs leading-none" />
+              <span>Ghi nợ mới</span>
+            </button>
+          </div>
+
+          <!-- Debt List -->
+          <a-spin :spinning="isLoadingDebts">
+            <div v-if="debts.length === 0" class="py-4 text-center text-xs text-slate-400">
+              Khách hàng chưa có phiếu ghi nợ nào.
+            </div>
+
+            <div v-else class="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+              <div
+                v-for="debt in debts"
+                :key="debt.id"
+                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-slate-800 text-xs">{{ debt.code }}</span>
+                    <a-tag :color="debtStatusMap[debt.status]?.color || 'default'" class="!mr-0 !text-[10px]">
+                      {{ debtStatusMap[debt.status]?.label || debt.status }}
+                    </a-tag>
+                    <span class="text-[11px] text-slate-500 inline-flex items-center gap-1">
+                      <CalendarOutlined />
+                      {{ debt.purchase_date }}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      v-if="debt.remaining_amount > 0 && debt.status !== 'cancelled'"
+                      type="button"
+                      @click="startPayDebt(debt)"
+                      class="inline-flex items-center justify-center gap-1 px-2.5 h-7 rounded-lg bg-sky-600 hover:bg-sky-700 !text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <DollarOutlined class="text-xs leading-none" />
+                      <span>Trả nợ</span>
+                    </button>
+                    <a-popconfirm
+                      v-if="debt.status === 'unpaid' && debt.paid_amount === 0"
+                      title="Hủy phiếu nợ này?"
+                      ok-text="Hủy phiếu"
+                      cancel-text="Đóng"
+                      ok-type="danger"
+                      @confirm="handleCancelDebt(debt)"
+                    >
+                      <button
+                        type="button"
+                        class="inline-flex items-center justify-center gap-1 px-2 h-7 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <CloseCircleOutlined class="text-xs leading-none" />
+                        <span>Hủy</span>
+                      </button>
+                    </a-popconfirm>
+                  </div>
+                </div>
+
+                <!-- Products -->
+                <div class="bg-white rounded-lg border border-slate-100 divide-y divide-slate-100">
+                  <div
+                    v-for="item in debt.items || []"
+                    :key="item.id"
+                    class="px-2.5 py-1 flex items-center justify-between text-[11px]"
+                  >
+                    <span class="font-medium text-slate-700 truncate pr-2">
+                      {{ item.product_name }}
+                      <span v-if="item.unit_name" class="text-slate-400">({{ item.unit_name }})</span>
+                      x {{ item.quantity }}
+                    </span>
+                    <span class="font-semibold text-slate-800 shrink-0">{{ formatPrice(item.total_price) }}</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-slate-500 italic truncate max-w-[180px]">{{ debt.note || '' }}</span>
+                  <div class="flex items-center gap-3">
+                    <span>Tổng: <strong>{{ formatPrice(debt.total_amount) }}</strong></span>
+                    <span class="text-rose-600">Còn: <strong>{{ formatPrice(debt.remaining_amount) }}</strong></span>
+                  </div>
+                </div>
+
+                <!-- Inline Pay Form -->
+                <div
+                  v-if="payingDebtId === debt.id"
+                  class="p-2.5 rounded-lg bg-white border border-sky-200 space-y-2"
+                >
+                  <div class="grid grid-cols-2 gap-2">
+                    <a-input-number
+                      v-model:value="payAmount"
+                      :min="1"
+                      :max="debt.remaining_amount"
+                      size="small"
+                      class="!w-full"
+                      :formatter="priceInputFormatter"
+                      :parser="priceInputParser"
+                    />
+                    <a-date-picker
+                      v-model:value="payDate"
+                      value-format="YYYY-MM-DD"
+                      format="DD/MM/YYYY"
+                      size="small"
+                      class="w-full"
+                    />
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <a-input v-model:value="payNote" size="small" placeholder="Ghi chú trả nợ..." class="flex-1" />
+                    <a-button size="small" @click="payingDebtId = null">Hủy</a-button>
+                    <a-button type="primary" size="small" :loading="isPayingDebt" @click="handleConfirmPayDebt(debt)">
+                      Xác nhận
+                    </a-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a-spin>
+        </div>
       </div>
 
       <!-- Drawer Footer -->
