@@ -539,13 +539,13 @@ onUnmounted(() => {
               class="px-3 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <SyncOutlined />
-              <span>{{ t('pos.cameraSwitchBtn') }}</span>
+              <span>{{ t('pos.cameraSwitchBtn') }} ({{ currentCameraIndex + 1 }}/{{ cameras.length }})</span>
             </button>
 
             <button
               type="button"
               @click="triggerCapturePhoto"
-              class="px-3 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <CameraOutlined />
               <span>{{ t('pos.cameraCaptureBtn') }}</span>
