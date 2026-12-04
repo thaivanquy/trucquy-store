@@ -265,7 +265,10 @@ async function handleLogout() {
 
 <template>
   <a-config-provider :theme="themeConfig">
-    <a-layout class="h-screen overflow-hidden bg-slate-100 flex flex-row">
+    <a-layout
+      class="bg-slate-100 flex flex-row"
+      :class="route.meta?.noScroll ? 'h-dvh overflow-hidden' : 'min-h-dvh md:h-dvh md:overflow-hidden'"
+    >
 
       <a-layout-sider
         v-if="!isMobile"
@@ -373,7 +376,10 @@ async function handleLogout() {
         </div>
       </a-layout-sider>
 
-      <a-layout class="bg-slate-100 flex flex-col flex-1 min-w-0 min-h-0 h-screen overflow-hidden">
+      <a-layout
+        class="bg-slate-100 flex flex-col flex-1 min-w-0 min-h-0"
+        :class="route.meta?.noScroll ? 'h-dvh overflow-hidden' : 'min-h-dvh md:h-dvh md:overflow-hidden'"
+      >
 
         <a-layout-header
           class="!bg-white !px-2 sm:!px-6 !h-16 flex items-center justify-between border-b border-slate-200/80 shadow-xs admin-header leading-normal"
