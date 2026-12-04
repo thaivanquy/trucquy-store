@@ -1,5 +1,5 @@
-const CACHE_NAME = 'trucquy-store-v1'
-const PRECACHE_URLS = ['/', '/index.html', '/manifest.webmanifest', '/pwa-192x192.png', '/pwa-512x512.png']
+const CACHE_NAME = 'trucquy-store-v2'
+const PRECACHE_URLS = ['/pwa-192x192.png', '/pwa-512x512.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,9 +25,9 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html')),
+      fetch(request).catch(() => caches.match(request)),
     )
     return
   }
