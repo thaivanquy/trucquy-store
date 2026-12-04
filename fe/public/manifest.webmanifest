@@ -6,8 +6,25 @@
   "background_color": "#f8fafc",
   "display": "standalone",
   "orientation": "portrait",
-  "start_url": "/",
+  "start_url": "/admin",
   "scope": "/",
+  "shortcuts": [
+    {
+      "name": "Bán hàng POS",
+      "short_name": "POS",
+      "url": "/admin/pos"
+    },
+    {
+      "name": "Quản trị Admin",
+      "short_name": "Admin",
+      "url": "/admin/dashboard"
+    },
+    {
+      "name": "Trang bán hàng",
+      "short_name": "Shop",
+      "url": "/"
+    }
+  ],
   "icons": [
     {
       "src": "/pwa-192x192.png",
