@@ -2,20 +2,21 @@ export function toSlug(text: string): string {
   return text
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[[\u0300-\u036f]/g, '')
-    .replace(/[[đĐ]/g, 'd')
-    .replace(/[[^a-z0-9\s-]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^a-z0-9\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 export function generateAbbr(name: string): string {
   const clean = name
     .normalize('NFD')
-    .replace(/[[\u0300-\u036f]/g, '')
-    .replace(/[[đĐ]/g, 'd')
-    .replace(/[[^a-zA-Z0-9\s]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^a-zA-Z0-9\s]/g, '')
     .trim()
 
   const words = clean.split(/\s+/).filter(Boolean)

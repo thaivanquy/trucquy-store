@@ -112,15 +112,29 @@ function handleAutoGenerate() {
   clearError('code')
   clearError('slug')
 
-  if (!isEdit.value && form.value.name) {
-    form.value.slug = toSlug(form.value.name)
-    form.value.code = generateCategoryCode(
-      form.value.name,
-      form.value.parent_id,
-      props.categories
-    )
+  if (!isEdit.value) {
+    if (form.value.name.trim()) {
+      form.value.slug = toSlug(form.value.name)
+      form.value.code = generateCategoryCode(
+        form.value.name,
+        form.value.parent_id,
+        props.categories
+      )
+    } else {
+      form.value.slug = ''
+      form.value.code = ''
+    }
   }
 }
+
+watch(
+  () => form.value.name,
+  () => {
+    if (props.visible) {
+      handleAutoGenerate()
+    }
+  }
+)
 
 watch(
   () => props.visible,
@@ -260,8 +274,6 @@ async function handleSubmit() {
               maxlength="150"
               :status="errors.name ? 'error' : ''"
               class="!rounded-lg !text-sm"
-              @input="handleAutoGenerate"
-              @change="handleAutoGenerate"
             >
               <template #prefix><TagOutlined class="text-slate-400 text-sm mr-0.5" /></template>
             </a-input>
