@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onUnmounted } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import { Html5Qrcode, Html5QrcodeSupportedFormats, type CameraDevice } from 'html5-qrcode'
+import { BarcodeDetector as BarcodeDetectorPonyfill } from 'barcode-detector/ponyfill'
 import {
   SyncOutlined,
   WarningOutlined,
@@ -33,9 +33,27 @@ const posStore = usePosStore()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
-const READER_ELEMENT_ID = 'pos-barcode-reader'
 const DUPLICATE_COOLDOWN_MS = 3000
+const SCAN_INTERVAL_MS = 80
+const BARCODE_FORMATS = [
+  'ean_13',
+  'ean_8',
+  'upc_a',
+  'upc_e',
+  'code_128',
+  'code_39',
+  'itf',
+] as const
 
+interface DetectedBarcodeItem {
+  rawValue?: string
+}
+
+interface BarcodeDetectorLike {
+  detect(source: ImageBitmapSource): Promise<DetectedBarcodeItem[]>
+}
+
+const videoRef = ref<HTMLVideoElement | null>(null)
 const isStarting = ref(false)
 const errorMessage = ref<string>('')
 
@@ -49,7 +67,12 @@ const supportedFocusModes = ref<string[]>([])
 const focusRing = ref<{ x: number; y: number; visible: boolean }>({ x: 0, y: 0, visible: false })
 let focusRingTimer: ReturnType<typeof setTimeout> | null = null
 
-let scanner: Html5Qrcode | null = null
+let activeStream: MediaStream | null = null
+let activeTrack: MediaStreamTrack | null = null
+let detector: BarcodeDetectorLike | null = null
+let scanRafId: number | null = null
+let lastDetectAt = 0
+let isDetecting = false
 let isProcessing = false
 let lastCode = ''
 let lastScanAt = 0
@@ -78,21 +101,27 @@ function playBeep(success: boolean) {
 }
 
 async function stopScanner() {
+  if (scanRafId !== null) {
+    cancelAnimationFrame(scanRafId)
+    scanRafId = null
+  }
+  isDetecting = false
+  detector = null
+
   supportsZoom.value = false
   supportsTorch.value = false
   torchEnabled.value = false
   supportedFocusModes.value = []
   currentZoom.value = 1
-  if (!scanner) return
-  const activeScanner = scanner
-  scanner = null
-  try {
-    if (activeScanner.isScanning) {
-      await activeScanner.stop()
-    }
-    activeScanner.clear()
-  } catch {
-    // Ignore cleanup errors when modal closes quickly
+
+  if (activeStream) {
+    activeStream.getTracks().forEach((track) => track.stop())
+    activeStream = null
+  }
+  activeTrack = null
+
+  if (videoRef.value) {
+    videoRef.value.srcObject = null
   }
 }
 
@@ -126,16 +155,14 @@ async function handleDecodedText(decodedText: string) {
   }
 }
 
-function scoreBackCamera(device: CameraDevice, index: number): number {
+function scoreBackCamera(device: MediaDeviceInfo, index: number): number {
   const label = (device.label || '').toLowerCase()
   let score = 100 - index
 
-  // Penalize auxiliary lenses that are blurry for close-up barcodes
   if (/ultra[\s-]?wide|0\.5x|macro|tele|telephoto|depth|tof|lidar|mono|bokeh|fisheye|\bir\b/i.test(label)) {
     score -= 80
   }
 
-  // Prefer primary / 1x main sensor on Android (camera2 0 / camera 0) and iOS (Back Camera)
   if (/camera2?\s*0\b|\bmain\b|\bprimary\b|\bstandard\b/i.test(label)) {
     score += 40
   }
@@ -149,20 +176,116 @@ function scoreBackCamera(device: CameraDevice, index: number): number {
   return score
 }
 
-function pickBestBackCamera(devices: CameraDevice[]): { device: CameraDevice; index: number } | null {
-  if (devices.length === 0) return null
+function pickBestBackCamera(devices: MediaDeviceInfo[]): MediaDeviceInfo | null {
+  const videoDevices = devices.filter((d) => d.kind === 'videoinput')
+  if (videoDevices.length === 0) return null
 
-  let bestIdx = 0
+  const backDevices = videoDevices.filter(
+    (d) =>
+      /back|rear|environment|sau/i.test(d.label) ||
+      (d.label && !/front|user|trước|selfie|facetime/i.test(d.label))
+  )
+  const pool = backDevices.length > 0 ? backDevices : videoDevices
+
+  let best = pool[0]!
   let bestScore = -Infinity
-  devices.forEach((device, idx) => {
+  pool.forEach((device, idx) => {
     const score = scoreBackCamera(device, idx)
     if (score > bestScore) {
       bestScore = score
-      bestIdx = idx
+      best = device
     }
   })
 
-  return { device: devices[bestIdx]!, index: bestIdx }
+  return best
+}
+
+async function createDetector(): Promise<BarcodeDetectorLike> {
+  const NativeDetector = (
+    window as unknown as {
+      BarcodeDetector?: new (opts: { formats: readonly string[] }) => BarcodeDetectorLike
+    }
+  ).BarcodeDetector
+
+  if (NativeDetector) {
+    return new NativeDetector({ formats: BARCODE_FORMATS })
+  }
+
+  return new BarcodeDetectorPonyfill({
+    formats: [...BARCODE_FORMATS],
+  }) as unknown as BarcodeDetectorLike
+}
+
+function startDetectLoop(token: number) {
+  const tick = async (now: number) => {
+    if (token !== sessionToken || !props.open) return
+
+    const videoEl = videoRef.value
+    if (
+      videoEl &&
+      detector &&
+      !isDetecting &&
+      !isProcessing &&
+      videoEl.readyState >= 2 &&
+      now - lastDetectAt >= SCAN_INTERVAL_MS
+    ) {
+      lastDetectAt = now
+      isDetecting = true
+      try {
+        const barcodes = await detector.detect(videoEl)
+        const firstValue = barcodes.find((b) => b.rawValue && b.rawValue.trim())?.rawValue
+        if (firstValue && token === sessionToken && props.open) {
+          await handleDecodedText(firstValue)
+        }
+      } catch {
+        // Ignore transient decode frame errors
+      } finally {
+        isDetecting = false
+      }
+    }
+
+    if (token === sessionToken && props.open) {
+      scanRafId = requestAnimationFrame(tick)
+    }
+  }
+
+  scanRafId = requestAnimationFrame(tick)
+}
+
+async function openBestCameraStream(): Promise<MediaStream> {
+  const baseVideoConstraints: MediaTrackConstraints = {
+    facingMode: { ideal: 'environment' },
+    width: { min: 640, ideal: 1920 },
+    height: { min: 480, ideal: 1080 },
+  }
+
+  let stream = await navigator.mediaDevices.getUserMedia({
+    video: baseVideoConstraints,
+    audio: false,
+  })
+
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    const best = pickBestBackCamera(devices)
+    const currentDeviceId = stream.getVideoTracks()[0]?.getSettings().deviceId
+
+    if (best && best.deviceId && best.deviceId !== currentDeviceId) {
+      const upgraded = await navigator.mediaDevices.getUserMedia({
+        video: {
+          deviceId: { exact: best.deviceId },
+          width: { min: 640, ideal: 1920 },
+          height: { min: 480, ideal: 1080 },
+        },
+        audio: false,
+      })
+      stream.getTracks().forEach((t) => t.stop())
+      stream = upgraded
+    }
+  } catch {
+    // Keep the initial environment stream if device enumeration/upgrade fails
+  }
+
+  return stream
 }
 
 async function startScanner() {
@@ -178,113 +301,72 @@ async function startScanner() {
     return
   }
 
+  if (!navigator.mediaDevices?.getUserMedia) {
+    errorMessage.value = t('pos.cameraNoDevice')
+    isStarting.value = false
+    return
+  }
+
   try {
-    const devices = await Html5Qrcode.getCameras()
-    if (token !== sessionToken || !props.open) return
+    const [stream, barcodeDetector] = await Promise.all([
+      openBestCameraStream(),
+      createDetector(),
+    ])
 
-    const backDevices = devices.filter(
-      (d) =>
-        /back|rear|environment|sau/i.test(d.label) ||
-        (d.label && !/front|user|trước|selfie|facetime/i.test(d.label))
-    )
-    const availableDevices = backDevices.length > 0 ? backDevices : devices
-
-    if (availableDevices.length === 0) {
-      errorMessage.value = t('pos.cameraNoDevice')
-      isStarting.value = false
+    if (token !== sessionToken || !props.open) {
+      stream.getTracks().forEach((t) => t.stop())
       return
     }
 
-    const hasNativeBarcodeDetector = 'BarcodeDetector' in window
+    activeStream = stream
+    activeTrack = stream.getVideoTracks()[0] ?? null
+    detector = barcodeDetector
 
-    const instance = new Html5Qrcode(READER_ELEMENT_ID, {
-      verbose: false,
-      useBarCodeDetectorIfSupported: true,
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A,
-        Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.ITF,
-      ],
-    })
-    scanner = instance
-
-    const best = pickBestBackCamera(availableDevices)
-    const targetCamera: string | MediaTrackConstraints = best
-      ? best.device.id
-      : { facingMode: 'environment' }
-
-    const buildStartConfig = (cam: string | MediaTrackConstraints) => ({
-      fps: hasNativeBarcodeDetector ? 15 : 20,
-      videoConstraints: {
-        ...(typeof cam === 'string'
-          ? { deviceId: { exact: cam } }
-          : cam),
-        width: { min: 640, ideal: hasNativeBarcodeDetector ? 1920 : 1280 },
-        height: { min: 480, ideal: hasNativeBarcodeDetector ? 1080 : 720 },
-      },
-    })
-
-    try {
-      await instance.start(
-        targetCamera,
-        buildStartConfig(targetCamera),
-        handleDecodedText,
-        () => {
-          // Per-frame decode miss is expected; ignore
-        }
-      )
-    } catch (startErr) {
-      if (typeof targetCamera === 'string') {
-        const fallbackConstraint: MediaTrackConstraints = { facingMode: 'environment' }
-        await instance.start(
-          fallbackConstraint,
-          buildStartConfig(fallbackConstraint),
-          handleDecodedText,
-          () => {
-            // Per-frame decode miss is expected; ignore
-          }
-        )
-      } else {
-        throw startErr
-      }
+    const videoEl = videoRef.value
+    if (!videoEl) {
+      await stopScanner()
+      return
     }
+
+    videoEl.srcObject = stream
+    await videoEl.play()
 
     if (token !== sessionToken || !props.open) {
       await stopScanner()
       return
     }
 
-    try {
-      const capabilities = instance.getRunningTrackCapabilities() as MediaTrackCapabilities & {
-        focusMode?: string[]
-        zoom?: { min: number; max: number; step: number }
-        torch?: boolean
-      }
+    if (activeTrack && typeof activeTrack.getCapabilities === 'function') {
+      try {
+        const capabilities = activeTrack.getCapabilities() as MediaTrackCapabilities & {
+          focusMode?: string[]
+          zoom?: { min: number; max: number; step: number }
+          torch?: boolean
+        }
 
-      supportedFocusModes.value = capabilities?.focusMode ?? []
-      if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
-        supportsZoom.value = true
-        zoomMin.value = capabilities.zoom.min
-        zoomMax.value = capabilities.zoom.max
-        currentZoom.value = Number(Math.max(1, capabilities.zoom.min).toFixed(1))
-      }
+        supportedFocusModes.value = capabilities?.focusMode ?? []
+        if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
+          supportsZoom.value = true
+          zoomMin.value = capabilities.zoom.min
+          zoomMax.value = capabilities.zoom.max
+          currentZoom.value = Number(Math.max(1, capabilities.zoom.min).toFixed(1))
+        }
 
-      if (capabilities?.torch) {
-        supportsTorch.value = true
-      }
+        if (capabilities?.torch) {
+          supportsTorch.value = true
+        }
 
-      if (supportedFocusModes.value.includes('continuous')) {
-        await instance.applyVideoConstraints({
-          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
-        })
+        if (supportedFocusModes.value.includes('continuous')) {
+          await activeTrack.applyConstraints({
+            advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+          })
+        }
+      } catch {
+        // Ignore if device/browser does not support advanced track constraints
       }
-    } catch {
-      // Ignore if device/browser does not support advanced track constraints
     }
+
+    startDetectLoop(token)
   } catch {
     if (token === sessionToken) {
       errorMessage.value = t('pos.cameraPermissionDenied')
@@ -305,24 +387,24 @@ function buildAdvancedConstraint(extra: Record<string, unknown>): MediaTrackCons
 }
 
 async function cycleZoom() {
-  if (!scanner || !supportsZoom.value) return
+  if (!activeTrack || !supportsZoom.value) return
   const presets = [1, 1.5, 2].filter((z) => z >= zoomMin.value && z <= zoomMax.value)
   if (presets.length === 0) return
   const idx = presets.findIndex((z) => Math.abs(z - currentZoom.value) < 0.15)
   const nextZoom = presets[(idx + 1) % presets.length] ?? presets[0]!
   currentZoom.value = nextZoom
   try {
-    await scanner.applyVideoConstraints(buildAdvancedConstraint({ zoom: nextZoom }))
+    await activeTrack.applyConstraints(buildAdvancedConstraint({ zoom: nextZoom }))
   } catch {
     // Ignore unsupported zoom change
   }
 }
 
 async function toggleTorch() {
-  if (!scanner || !supportsTorch.value) return
+  if (!activeTrack || !supportsTorch.value) return
   const nextState = !torchEnabled.value
   try {
-    await scanner.applyVideoConstraints(buildAdvancedConstraint({ torch: nextState }))
+    await activeTrack.applyConstraints(buildAdvancedConstraint({ torch: nextState }))
     torchEnabled.value = nextState
   } catch {
     // Ignore unsupported torch change
@@ -330,7 +412,7 @@ async function toggleTorch() {
 }
 
 async function handleTapFocus(e: MouseEvent) {
-  if (!scanner || isStarting.value || errorMessage.value) return
+  if (!activeTrack || isStarting.value || errorMessage.value) return
   const container = e.currentTarget as HTMLElement | null
   if (container) {
     const rect = container.getBoundingClientRect()
@@ -347,13 +429,13 @@ async function handleTapFocus(e: MouseEvent) {
 
   try {
     if (supportedFocusModes.value.includes('single-shot')) {
-      await scanner.applyVideoConstraints({
+      await activeTrack.applyConstraints({
         advanced: [{ focusMode: 'single-shot' } as MediaTrackConstraintSet],
       })
     }
     if (supportedFocusModes.value.includes('continuous')) {
       setTimeout(() => {
-        scanner?.applyVideoConstraints({
+        activeTrack?.applyConstraints({
           advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
         }).catch(() => {})
       }, 300)
@@ -442,7 +524,13 @@ onUnmounted(() => {
           @click="handleTapFocus"
           class="relative rounded-2xl overflow-hidden bg-slate-900 h-[360px] sm:h-[280px] flex items-center justify-center select-none"
         >
-          <div :id="READER_ELEMENT_ID" class="w-full h-full" />
+          <video
+            ref="videoRef"
+            autoplay
+            playsinline
+            muted
+            class="w-full h-full object-cover"
+          />
 
           <!-- Lightweight visual scan guide -->
           <div
@@ -531,9 +619,4 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-:deep(#pos-barcode-reader video) {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-}
 </style>
