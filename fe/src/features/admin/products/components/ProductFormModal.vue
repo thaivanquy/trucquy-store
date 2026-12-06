@@ -683,7 +683,7 @@ async function handleSubmit() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">
-                  {{ t('product.initialStockByUnit', { unit: baseUnitName }) }}
+                  {{ isEdit ? t('product.currentStockByUnit', { unit: baseUnitName }) : t('product.initialStockByUnit', { unit: baseUnitName }) }}
                 </label>
                 <a-input-number
                   v-model:value="form.stock_quantity"

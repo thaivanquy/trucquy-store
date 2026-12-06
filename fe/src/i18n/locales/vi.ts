@@ -421,6 +421,7 @@ export default {
     costPriceVnd: 'Giá vốn nhập hàng (VNĐ)',
     sellingPriceVnd: 'Giá bán cơ bản (VNĐ)',
     initialStockByUnit: 'Số lượng tồn kho ban đầu (theo {unit})',
+    currentStockByUnit: 'Tồn kho hiện tại (theo {unit})',
     minStockAlert: 'Cảnh báo tồn tối thiểu',
     sectionConversions: '2. Đơn vị quy đổi thêm (Tùy chọn)',
     conversionsSubtitle: 'Thiết lập bán theo Thùng, Lốc, Hộp... với giá bán và mã vạch riêng',

@@ -422,6 +422,7 @@ export default {
     costPriceVnd: 'Cost Price (VND)',
     sellingPriceVnd: 'Base Selling Price (VND)',
     initialStockByUnit: 'Initial stock quantity (by {unit})',
+    currentStockByUnit: 'Current stock (by {unit})',
     minStockAlert: 'Minimum Stock Alert',
     sectionConversions: '2. Additional Conversion Units (Optional)',
     conversionsSubtitle: 'Set up sales by Box, Pack, Case... with custom prices and barcodes',
