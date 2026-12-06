@@ -38,8 +38,6 @@ const DUPLICATE_COOLDOWN_MS = 3000
 
 const isStarting = ref(false)
 const errorMessage = ref<string>('')
-const cameras = ref<CameraDevice[]>([])
-const currentCameraIndex = ref(0)
 
 const supportsZoom = ref(false)
 const zoomMin = ref(1)
@@ -128,7 +126,46 @@ async function handleDecodedText(decodedText: string) {
   }
 }
 
-async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
+function scoreBackCamera(device: CameraDevice, index: number): number {
+  const label = (device.label || '').toLowerCase()
+  let score = 100 - index
+
+  // Penalize auxiliary lenses that are blurry for close-up barcodes
+  if (/ultra[\s-]?wide|0\.5x|macro|tele|telephoto|depth|tof|lidar|mono|bokeh|fisheye|\bir\b/i.test(label)) {
+    score -= 80
+  }
+
+  // Prefer primary / 1x main sensor on Android (camera2 0 / camera 0) and iOS (Back Camera)
+  if (/camera2?\s*0\b|\bmain\b|\bprimary\b|\bstandard\b/i.test(label)) {
+    score += 40
+  }
+  if (/^(back|rear)\s+camera$/i.test(label.trim())) {
+    score += 35
+  }
+  if (/dual[\s-]?wide|triple/i.test(label)) {
+    score += 20
+  }
+
+  return score
+}
+
+function pickBestBackCamera(devices: CameraDevice[]): { device: CameraDevice; index: number } | null {
+  if (devices.length === 0) return null
+
+  let bestIdx = 0
+  let bestScore = -Infinity
+  devices.forEach((device, idx) => {
+    const score = scoreBackCamera(device, idx)
+    if (score > bestScore) {
+      bestScore = score
+      bestIdx = idx
+    }
+  })
+
+  return { device: devices[bestIdx]!, index: bestIdx }
+}
+
+async function startScanner() {
   const token = ++sessionToken
   isStarting.value = true
   errorMessage.value = ''
@@ -152,7 +189,6 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
     )
     const availableDevices = backDevices.length > 0 ? backDevices : devices
 
-    cameras.value = availableDevices
     if (availableDevices.length === 0) {
       errorMessage.value = t('pos.cameraNoDevice')
       isStarting.value = false
@@ -165,30 +201,46 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
     })
     scanner = instance
 
-    const targetCamera: string | MediaTrackConstraints =
-      cameraConstraint ?? { facingMode: 'environment' }
+    const best = pickBestBackCamera(availableDevices)
+    const targetCamera: string | MediaTrackConstraints = best
+      ? best.device.id
+      : { facingMode: 'environment' }
 
-    if (!cameraConstraint) {
-      currentCameraIndex.value = 0
-    }
-
-    await instance.start(
-      targetCamera,
-      {
-        fps: 15,
-        videoConstraints: {
-          ...(typeof targetCamera === 'string'
-            ? { deviceId: { exact: targetCamera } }
-            : targetCamera),
-          width: { min: 640, ideal: 1280, max: 1920 },
-          height: { min: 480, ideal: 720, max: 1080 },
-        },
+    const buildStartConfig = (cam: string | MediaTrackConstraints) => ({
+      fps: 15,
+      videoConstraints: {
+        ...(typeof cam === 'string'
+          ? { deviceId: { exact: cam } }
+          : cam),
+        width: { min: 640, ideal: 1920 },
+        height: { min: 480, ideal: 1080 },
       },
-      handleDecodedText,
-      () => {
-        // Per-frame decode miss is expected; ignore
+    })
+
+    try {
+      await instance.start(
+        targetCamera,
+        buildStartConfig(targetCamera),
+        handleDecodedText,
+        () => {
+          // Per-frame decode miss is expected; ignore
+        }
+      )
+    } catch (startErr) {
+      if (typeof targetCamera === 'string') {
+        const fallbackConstraint: MediaTrackConstraints = { facingMode: 'environment' }
+        await instance.start(
+          fallbackConstraint,
+          buildStartConfig(fallbackConstraint),
+          handleDecodedText,
+          () => {
+            // Per-frame decode miss is expected; ignore
+          }
+        )
+      } else {
+        throw startErr
       }
-    )
+    }
 
     if (token !== sessionToken || !props.open) {
       await stopScanner()
@@ -230,15 +282,6 @@ async function startScanner(cameraConstraint?: string | MediaTrackConstraints) {
     if (token === sessionToken) {
       isStarting.value = false
     }
-  }
-}
-
-async function switchCamera() {
-  if (cameras.value.length <= 1 || isStarting.value) return
-  currentCameraIndex.value = (currentCameraIndex.value + 1) % cameras.value.length
-  const nextCam = cameras.value[currentCameraIndex.value]
-  if (nextCam) {
-    await startScanner(nextCam.id)
   }
 }
 
@@ -386,7 +429,7 @@ onUnmounted(() => {
         <!-- Camera Viewport -->
         <div
           @click="handleTapFocus"
-          class="relative rounded-2xl overflow-hidden bg-slate-900 h-[220px] sm:h-[260px] flex items-center justify-center select-none"
+          class="relative rounded-2xl overflow-hidden bg-slate-900 h-[360px] sm:h-[280px] flex items-center justify-center select-none"
         >
           <div :id="READER_ELEMENT_ID" class="w-full h-full" />
 
@@ -395,7 +438,7 @@ onUnmounted(() => {
             v-if="!isStarting && !errorMessage"
             class="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            <div class="w-52 h-32 sm:w-64 sm:h-40 relative">
+            <div class="w-[280px] h-[140px] relative">
               <span class="absolute top-0 left-0 w-5 h-5 border-t-3 border-l-3 border-sky-400 rounded-tl-lg" />
               <span class="absolute top-0 right-0 w-5 h-5 border-t-3 border-r-3 border-sky-400 rounded-tr-lg" />
               <span class="absolute bottom-0 left-0 w-5 h-5 border-b-3 border-l-3 border-sky-400 rounded-bl-lg" />
@@ -462,19 +505,7 @@ onUnmounted(() => {
         </p>
 
         <!-- Actions -->
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <button
-            v-if="cameras.length > 1"
-            type="button"
-            @click="switchCamera"
-            :disabled="isStarting"
-            class="px-3 py-2 rounded-xl bg-slate-200/70 sm:bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <SyncOutlined />
-            <span>{{ t('pos.cameraSwitchBtn') }} ({{ currentCameraIndex + 1 }}/{{ cameras.length }})</span>
-          </button>
-          <div v-else />
-
+        <div class="flex items-center justify-end pt-1">
           <button
             type="button"
             @click="closeModal"
