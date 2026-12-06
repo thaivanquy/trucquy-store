@@ -936,8 +936,9 @@ async function handleSubmit() {
           type="button"
           @click="handleSubmit"
           :disabled="isSubmitting"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 text-center"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center"
         >
+          <span v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span v-if="isSubmitting" class="!text-white">{{ t('product.savingBtn') }}</span>
           <span v-else class="!text-white">{{ isEdit ? t('product.updateSubmitBtn') : t('product.createSubmitBtn') }}</span>
         </button>

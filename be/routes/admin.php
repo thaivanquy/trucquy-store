@@ -6,9 +6,11 @@ use App\Http\Controllers\Api\Admin\CommonDataController;
 use App\Http\Controllers\Api\Admin\CustomerController;
 use App\Http\Controllers\Api\Admin\CustomerDebtController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\NotificationController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
 use App\Http\Controllers\Api\Admin\ProductController;
+use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Admin\SupplierController;
 use App\Http\Controllers\Api\Admin\UnitController;
 use App\Http\Middleware\Admin\AuthenticateAdminToken;
@@ -26,6 +28,12 @@ Route::prefix('auth')->group(function () {
 
 Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
+
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [NotificationController::class, 'index']);
+        Route::post('/read', [NotificationController::class, 'markAsRead']);
+        Route::post('/read-all', [NotificationController::class, 'markAllAsRead']);
+    });
 
     Route::get('categories/stats', [CategoryController::class, 'stats']);
     Route::patch('categories/reorder', [CategoryController::class, 'reorder']);
@@ -66,4 +74,7 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     });
 
     Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'store']);
+
+    Route::get('settings', [SettingController::class, 'index']);
+    Route::put('settings', [SettingController::class, 'update']);
 });

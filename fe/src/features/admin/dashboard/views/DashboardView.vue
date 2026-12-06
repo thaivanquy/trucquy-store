@@ -538,9 +538,10 @@ const orderColumns = computed(() => [
                 type="dashed"
                 size="small"
                 @click="router.push({ name: 'admin-products' })"
-                class="!text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
+                class="!inline-flex items-center justify-center gap-1.5 !text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
               >
-                <PlusOutlined /> {{ t('dashboard.checkAndRestock') }}
+                <PlusOutlined />
+                <span>{{ t('dashboard.checkAndRestock') }}</span>
               </a-button>
             </div>
           </div>
@@ -778,9 +779,10 @@ const orderColumns = computed(() => [
               block
               type="dashed"
               @click="router.push({ name: 'admin-products' })"
-              class="!text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
+              class="!inline-flex items-center justify-center gap-1.5 !text-xs !rounded-lg hover:!text-sky-600 hover:!border-sky-500"
             >
-              <PlusOutlined /> {{ t('dashboard.checkAndRestock') }}
+              <PlusOutlined />
+              <span>{{ t('dashboard.checkAndRestock') }}</span>
             </a-button>
           </div>
         </a-card>

@@ -206,13 +206,19 @@ function openEditModal(record: Category) {
   isModalVisible.value = true
 }
 
+const togglingId = ref<number | null>(null)
+
 async function handleToggleStatus(record: Category) {
+  if (togglingId.value === record.id) return
+  togglingId.value = record.id
   try {
     await categoryStore.toggleStatus(record)
     toast.success(t('category.toggleStatusSuccess', { name: record.name }))
     loadDropdownCategories()
   } catch (err: any) {
     toast.error(err.message || t('category.toggleStatusError'))
+  } finally {
+    togglingId.value = null
   }
 }
 
@@ -320,7 +326,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="isLoading && treeGroups.length === 0" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+    <div v-if="isLoading" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
       <a-spin size="large" />
     </div>
 
@@ -397,6 +403,7 @@ onMounted(() => {
               </span>
               <a-switch
                 :checked="group.parent.is_active"
+                :loading="togglingId === group.parent.id"
                 size="small"
                 @change="handleToggleStatus(group.parent)"
               />
@@ -509,6 +516,7 @@ onMounted(() => {
                   </span>
                   <a-switch
                     :checked="child.is_active"
+                    :loading="togglingId === child.id"
                     size="small"
                     @change="handleToggleStatus(child)"
                   />

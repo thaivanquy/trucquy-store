@@ -100,6 +100,16 @@ export const adminRoutes: RouteRecordRaw[] = [
           breadcrumbs: ['admin.customers', 'admin.suppliers'],
         },
       },
+      {
+        path: 'settings',
+        name: 'admin-settings',
+        component: () => import('@/features/admin/settings/views/SettingsView.vue'),
+        meta: {
+          title: 'Cài đặt hệ thống',
+          requiresAuth: true,
+          breadcrumbs: ['admin.settings'],
+        },
+      },
     ],
   },
 ]

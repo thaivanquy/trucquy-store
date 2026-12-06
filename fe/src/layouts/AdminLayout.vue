@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import {
@@ -30,12 +30,74 @@ import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/features/admin/auth/stores/authStore'
+import { useSettingStore } from '@/features/admin/settings/stores/settingStore'
+import { useNotificationStore } from '@/features/admin/notifications/stores/notificationStore'
+import type { AdminNotificationItem } from '@/features/admin/notifications/types'
 import { useToast } from '@/composables/useToast'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const settingStore = useSettingStore()
+const notificationStore = useNotificationStore()
 const toast = useToast()
+
+const notificationPopoverOpen = ref<boolean>(false)
+const mobileNotificationsOpen = ref<boolean>(false)
+let notificationPollTimer: number | null = null
+
+function handleNotificationPopoverChange(open: boolean) {
+  if (open) {
+    notificationStore.fetchNotifications(true).catch(() => {})
+  }
+}
+
+function openMobileNotifications() {
+  mobileNotificationsOpen.value = true
+  notificationStore.fetchNotifications(true).catch(() => {})
+}
+
+async function handleNotificationClick(item: AdminNotificationItem) {
+  notificationPopoverOpen.value = false
+  mobileNotificationsOpen.value = false
+  await notificationStore.markAsRead(item.key)
+  if (item.route_name) {
+    router.push({ name: item.route_name })
+  }
+}
+
+function formatNotificationTime(isoString: string | null): string {
+  if (!isoString) return ''
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return ''
+  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000)
+  if (diffSeconds < 60) return 'Vừa xong'
+  const diffMinutes = Math.floor(diffSeconds / 60)
+  if (diffMinutes < 60) return `${diffMinutes} phút trước`
+  const diffHours = Math.floor(diffMinutes / 60)
+  if (diffHours < 24) return `${diffHours} giờ trước`
+  const diffDays = Math.floor(diffHours / 24)
+  if (diffDays < 7) return `${diffDays} ngày trước`
+  return date.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+  })
+}
+
+onMounted(() => {
+  settingStore.fetchSettings().catch(() => {})
+  notificationStore.fetchNotifications().catch(() => {})
+  notificationPollTimer = window.setInterval(() => {
+    notificationStore.fetchNotifications(true).catch(() => {})
+  }, 60000)
+})
+
+onUnmounted(() => {
+  if (notificationPollTimer !== null) {
+    window.clearInterval(notificationPollTimer)
+    notificationPollTimer = null
+  }
+})
 const { t } = useI18n()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -61,6 +123,8 @@ const selectedKeys = ref<string[]>([
     ? 'customers-list'
     : route.name === 'admin-suppliers'
     ? 'suppliers'
+    : route.name === 'admin-settings'
+    ? 'settings'
     : 'dashboard',
 ])
 const openKeys = ref<string[]>(
@@ -176,6 +240,8 @@ watch(
     } else if (name === 'admin-pos') {
       selectedKeys.value = ['pos']
       if (!collapsed.value) openKeys.value = ['sub-sales']
+    } else if (name === 'admin-settings') {
+      selectedKeys.value = ['settings']
     } else if (name === 'admin-dashboard') {
       selectedKeys.value = ['dashboard']
     }
@@ -226,6 +292,7 @@ watch(isMobile, (mobile) => {
   if (!mobile) {
     mobileMoreOpen.value = false
     mobileUserMenuOpen.value = false
+    mobileNotificationsOpen.value = false
   }
 })
 
@@ -263,6 +330,8 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/purchases')
   } else if (key === 'purchase-returns') {
     router.push('/admin/purchases/returns')
+  } else if (key === 'settings') {
+    router.push('/admin/settings')
   } else {
     toast.info(`${t('admin.overview')} - Tính năng đang phát triển`)
   }
@@ -298,14 +367,21 @@ async function handleLogout() {
 
         <div class="h-16 shrink-0 flex items-center px-4 border-b border-slate-800 transition-all duration-300">
           <div class="flex items-center gap-3 overflow-hidden w-full" :class="{ 'justify-center': collapsed }">
+            <img
+              v-if="settingStore.storeLogo"
+              :src="settingStore.storeLogo"
+              :alt="settingStore.storeName || t('common.brandName')"
+              class="w-9 h-9 rounded-xl object-cover shrink-0 shadow-md shadow-sky-500/20 bg-white"
+            />
             <div
+              v-else
               class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-sky-400 flex items-center justify-center text-white font-black text-sm shrink-0 shadow-md shadow-sky-500/30"
             >
               TQ
             </div>
             <div v-if="!collapsed" class="flex flex-col min-w-0 transition-opacity duration-200">
               <span class="font-bold text-white tracking-tight truncate text-base leading-tight">
-                {{ t('common.brandName') }}
+                {{ settingStore.storeName || t('common.brandName') }}
               </span>
               <span class="text-[10px] text-sky-400 font-semibold tracking-wider uppercase mt-0.5">
                 {{ t('common.adminPortal') }}
@@ -415,17 +491,24 @@ async function handleLogout() {
             </button>
 
             <router-link v-if="isMobile" to="/admin/dashboard" class="flex items-center gap-2 min-w-0 pl-1">
+              <img
+                v-if="settingStore.storeLogo"
+                :src="settingStore.storeLogo"
+                :alt="settingStore.storeName || t('common.brandName')"
+                class="w-8 h-8 rounded-xl object-cover shadow-sm shadow-sky-500/20 bg-white shrink-0"
+              />
               <div
+                v-else
                 class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-sky-400 flex items-center justify-center text-white font-black text-xs shadow-sm shadow-sky-500/25 shrink-0"
               >
                 TQ
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="font-bold text-slate-800 text-sm tracking-tight truncate leading-tight">
-                  {{ breadcrumbs[breadcrumbs.length - 1]?.title || t('common.brandName') }}
+                  {{ breadcrumbs[breadcrumbs.length - 1]?.title || settingStore.storeName || t('common.brandName') }}
                 </span>
-                <span class="text-[10px] text-sky-600 font-semibold tracking-wider uppercase leading-none mt-0.5">
-                  {{ t('common.brandName') }} Admin
+                <span class="text-[10px] text-sky-600 font-semibold tracking-wider uppercase leading-none mt-0.5 truncate">
+                  {{ settingStore.storeName || t('common.brandName') }} Admin
                 </span>
               </div>
             </router-link>
@@ -459,36 +542,112 @@ async function handleLogout() {
 
           <div class="flex items-center gap-2 sm:gap-3 leading-normal">
 
-            <a-popover placement="bottomRight" trigger="click">
+            <button
+              v-if="isMobile"
+              type="button"
+              @click="openMobileNotifications"
+              class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-sky-600 hover:bg-slate-100 transition-colors cursor-pointer relative"
+              aria-label="Thông báo"
+            >
+              <a-badge :count="notificationStore.unreadCount" :offset="[2, -2]">
+                <BellOutlined class="text-base text-slate-600" />
+              </a-badge>
+            </button>
+
+            <a-popover
+              v-else
+              v-model:open="notificationPopoverOpen"
+              placement="bottomRight"
+              trigger="click"
+              @openChange="handleNotificationPopoverChange"
+            >
               <template #title>
-                <div class="flex items-center justify-between py-1 leading-normal">
-                  <span class="font-bold text-sm text-slate-800">Thông báo mới</span>
-                  <a-tag color="processing" class="!mr-0 !bg-sky-50 !text-sky-600 !border-sky-200">3 mới</a-tag>
+                <div class="flex items-center justify-between gap-2 py-1 leading-normal">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm text-slate-800">Thông báo mới</span>
+                    <a-tag
+                      v-if="notificationStore.unreadCount > 0"
+                      color="processing"
+                      class="!mr-0 !bg-sky-50 !text-sky-600 !border-sky-200"
+                    >
+                      {{ notificationStore.unreadCount }} mới
+                    </a-tag>
+                    <a-tag
+                      v-else
+                      class="!mr-0 !bg-slate-50 !text-slate-500 !border-slate-200"
+                    >
+                      Đã đọc hết
+                    </a-tag>
+                  </div>
+                  <button
+                    v-if="notificationStore.unreadCount > 0"
+                    type="button"
+                    @click="notificationStore.markAllAsRead()"
+                    class="text-[11px] font-medium text-sky-600 hover:text-sky-700 hover:underline cursor-pointer bg-transparent border-0 p-0"
+                  >
+                    Đọc tất cả
+                  </button>
                 </div>
               </template>
               <template #content>
-                <div class="w-72 max-w-[calc(100vw-32px)] divide-y divide-slate-100 max-h-80 overflow-y-auto leading-normal">
-                  <div class="py-2.5 flex items-start gap-2.5 hover:bg-slate-50 p-2 rounded-lg cursor-pointer">
-                    <CheckCircleOutlined class="text-sky-500 text-base mt-0.5 shrink-0" />
-                    <div>
-                      <p class="text-xs font-semibold text-slate-800 leading-snug">Đơn hàng mới #TQ-1082</p>
-                      <p class="text-[11px] text-slate-400 mt-0.5">Vừa đặt thành công • 385.000 ₫</p>
-                    </div>
+                <div class="w-80 max-w-[calc(100vw-32px)] divide-y divide-slate-100 max-h-80 overflow-y-auto leading-normal">
+                  <div
+                    v-if="notificationStore.isLoading && !notificationStore.isLoaded"
+                    class="py-8 flex items-center justify-center"
+                  >
+                    <a-spin size="small" />
                   </div>
-                  <div class="py-2.5 flex items-start gap-2.5 hover:bg-slate-50 p-2 rounded-lg cursor-pointer">
-                    <WarningOutlined class="text-amber-500 text-base mt-0.5 shrink-0" />
-                    <div>
-                      <p class="text-xs font-semibold text-slate-800 leading-snug">Cảnh báo tồn kho</p>
-                      <p class="text-[11px] text-slate-400 mt-0.5">Sữa tươi Vinamilk 1L chỉ còn 3 hộp</p>
-                    </div>
+                  <div
+                    v-else-if="notificationStore.items.length === 0"
+                    class="py-8 text-center text-xs text-slate-400"
+                  >
+                    Chưa có thông báo nào
                   </div>
-                  <div class="py-2.5 flex items-start gap-2.5 hover:bg-slate-50 p-2 rounded-lg cursor-pointer">
-                    <CheckCircleOutlined class="text-emerald-500 text-base mt-0.5 shrink-0" />
-                    <div>
-                      <p class="text-xs font-semibold text-slate-800 leading-snug">Khách hàng mới</p>
-                      <p class="text-[11px] text-slate-400 mt-0.5">Nguyễn Văn An vừa mở tài khoản</p>
+                  <template v-else>
+                    <div
+                      v-for="item in notificationStore.items"
+                      :key="item.key"
+                      @click="handleNotificationClick(item)"
+                      class="py-2.5 flex items-start gap-2.5 hover:bg-slate-50 p-2 rounded-lg cursor-pointer transition-colors"
+                      :class="item.is_read ? '' : 'bg-sky-50/50'"
+                    >
+                      <WarningOutlined
+                        v-if="item.type === 'low_stock'"
+                        class="!text-amber-500 text-base mt-0.5 shrink-0"
+                      />
+                      <CheckCircleOutlined
+                        v-else-if="item.type === 'customer'"
+                        class="!text-emerald-500 text-base mt-0.5 shrink-0"
+                      />
+                      <CheckCircleOutlined
+                        v-else
+                        class="!text-sky-500 text-base mt-0.5 shrink-0"
+                      />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <p
+                            class="!mb-0 text-[13px] leading-snug truncate"
+                            :class="item.is_read ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'"
+                          >
+                            {{ item.title }}
+                          </p>
+                          <span
+                            v-if="!item.is_read"
+                            class="w-2 h-2 rounded-full bg-sky-500 shrink-0"
+                          />
+                        </div>
+                        <p class="!mb-0 text-xs font-medium text-slate-600 mt-0.5 line-clamp-2">
+                          {{ item.description }}
+                        </p>
+                        <p
+                          v-if="item.created_at"
+                          class="!mb-0 text-[11px] text-slate-500 mt-0.5"
+                        >
+                          {{ formatNotificationTime(item.created_at) }}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </template>
                 </div>
               </template>
               <button
@@ -496,11 +655,123 @@ async function handleLogout() {
                 class="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-sky-600 hover:bg-slate-100 transition-colors cursor-pointer relative"
                 aria-label="Thông báo"
               >
-                <a-badge :count="3" :offset="[2, -2]">
+                <a-badge :count="notificationStore.unreadCount" :offset="[2, -2]">
                   <BellOutlined class="text-base sm:text-lg text-slate-600" />
                 </a-badge>
               </button>
             </a-popover>
+
+            <!-- Mobile Notifications Bottom Sheet -->
+            <a-drawer
+              v-if="isMobile"
+              v-model:open="mobileNotificationsOpen"
+              placement="bottom"
+              :closable="false"
+              height="auto"
+              class="admin-mobile-bottom-sheet"
+              :bodyStyle="{ padding: 0, backgroundColor: '#f8fafc' }"
+            >
+              <div class="bg-white pt-2 pb-1 flex justify-center">
+                <div class="w-10 h-1 rounded-full bg-slate-300" />
+              </div>
+
+              <div class="p-4 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                    <BellOutlined class="text-base" />
+                  </div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[15px] font-bold text-slate-900 leading-none truncate">Thông báo mới</span>
+                    <a-tag
+                      v-if="notificationStore.unreadCount > 0"
+                      color="processing"
+                      class="!mr-0 !text-xs !font-semibold !bg-sky-50 !text-sky-600 !border-sky-200"
+                    >
+                      {{ notificationStore.unreadCount }} mới
+                    </a-tag>
+                    <a-tag
+                      v-else
+                      class="!mr-0 !text-xs !font-medium !bg-slate-50 !text-slate-600 !border-slate-200"
+                    >
+                      Đã đọc hết
+                    </a-tag>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    v-if="notificationStore.unreadCount > 0"
+                    type="button"
+                    @click="notificationStore.markAllAsRead()"
+                    class="text-xs font-semibold text-sky-600 hover:text-sky-700 cursor-pointer bg-transparent border-0 px-1.5 py-1"
+                  >
+                    Đọc tất cả
+                  </button>
+                  <AppCloseButton @click="mobileNotificationsOpen = false" />
+                </div>
+              </div>
+
+              <div class="p-3.5 pb-safe">
+                <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100 max-h-[65vh] overflow-y-auto">
+                  <div
+                    v-if="notificationStore.isLoading && !notificationStore.isLoaded"
+                    class="py-10 flex items-center justify-center"
+                  >
+                    <a-spin size="small" />
+                  </div>
+                  <div
+                    v-else-if="notificationStore.items.length === 0"
+                    class="py-10 text-center text-xs text-slate-400"
+                  >
+                    Chưa có thông báo nào
+                  </div>
+                  <template v-else>
+                    <div
+                      v-for="item in notificationStore.items"
+                      :key="item.key"
+                      @click="handleNotificationClick(item)"
+                      class="px-3.5 py-3 flex items-start gap-3 hover:bg-slate-50 cursor-pointer transition-colors"
+                      :class="item.is_read ? '' : 'bg-sky-50/50'"
+                    >
+                      <WarningOutlined
+                        v-if="item.type === 'low_stock'"
+                        class="!text-amber-500 text-lg mt-0.5 shrink-0"
+                      />
+                      <CheckCircleOutlined
+                        v-else-if="item.type === 'customer'"
+                        class="!text-emerald-500 text-lg mt-0.5 shrink-0"
+                      />
+                      <CheckCircleOutlined
+                        v-else
+                        class="!text-sky-500 text-lg mt-0.5 shrink-0"
+                      />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <p
+                            class="!mb-0 text-sm leading-snug truncate"
+                            :class="item.is_read ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'"
+                          >
+                            {{ item.title }}
+                          </p>
+                          <span
+                            v-if="!item.is_read"
+                            class="w-2 h-2 rounded-full bg-sky-500 shrink-0"
+                          />
+                        </div>
+                        <p class="!mb-0 text-[13px] font-medium text-slate-600 mt-0.5 line-clamp-2">
+                          {{ item.description }}
+                        </p>
+                        <p
+                          v-if="item.created_at"
+                          class="!mb-0 text-xs text-slate-500 mt-1"
+                        >
+                          {{ formatNotificationTime(item.created_at) }}
+                        </p>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </a-drawer>
 
             <LanguageSwitcher />
 
@@ -552,7 +823,7 @@ async function handleLogout() {
                     <span>{{ t('admin.profile') }}</span>
                   </a-menu-item>
 
-                  <a-menu-item key="user-settings" @click="toast.info('Tính năng đang phát triển')">
+                  <a-menu-item key="user-settings" @click="router.push('/admin/settings')">
                     <template #icon><SettingOutlined /></template>
                     <span>{{ t('admin.settings') }}</span>
                   </a-menu-item>
@@ -603,7 +874,7 @@ async function handleLogout() {
                 <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
                   <button
                     type="button"
-                    @click="mobileUserMenuOpen = false; toast.info('Tính năng đang phát triển')"
+                    @click="mobileUserMenuOpen = false; router.push('/admin/settings')"
                     class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
                   >
                     <UserOutlined class="text-sky-600 text-base" />
@@ -611,7 +882,7 @@ async function handleLogout() {
                   </button>
                   <button
                     type="button"
-                    @click="mobileUserMenuOpen = false; toast.info('Tính năng đang phát triển')"
+                    @click="mobileUserMenuOpen = false; router.push('/admin/settings')"
                     class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
                   >
                     <SettingOutlined class="text-slate-500 text-base" />

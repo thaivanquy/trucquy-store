@@ -239,7 +239,7 @@ onMounted(() => {
     </div>
 
     <!-- Loading / Empty -->
-    <div v-if="isLoading && orders.length === 0" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+    <div v-if="isLoading" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
       <a-spin size="large" />
     </div>
 

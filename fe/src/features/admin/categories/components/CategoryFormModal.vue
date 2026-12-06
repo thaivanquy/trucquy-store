@@ -378,8 +378,9 @@ async function handleSubmit() {
           type="submit"
           form="category-form"
           :disabled="isSubmitting"
-          class="inline-flex items-center justify-center px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center justify-center gap-2 px-5 h-10 sm:h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
+          <span v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
           <span class="!text-white text-white leading-none">{{ isEdit ? t('category.submitUpdate') : t('category.submitCreate') }}</span>
         </button>
       </div>

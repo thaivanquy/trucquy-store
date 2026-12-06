@@ -164,6 +164,8 @@ class CategoryService
             }
         }
 
+        $this->releaseTrashedConflicts($data['code'], $data['slug']);
+
         return Category::create($data);
     }
 
@@ -213,6 +215,8 @@ class CategoryService
             $data['parent_id'] = $newParentId;
         }
 
+        $this->releaseTrashedConflicts($data['code'] ?? null, $data['slug'] ?? null);
+
         $category->update($data);
 
         return $category->fresh(['parent', 'children']);
@@ -232,7 +236,52 @@ class CategoryService
             ]);
         }
 
+        $this->releaseTrashedIdentifiers($category);
+
         return (bool) $category->delete();
+    }
+
+    protected function releaseTrashedConflicts(?string $code, ?string $slug): void
+    {
+        if (empty($code) && empty($slug)) {
+            return;
+        }
+
+        $trashedConflicts = Category::onlyTrashed()
+            ->where(function ($q) use ($code, $slug) {
+                if (!empty($code)) {
+                    $q->where('code', $code);
+                }
+                if (!empty($slug)) {
+                    $method = !empty($code) ? 'orWhere' : 'where';
+                    $q->{$method}('slug', $slug);
+                }
+            })
+            ->get();
+
+        foreach ($trashedConflicts as $trashed) {
+            $this->releaseTrashedIdentifiers($trashed);
+        }
+    }
+
+    protected function releaseTrashedIdentifiers(Category $category): void
+    {
+        $suffix = '_del_' . $category->id;
+        $updated = false;
+
+        if (!str_ends_with((string) $category->code, $suffix)) {
+            $category->code = mb_substr((string) $category->code, 0, 50 - strlen($suffix)) . $suffix;
+            $updated = true;
+        }
+
+        if (!str_ends_with((string) $category->slug, $suffix)) {
+            $category->slug = mb_substr((string) $category->slug, 0, 180 - strlen($suffix)) . $suffix;
+            $updated = true;
+        }
+
+        if ($updated) {
+            $category->save();
+        }
     }
 
     public function toggleStatus(Category $category): Category

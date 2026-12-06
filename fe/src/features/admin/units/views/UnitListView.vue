@@ -144,12 +144,18 @@ function openEditModal(record: Unit) {
   isModalVisible.value = true
 }
 
+const togglingId = ref<number | null>(null)
+
 async function handleToggleStatus(record: Unit) {
+  if (togglingId.value === record.id) return
+  togglingId.value = record.id
   try {
     await unitStore.toggleStatus(record)
     toast.success(t('unit.toggleStatusSuccess', { name: record.name }))
   } catch (err: any) {
     toast.error(err.message || t('unit.toggleStatusError'))
+  } finally {
+    togglingId.value = null
   }
 }
 
@@ -219,7 +225,7 @@ onMounted(() => {
       </a-select>
     </div>
 
-    <div v-if="isLoading && units.length === 0" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+    <div v-if="isLoading" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
       <a-spin size="large" />
     </div>
 
@@ -289,6 +295,7 @@ onMounted(() => {
               <td class="px-4 py-3.5 text-center whitespace-nowrap">
                 <a-switch
                   :checked="unit.is_active"
+                  :loading="togglingId === unit.id"
                   size="small"
                   @change="() => handleToggleStatus(unit)"
                   class="bg-slate-300"
@@ -357,6 +364,7 @@ onMounted(() => {
               </span>
               <a-switch
                 :checked="unit.is_active"
+                :loading="togglingId === unit.id"
                 size="small"
                 @change="() => handleToggleStatus(unit)"
               />

@@ -3,8 +3,10 @@ import { ref } from 'vue'
 import { authService } from '../services/authService'
 import type { LoginFormData } from '../types'
 
+import { clearAuthStorage, getStoredToken } from '@/utils/authToken'
+
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string | null>(localStorage.getItem('token') || sessionStorage.getItem('token'))
+  const token = ref<string | null>(getStoredToken())
   const user = ref<{ id: number; name: string; email: string } | null>(
     (() => {
       try {
@@ -42,17 +44,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  function clearSession() {
+    token.value = null
+    user.value = null
+    clearAuthStorage()
+  }
+
   async function logout() {
     try {
       await authService.logout()
     } catch {
     } finally {
-      token.value = null
-      user.value = null
-      localStorage.removeItem('token')
-      sessionStorage.removeItem('token')
-      localStorage.removeItem('user')
-      sessionStorage.removeItem('user')
+      clearSession()
     }
   }
 
@@ -63,5 +66,6 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage,
     login,
     logout,
+    clearSession,
   }
 })

@@ -9,6 +9,7 @@ use App\Models\CustomerDebt;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Services\Admin\CustomerDebtService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -144,6 +145,13 @@ class OrderController extends Controller
                     }
                     $customer->increment('total_orders');
                     $customer->total_spent = (float) $customer->total_spent + $totalAmount;
+
+                    $amountPerPoint = Setting::getLoyaltyAmountPerPoint();
+                    $earnedPoints = $amountPerPoint > 0 ? (int) floor($totalAmount / $amountPerPoint) : 0;
+                    if ($earnedPoints > 0) {
+                        $customer->points = (int) $customer->points + $earnedPoints;
+                    }
+
                     $customer->save();
                 } else {
                     $customerId = null;

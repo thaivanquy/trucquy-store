@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Category;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -14,10 +15,10 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'code' => ['nullable', 'string', 'max:50', 'unique:categories,code'],
+            'parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('deleted_at')],
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('categories', 'code')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:150'],
-            'slug' => ['nullable', 'string', 'max:180', 'unique:categories,slug'],
+            'slug' => ['nullable', 'string', 'max:180', Rule::unique('categories', 'slug')->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

@@ -102,12 +102,18 @@ function openViewModal(record: Supplier) {
   isModalVisible.value = true
 }
 
+const togglingId = ref<number | null>(null)
+
 async function handleToggleStatus(record: Supplier) {
+  if (togglingId.value === record.id) return
+  togglingId.value = record.id
   try {
     await supplierStore.toggleStatus(record)
     toast.success(t('supplier.toggleStatusSuccess', { name: record.name }))
   } catch (err: any) {
     toast.error(err.message || t('supplier.toggleStatusError'))
+  } finally {
+    togglingId.value = null
   }
 }
 
@@ -176,7 +182,7 @@ onMounted(() => {
       </a-select>
     </div>
 
-    <div v-if="isLoading && suppliers.length === 0" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+    <div v-if="isLoading" class="py-16 text-center bg-white rounded-xl border border-slate-200/90 shadow-2xs">
       <a-spin size="large" />
     </div>
 
@@ -263,6 +269,7 @@ onMounted(() => {
               <td class="px-4 py-3.5 text-center whitespace-nowrap">
                 <a-switch
                   :checked="supplier.is_active"
+                  :loading="togglingId === supplier.id"
                   size="small"
                   @change="handleToggleStatus(supplier)"
                 />
@@ -330,6 +337,7 @@ onMounted(() => {
               </span>
               <a-switch
                 :checked="supplier.is_active"
+                :loading="togglingId === supplier.id"
                 size="small"
                 @change="handleToggleStatus(supplier)"
               />
