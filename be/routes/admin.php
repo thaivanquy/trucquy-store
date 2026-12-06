@@ -10,8 +10,10 @@ use App\Http\Controllers\Api\Admin\NotificationController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
 use App\Http\Controllers\Api\Admin\ProductController;
+use App\Http\Controllers\Api\Admin\PurchaseController;
 use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\Admin\SupplierController;
+use App\Http\Controllers\Api\Admin\SupplierDebtController;
 use App\Http\Controllers\Api\Admin\UnitController;
 use App\Http\Middleware\Admin\AuthenticateAdminToken;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,13 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::patch('suppliers/{supplier}/toggle-status', [SupplierController::class, 'toggleStatus']);
     Route::apiResource('suppliers', SupplierController::class);
 
+    Route::prefix('supplier-debts')->group(function () {
+        Route::get('stats', [SupplierDebtController::class, 'stats']);
+        Route::get('/', [SupplierDebtController::class, 'index']);
+        Route::get('{supplier}', [SupplierDebtController::class, 'show']);
+        Route::post('{supplier}/pay', [SupplierDebtController::class, 'pay']);
+    });
+
     Route::get('customers/stats', [CustomerController::class, 'stats']);
     Route::patch('customers/{customer}/toggle-status', [CustomerController::class, 'toggleStatus']);
     Route::apiResource('customers', CustomerController::class);
@@ -74,6 +83,17 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     });
 
     Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'store']);
+
+    Route::prefix('purchases')->group(function () {
+        Route::get('stats', [PurchaseController::class, 'stats']);
+        Route::get('products', [PurchaseController::class, 'products']);
+        Route::get('categories', [PurchaseController::class, 'categories']);
+        Route::get('suppliers', [PurchaseController::class, 'suppliers']);
+        Route::post('{purchase}/complete', [PurchaseController::class, 'complete']);
+        Route::post('{purchase}/cancel', [PurchaseController::class, 'cancel']);
+        Route::post('{purchase}/pay', [PurchaseController::class, 'pay']);
+    });
+    Route::apiResource('purchases', PurchaseController::class)->only(['index', 'show', 'store']);
 
     Route::get('settings', [SettingController::class, 'index']);
     Route::put('settings', [SettingController::class, 'update']);

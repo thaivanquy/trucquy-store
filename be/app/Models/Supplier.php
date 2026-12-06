@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Supplier extends Model
@@ -46,6 +47,16 @@ class Supplier extends Model
     public function ward(): BelongsTo
     {
         return $this->belongsTo(Ward::class, 'ward_id', 'code');
+    }
+
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class, 'supplier_id');
+    }
+
+    public function debtPayments(): HasMany
+    {
+        return $this->hasMany(SupplierDebtPayment::class, 'supplier_id');
     }
 
     protected static function booted(): void

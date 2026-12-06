@@ -101,6 +101,28 @@ export const adminRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'purchases',
+        name: 'admin-purchases',
+        component: () => import('@/features/admin/purchases/views/PurchaseListView.vue'),
+        meta: {
+          title: 'Lịch sử nhập kho',
+          requiresAuth: true,
+          breadcrumbs: [{ title: 'Nhập hàng' }, { title: 'Lịch sử nhập kho' }],
+        },
+      },
+      {
+        path: 'purchases/create',
+        name: 'admin-purchases-create',
+        component: () => import('@/features/admin/purchases/views/PurchaseCreateView.vue'),
+        meta: {
+          title: 'Tạo phiếu nhập kho',
+          requiresAuth: true,
+          breadcrumbs: [{ title: 'Nhập hàng' }, { title: 'Tạo phiếu nhập kho' }],
+          noPadding: true,
+          noScroll: true,
+        },
+      },
+      {
         path: 'settings',
         name: 'admin-settings',
         component: () => import('@/features/admin/settings/views/SettingsView.vue'),

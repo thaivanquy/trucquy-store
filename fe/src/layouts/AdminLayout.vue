@@ -23,7 +23,6 @@ import {
   WarningOutlined,
   DeploymentUnitOutlined,
   FileTextOutlined,
-  RollbackOutlined,
   AppstoreAddOutlined,
 } from '@ant-design/icons-vue'
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
@@ -222,11 +221,11 @@ watch(
     } else if (name === 'admin-units') {
       selectedKeys.value = ['units']
       if (!collapsed.value) openKeys.value = ['sub-inventory']
-    } else if (name === 'admin-purchases' || name === 'admin-purchases-create') {
+    } else if (name === 'admin-purchases') {
       selectedKeys.value = ['purchases']
       if (!collapsed.value) openKeys.value = ['sub-purchases']
-    } else if (name === 'admin-purchases-returns') {
-      selectedKeys.value = ['purchase-returns']
+    } else if (name === 'admin-purchases-create') {
+      selectedKeys.value = ['purchases-create']
       if (!collapsed.value) openKeys.value = ['sub-purchases']
     } else if (name === 'admin-customers') {
       selectedKeys.value = ['customers-list']
@@ -328,8 +327,8 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/suppliers')
   } else if (key === 'purchases') {
     router.push('/admin/purchases')
-  } else if (key === 'purchase-returns') {
-    router.push('/admin/purchases/returns')
+  } else if (key === 'purchases-create') {
+    router.push('/admin/purchases/create')
   } else if (key === 'settings') {
     router.push('/admin/settings')
   } else {
@@ -420,13 +419,13 @@ async function handleLogout() {
             <a-sub-menu key="sub-purchases">
               <template #icon><FileTextOutlined /></template>
               <template #title>Nhập hàng</template>
+              <a-menu-item key="purchases-create">
+                <template #icon><AppstoreAddOutlined /></template>
+                <span>Nhập kho</span>
+              </a-menu-item>
               <a-menu-item key="purchases">
                 <template #icon><FileTextOutlined /></template>
-                <span>Phiếu nhập hàng</span>
-              </a-menu-item>
-              <a-menu-item key="purchase-returns">
-                <template #icon><RollbackOutlined /></template>
-                <span>Trả hàng nhập</span>
+                <span>Lịch sử nhập kho</span>
               </a-menu-item>
             </a-sub-menu>
 
@@ -1012,21 +1011,21 @@ async function handleLogout() {
                 </button>
                 <button
                   type="button"
+                  @click="handleMenuSelect({ key: 'purchases-create' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'purchases-create' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <AppstoreAddOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">Nhập kho</span>
+                </button>
+                <button
+                  type="button"
                   @click="handleMenuSelect({ key: 'purchases' })"
                   class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
                   :class="selectedKeys[0] === 'purchases' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
                 >
                   <FileTextOutlined class="text-lg" />
-                  <span class="text-[11px] font-medium text-center leading-tight">Phiếu nhập</span>
-                </button>
-                <button
-                  type="button"
-                  @click="handleMenuSelect({ key: 'purchase-returns' })"
-                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
-                  :class="selectedKeys[0] === 'purchase-returns' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
-                >
-                  <RollbackOutlined class="text-lg" />
-                  <span class="text-[11px] font-medium text-center leading-tight">Trả hàng nhập</span>
+                  <span class="text-[11px] font-medium text-center leading-tight">Lịch sử nhập</span>
                 </button>
               </div>
             </div>
