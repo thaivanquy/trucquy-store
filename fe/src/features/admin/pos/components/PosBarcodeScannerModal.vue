@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onUnmounted } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import { Html5Qrcode, type CameraDevice } from 'html5-qrcode'
+import { Html5Qrcode, Html5QrcodeSupportedFormats, type CameraDevice } from 'html5-qrcode'
 import {
   SyncOutlined,
   WarningOutlined,
@@ -195,9 +195,20 @@ async function startScanner() {
       return
     }
 
+    const hasNativeBarcodeDetector = 'BarcodeDetector' in window
+
     const instance = new Html5Qrcode(READER_ELEMENT_ID, {
       verbose: false,
       useBarCodeDetectorIfSupported: true,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.ITF,
+      ],
     })
     scanner = instance
 
@@ -207,13 +218,13 @@ async function startScanner() {
       : { facingMode: 'environment' }
 
     const buildStartConfig = (cam: string | MediaTrackConstraints) => ({
-      fps: 15,
+      fps: hasNativeBarcodeDetector ? 15 : 20,
       videoConstraints: {
         ...(typeof cam === 'string'
           ? { deviceId: { exact: cam } }
           : cam),
-        width: { min: 640, ideal: 1920 },
-        height: { min: 480, ideal: 1080 },
+        width: { min: 640, ideal: hasNativeBarcodeDetector ? 1920 : 1280 },
+        height: { min: 480, ideal: hasNativeBarcodeDetector ? 1080 : 720 },
       },
     })
 
