@@ -14,6 +14,7 @@ import {
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice } from '@/utils/format'
+import { optimizeImageUrl } from '@/utils/image'
 import type { PosProduct } from '../types'
 import PosBarcodeScannerModal from './PosBarcodeScannerModal.vue'
 
@@ -326,25 +327,25 @@ defineExpose({
           v-for="product in posStore.filteredProducts"
           :key="product.id"
           @click="handleAddProduct(product)"
-          class="group bg-white rounded-2xl border border-slate-200/90 hover:border-sky-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between cursor-pointer relative select-none hover:-translate-y-0.5"
+          class="group bg-white rounded-2xl border border-slate-200/90 hover:border-sky-500 hover:shadow-lg transition-[border-color,box-shadow,transform] duration-200 flex flex-col justify-between cursor-pointer relative select-none hover:-translate-y-0.5"
           :class="activeDropdownProductId === product.id ? 'z-30 ring-2 ring-sky-500/20' : 'z-0'"
         >
           <!-- Full-Bleed Image Container (Ảnh tràn viền full luôn) -->
           <div class="aspect-square w-full relative overflow-hidden bg-slate-100 flex items-center justify-center">
             <img
               v-if="product.image"
-              :src="product.image"
+              :src="optimizeImageUrl(product.image, 400)"
               :alt="product.name"
               loading="lazy"
+              decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               @error="(e: any) => (e.target.style.display = 'none')"
             />
             <div
               v-else
-              class="w-full h-full flex flex-col items-center justify-center text-slate-300 p-2 text-center"
+              class="w-full h-full flex items-center justify-center text-slate-300 p-2"
             >
-              <InboxOutlined class="text-3xl mb-1 text-slate-300" />
-              <span class="text-xs text-slate-400 font-medium">TrucQuy Store</span>
+              <InboxOutlined class="text-3xl text-slate-300" />
             </div>
 
             <!-- Stock Badge -->
@@ -363,7 +364,7 @@ defineExpose({
               </span>
               <span
                 v-else
-                class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/95 text-slate-700 shadow-2xs backdrop-blur-xs border border-slate-100"
+                class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/95 text-slate-700 shadow-2xs border border-slate-100"
               >
                 {{ t('pos.inStock', { count: product.stock_quantity }) }}
               </span>

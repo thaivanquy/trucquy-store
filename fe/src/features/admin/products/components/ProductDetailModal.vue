@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { Product } from '../types'
 import { formatPrice, calculateMargin, copyToClipboard } from '@/utils/format'
+import { optimizeImageUrl } from '@/utils/image'
 import { useI18n } from '@/i18n'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
@@ -115,13 +116,13 @@ const defaultSupplier = computed(() => {
             <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/90 overflow-hidden shrink-0 shadow-2xs flex items-center justify-center">
               <img
                 v-if="product.image"
-                :src="product.image"
+                :src="optimizeImageUrl(product.image, 400)"
                 :alt="product.name"
+                decoding="async"
                 class="w-full h-full object-cover"
               />
-              <div v-else class="text-slate-300 flex flex-col items-center">
-                <PictureOutlined class="text-2xl sm:text-3xl mb-1 opacity-60" />
-                <span class="text-[11px] sm:text-xs text-slate-400">{{ t('product.noImage') }}</span>
+              <div v-else class="text-slate-300 flex items-center justify-center">
+                <PictureOutlined class="text-2xl sm:text-3xl opacity-60" />
               </div>
             </div>
 

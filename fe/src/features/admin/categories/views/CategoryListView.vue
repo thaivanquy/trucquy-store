@@ -17,6 +17,7 @@ import { useCategoryStore } from '../stores/categoryStore'
 import CategoryFormModal from '../components/CategoryFormModal.vue'
 import CategoryDetailDrawer from '../components/CategoryDetailDrawer.vue'
 import { useToast } from '@/composables/useToast'
+import { optimizeImageUrl } from '@/utils/image'
 import { useI18n } from '@/i18n'
 
 const toast = useToast()
@@ -364,8 +365,10 @@ onMounted(() => {
             <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200 bg-slate-100 shadow-2xs flex items-center justify-center">
               <img
                 v-if="group.parent.image"
-                :src="group.parent.image"
+                :src="optimizeImageUrl(group.parent.image, 160)"
                 :alt="group.parent.name"
+                loading="lazy"
+                decoding="async"
                 class="w-full h-full object-cover"
               />
               <PictureOutlined v-else class="text-slate-400 text-xl" />
@@ -480,8 +483,10 @@ onMounted(() => {
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-100 shadow-2xs flex items-center justify-center">
                   <img
                     v-if="child.image"
-                    :src="child.image"
+                    :src="optimizeImageUrl(child.image, 160)"
                     :alt="child.name"
+                    loading="lazy"
+                    decoding="async"
                     class="w-full h-full object-cover"
                   />
                   <PictureOutlined v-else class="text-slate-400 text-sm" />

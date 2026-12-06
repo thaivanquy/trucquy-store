@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { Category } from '../types'
 import { useI18n } from '@/i18n'
+import { optimizeImageUrl } from '@/utils/image'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
 const { t } = useI18n()
@@ -91,8 +92,9 @@ function handleEdit() {
           <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
             <img
               v-if="category.image"
-              :src="category.image"
+              :src="optimizeImageUrl(category.image, 200)"
               :alt="category.name"
+              decoding="async"
               class="w-full h-full object-cover"
             />
             <div v-else class="text-slate-300 flex flex-col items-center">

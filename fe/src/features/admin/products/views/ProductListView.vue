@@ -18,6 +18,7 @@ import { useCategoryStore } from '@/features/admin/categories/stores/categorySto
 import ProductFormModal from '../components/ProductFormModal.vue'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
 import { formatPrice, calculateMargin, copyToClipboard } from '@/utils/format'
+import { optimizeImageUrl } from '@/utils/image'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
@@ -259,7 +260,7 @@ onMounted(() => {
       <div
         v-for="product in products"
         :key="product.id"
-        class="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-sky-300/80 transition-all duration-200 flex flex-col overflow-hidden group"
+        class="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-lg hover:border-sky-300/80 transition-[border-color,box-shadow] duration-200 flex flex-col overflow-hidden group"
       >
 
         <div
@@ -268,24 +269,24 @@ onMounted(() => {
         >
           <img
             v-if="product.image"
-            :src="product.image"
+            :src="optimizeImageUrl(product.image, 480)"
             :alt="product.name"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             loading="lazy"
+            decoding="async"
           />
           <div
             v-else
-            class="w-full h-full flex flex-col items-center justify-center text-slate-300 bg-gradient-to-br from-slate-50 to-slate-100 group-hover:text-slate-400 transition-colors"
+            class="w-full h-full flex items-center justify-center text-slate-300 bg-gradient-to-br from-slate-50 to-slate-100 group-hover:text-slate-400 transition-colors"
           >
-            <PictureOutlined class="text-2xl sm:text-3xl mb-1 opacity-70" />
-            <span class="text-xs font-medium text-slate-400">Chưa có ảnh</span>
+            <PictureOutlined class="text-2xl sm:text-3xl opacity-70" />
           </div>
 
           <!-- Category floating pill -->
           <div class="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 z-10">
             <span
               v-if="product.category?.name"
-              class="inline-flex items-center gap-1 bg-white/95 backdrop-blur-md px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-xs font-semibold text-slate-700 shadow-2xs border border-white/60 truncate max-w-[120px] sm:max-w-none"
+              class="inline-flex items-center gap-1 bg-white/95 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-xs font-semibold text-slate-700 shadow-2xs border border-white/60 truncate max-w-[120px] sm:max-w-none"
             >
               {{ product.category.name }}
             </span>
@@ -295,19 +296,19 @@ onMounted(() => {
           <div class="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-2 sm:left-2.5 sm:right-2.5 z-10 flex items-center justify-between">
             <span
               v-if="product.stock_quantity <= 0"
-              class="inline-flex items-center bg-rose-600/95 backdrop-blur-md text-white text-xs font-bold px-2 py-0.5 rounded-md shadow-xs"
+              class="inline-flex items-center bg-rose-600/95 text-white text-xs font-bold px-2 py-0.5 rounded-md shadow-xs"
             >
               Hết hàng
             </span>
             <span
               v-else-if="product.stock_quantity <= product.min_stock"
-              class="inline-flex items-center bg-amber-500/95 backdrop-blur-md text-white text-xs font-bold px-2 py-0.5 rounded-md shadow-xs truncate"
+              class="inline-flex items-center bg-amber-500/95 text-white text-xs font-bold px-2 py-0.5 rounded-md shadow-xs truncate"
             >
               Còn {{ product.stock_quantity }}
             </span>
             <span
               v-else
-              class="inline-flex items-center bg-slate-900/70 backdrop-blur-md text-white text-xs font-medium px-2 py-0.5 rounded-md shadow-xs truncate"
+              class="inline-flex items-center bg-slate-900/80 text-white text-xs font-medium px-2 py-0.5 rounded-md shadow-xs truncate"
             >
               Còn {{ product.stock_quantity }}
             </span>

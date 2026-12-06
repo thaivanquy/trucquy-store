@@ -17,6 +17,7 @@ import {
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
 import { formatPrice, priceInputFormatter, priceInputParser } from '@/utils/format'
+import { optimizeImageUrl } from '@/utils/image'
 
 const { t } = useI18n()
 const posStore = usePosStore()
@@ -224,8 +225,10 @@ function removeCustomer() {
         >
           <img
             v-if="item.image"
-            :src="item.image"
+            :src="optimizeImageUrl(item.image, 200)"
             :alt="item.name"
+            loading="lazy"
+            decoding="async"
             class="absolute inset-0 w-full h-full object-cover"
             @error="(e: any) => (e.target.style.display = 'none')"
           />
