@@ -233,7 +233,7 @@ onMounted(() => {
       <a-empty />
     </div>
 
-    <div v-else class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div v-else class="md:bg-white md:rounded-xl md:border md:border-slate-200/90 md:shadow-2xs md:overflow-hidden">
       <!-- Desktop Table View (Tablet Landscape & Desktop) -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-sm">
@@ -338,11 +338,11 @@ onMounted(() => {
       </div>
 
       <!-- Mobile & Tablet Portrait Cards (< 768px): Modern & Ergonomic -->
-      <div class="md:hidden divide-y divide-slate-100">
+      <div class="md:hidden space-y-2.5">
         <div
           v-for="unit in units"
           :key="unit.id"
-          class="p-3.5 sm:p-4 hover:bg-slate-50/80 transition-colors flex flex-col gap-2.5"
+          class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 sm:p-4 hover:border-sky-300/80 transition-colors flex flex-col gap-2.5"
         >
           <!-- Top Row: Code + Name + Status Switch -->
           <div class="flex items-center justify-between gap-2">
@@ -409,7 +409,7 @@ onMounted(() => {
 
       <div
         v-if="pagination.total > 0"
-        class="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3"
+        class="mt-2.5 md:mt-0 bg-white rounded-xl border border-slate-200/90 md:border-0 md:border-t md:border-slate-100 md:rounded-none px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3"
       >
         <span class="text-xs sm:text-sm text-slate-500 text-center sm:text-left">
           {{ t('unit.showingCount', { count: units.length, total: pagination.total }) }}

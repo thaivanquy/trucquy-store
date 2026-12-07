@@ -275,7 +275,7 @@ onMounted(async () => {
     </div>
 
     <!-- Data Table + Mobile Cards -->
-    <div v-else class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div v-else class="md:bg-white md:rounded-xl md:border md:border-slate-200/90 md:shadow-2xs md:overflow-hidden">
       <!-- Desktop & Tablet Table -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-sm">
@@ -371,11 +371,11 @@ onMounted(async () => {
       </div>
 
       <!-- Mobile Compact Card List -->
-      <div class="md:hidden divide-y divide-slate-100">
+      <div class="md:hidden space-y-2.5">
         <div
           v-for="order in orders"
           :key="order.id"
-          class="px-3 py-2.5 hover:bg-slate-50/70 transition-colors space-y-1.5 cursor-pointer"
+          class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 hover:border-sky-300/80 transition-colors space-y-1.5 cursor-pointer"
           @click="openDetailModal(order)"
         >
           <div class="flex items-center justify-between gap-2">
@@ -426,7 +426,7 @@ onMounted(async () => {
       </div>
 
       <!-- Pagination -->
-      <div class="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+      <div class="mt-2.5 md:mt-0 bg-white rounded-xl border border-slate-200/90 md:border-0 md:border-t md:border-slate-100 md:rounded-none px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 md:bg-slate-50/50">
         <span class="text-xs text-slate-500">
           {{ t('order.totalCount', { count: pagination.total }) }}
         </span>

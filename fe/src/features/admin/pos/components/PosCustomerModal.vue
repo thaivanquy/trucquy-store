@@ -170,7 +170,7 @@ async function handleCreateCustomer() {
             :placeholder="t('pos.searchCustomerPlaceholder')"
             class="w-full h-10 pl-9 pr-4 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
           />
-          <SearchOutlined class="absolute left-3 top-3 text-slate-400 text-sm" />
+          <SearchOutlined class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
         </div>
 
         <div
@@ -186,18 +186,18 @@ async function handleCreateCustomer() {
               v-for="c in searchResults"
               :key="c.id"
               @click="handleSelectCustomer(c)"
-              class="p-2.5 flex items-center justify-between hover:bg-sky-50/60 cursor-pointer transition-colors"
+              class="group p-2.5 flex items-center justify-between gap-2 hover:bg-sky-50/60 cursor-pointer transition-colors"
             >
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-xs shrink-0">
                   {{ c.name.charAt(0) }}
                 </div>
-                <div>
+                <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <p class="text-xs font-bold text-slate-800">{{ c.name }}</p>
-                    <span v-if="c.code" class="text-[10px] font-mono text-slate-400">{{ c.code }}</span>
+                    <span class="text-xs font-bold text-slate-800 truncate leading-tight">{{ c.name }}</span>
+                    <span v-if="c.code" class="text-[10px] font-mono text-slate-400 shrink-0 leading-tight">{{ c.code }}</span>
                   </div>
-                  <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                  <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 leading-tight">
                     <span v-if="c.phone" class="flex items-center gap-1">
                       <PhoneOutlined class="text-[10px]" />
                       {{ c.phone }}

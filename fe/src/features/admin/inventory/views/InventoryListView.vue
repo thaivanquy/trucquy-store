@@ -515,7 +515,7 @@ onMounted(async () => {
     </div>
 
     <!-- Data Table + Mobile Cards -->
-    <div v-else class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div v-else class="md:bg-white md:rounded-xl md:border md:border-slate-200/90 md:shadow-2xs md:overflow-hidden">
       <!-- Desktop & Tablet Table -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-sm">
@@ -667,12 +667,12 @@ onMounted(async () => {
       </div>
 
       <!-- Mobile Card List (< md) -->
-      <div class="md:hidden divide-y divide-slate-100">
+      <div class="md:hidden space-y-2.5">
         <div
           v-for="item in displayRows"
           :key="item.id"
           v-memo="[item.id, item.quantityFormatted, item.minStockFormatted, item.maxStockFormatted, item.costPriceFormatted, item.sellingPriceFormatted, item.statusInfo.key, item.record.product?.is_active]"
-          class="p-3.5 hover:bg-slate-50/70 cursor-pointer space-y-2"
+          class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 hover:border-sky-300/80 cursor-pointer space-y-2"
           :class="item.record.product && !item.record.product.is_active ? 'opacity-70' : ''"
           @click="openDetailDrawer(item.record)"
         >
@@ -751,8 +751,8 @@ onMounted(async () => {
       </div>
 
       <!-- Pagination -->
-      <div class="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
-        <span class="text-xs text-slate-500">
+      <div class="mt-2.5 md:mt-0 bg-white rounded-xl border border-slate-200/90 md:border-0 md:border-t md:border-slate-100 md:rounded-none px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 md:bg-slate-50/50">
+        <span class="text-xs text-slate-500 text-center sm:text-left">
           {{ t('inventory.showingCount', { count: inventories.length, total: pagination.total }) }}
         </span>
         <a-pagination
@@ -762,6 +762,7 @@ onMounted(async () => {
           :show-size-changer="true"
           :page-size-options="['10', '20', '50', '100']"
           size="small"
+          class="!flex !flex-wrap !justify-center"
           @change="handlePageChange"
         />
       </div>

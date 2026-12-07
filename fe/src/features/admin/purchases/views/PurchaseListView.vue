@@ -310,7 +310,7 @@ onMounted(async () => {
     </div>
 
     <!-- Data Table + Mobile Cards -->
-    <div v-else class="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div v-else class="md:bg-white md:rounded-xl md:border md:border-slate-200/90 md:shadow-2xs md:overflow-hidden">
       <!-- Desktop & Tablet Table -->
       <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-sm">
@@ -385,11 +385,11 @@ onMounted(async () => {
       </div>
 
       <!-- Mobile Card List (< md) -->
-      <div class="md:hidden divide-y divide-slate-100">
+      <div class="md:hidden space-y-2.5">
         <div
           v-for="row in items"
           :key="row.id"
-          class="p-3.5 hover:bg-slate-50/70 active:bg-slate-100/60 transition-colors cursor-pointer"
+          class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3.5 hover:border-sky-300/80 active:bg-slate-50 transition-colors cursor-pointer"
           @click="openDetailModal(row)"
         >
           <div class="flex items-start justify-between gap-2">
@@ -430,7 +430,7 @@ onMounted(async () => {
       <!-- Pagination -->
       <div
         v-if="pagination.total > pagination.pageSize"
-        class="px-4 py-3 border-t border-slate-100 flex justify-end bg-slate-50/40"
+        class="mt-2.5 md:mt-0 bg-white rounded-xl border border-slate-200/90 md:border-0 md:border-t md:border-slate-100 md:rounded-none px-4 py-3 flex justify-end md:bg-slate-50/40"
       >
         <a-pagination
           v-model:current="pagination.current"
