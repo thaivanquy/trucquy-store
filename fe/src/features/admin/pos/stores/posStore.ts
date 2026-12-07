@@ -153,9 +153,32 @@ export const usePosStore = defineStore('admin-pos', () => {
     }
   }
 
+  function getCartUsedBaseQty(productId: number, excludeItemId?: string): number {
+    return currentOrder.value.items.reduce((sum, item) => {
+      if (item.product_id === productId && item.id !== excludeItemId) {
+        return sum + item.quantity * item.conversion_rate
+      }
+      return sum
+    }, 0)
+  }
+
+  function getRemainingBaseStock(
+    productId: number,
+    totalStock: number,
+    excludeItemId?: string
+  ): number {
+    return Math.max(0, Number(totalStock || 0) - getCartUsedBaseQty(productId, excludeItemId))
+  }
+
   // Cart operations
   function addToCart(product: PosProduct, quantity = 1, unitName?: string) {
     const order = currentOrder.value
+    const baseUnitName = product.unit_name || ''
+
+    if (Number(product.stock_quantity || 0) <= 0) {
+      toast.warning(`Sản phẩm "${product.name}" đã hết hàng.`)
+      return
+    }
 
     // Available units
     const availableUnits =
@@ -180,6 +203,23 @@ export const usePosStore = defineStore('admin-pos', () => {
     const selectedUnit = unitName
       ? availableUnits.find((u) => u.unit_name === unitName) || availableUnits[0]!
       : availableUnits[0]!
+
+    const remainingBase = getRemainingBaseStock(product.id, product.stock_quantity)
+    const neededBase = quantity * selectedUnit.conversion_rate
+
+    if (neededBase > remainingBase + 1e-6) {
+      const unitSuffix = baseUnitName ? ` ${baseUnitName}` : ''
+      if (selectedUnit.conversion_rate > remainingBase + 1e-6) {
+        toast.warning(
+          `Tồn kho "${product.name}" chỉ còn ${remainingBase}${unitSuffix}, không đủ để bán ${selectedUnit.unit_name} (${selectedUnit.conversion_rate}${unitSuffix}).`
+        )
+      } else {
+        toast.warning(
+          `Sản phẩm "${product.name}" chỉ còn tối đa ${remainingBase}${unitSuffix} trong kho.`
+        )
+      }
+      return
+    }
 
     // Check if item already exists in cart with same product_id and unit_id
     const existingItem = order.items.find(
@@ -218,9 +258,23 @@ export const usePosStore = defineStore('admin-pos', () => {
     if (!item) return
     if (newQty <= 0) {
       removeItem(itemId)
-    } else {
-      item.quantity = newQty
+      return
     }
+
+    const remainingBase = getRemainingBaseStock(item.product_id, item.stock_quantity, item.id)
+    const maxQty = Math.floor((remainingBase + 1e-6) / item.conversion_rate)
+
+    if (newQty > maxQty) {
+      toast.warning(
+        `Sản phẩm "${item.name}" chỉ còn đủ bán tối đa ${Math.max(0, maxQty)} ${item.unit_name}.`
+      )
+      if (maxQty >= 1) {
+        item.quantity = maxQty
+      }
+      return
+    }
+
+    item.quantity = newQty
   }
 
   function updateItemPrice(itemId: string, newPrice: number) {
@@ -233,13 +287,29 @@ export const usePosStore = defineStore('admin-pos', () => {
     const item = currentOrder.value.items.find((i) => i.id === itemId)
     if (!item) return
     const unit = item.available_units.find((u) => u.unit_name === newUnitName)
-    if (unit) {
-      item.unit_id = unit.unit_id
-      item.unit_name = unit.unit_name
-      item.conversion_rate = unit.conversion_rate
-      item.price = unit.selling_price
-      if (unit.barcode) item.barcode = unit.barcode
+    if (!unit) return
+
+    const remainingBase = getRemainingBaseStock(item.product_id, item.stock_quantity, item.id)
+    if (unit.conversion_rate > remainingBase + 1e-6) {
+      toast.warning(
+        `Tồn kho "${item.name}" không đủ để chọn ${unit.unit_name} (cần ${unit.conversion_rate}, còn ${remainingBase}).`
+      )
+      return
     }
+
+    const maxQty = Math.floor((remainingBase + 1e-6) / unit.conversion_rate)
+    if (item.quantity > maxQty) {
+      item.quantity = Math.max(1, maxQty)
+      toast.warning(
+        `Đã điều chỉnh số lượng "${item.name}" về tối đa ${item.quantity} ${unit.unit_name} theo tồn kho.`
+      )
+    }
+
+    item.unit_id = unit.unit_id
+    item.unit_name = unit.unit_name
+    item.conversion_rate = unit.conversion_rate
+    item.price = unit.selling_price
+    if (unit.barcode) item.barcode = unit.barcode
   }
 
   function updateItemDiscount(itemId: string, discountAmount: number) {
@@ -512,6 +582,7 @@ export const usePosStore = defineStore('admin-pos', () => {
     loadProducts,
     loadCustomers,
     addToCart,
+    getRemainingBaseStock,
     updateItemQuantity,
     updateItemPrice,
     updateItemUnit,

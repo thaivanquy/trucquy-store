@@ -265,12 +265,33 @@ function removeCustomer() {
                   <a-menu-item
                     v-for="u in item.available_units"
                     :key="u.unit_name"
+                    :disabled="
+                      u.conversion_rate >
+                      posStore.getRemainingBaseStock(item.product_id, item.stock_quantity, item.id) +
+                        1e-6
+                    "
                     @click="posStore.updateItemUnit(item.id, u.unit_name)"
                     class="!py-2 !px-3"
                   >
                     <div class="flex items-center justify-between gap-4">
-                      <span class="font-medium text-slate-700 text-xs">{{ u.unit_name }}</span>
-                      <span class="font-bold text-sky-600 text-xs">{{ formatPrice(u.selling_price) }}</span>
+                      <div class="min-w-0">
+                        <span class="font-medium text-slate-700 text-xs block">{{ u.unit_name }}</span>
+                        <span
+                          v-if="
+                            u.conversion_rate >
+                            posStore.getRemainingBaseStock(
+                              item.product_id,
+                              item.stock_quantity,
+                              item.id
+                            ) +
+                              1e-6
+                          "
+                          class="text-[10px] text-rose-500 font-medium block leading-tight"
+                        >
+                          Không đủ tồn
+                        </span>
+                      </div>
+                      <span class="font-bold text-sky-600 text-xs shrink-0">{{ formatPrice(u.selling_price) }}</span>
                     </div>
                   </a-menu-item>
                 </a-menu>

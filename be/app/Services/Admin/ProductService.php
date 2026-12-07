@@ -307,7 +307,7 @@ class ProductService
             if (isset($data['stock_quantity'])) {
                 $inv->quantity = (float) $data['stock_quantity'];
             }
-            if (isset($data['min_stock'])) {
+            if (!$inv->exists && isset($data['min_stock'])) {
                 $inv->min_stock = (float) $data['min_stock'];
             }
             if ($costPrice !== null) {

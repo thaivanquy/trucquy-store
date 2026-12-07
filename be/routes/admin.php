@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\CommonDataController;
 use App\Http\Controllers\Api\Admin\CustomerController;
 use App\Http\Controllers\Api\Admin\CustomerDebtController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\InventoryController;
 use App\Http\Controllers\Api\Admin\NotificationController;
 use App\Http\Controllers\Api\Admin\OrderController;
 use App\Http\Controllers\Api\Admin\PosController;
@@ -46,6 +47,13 @@ Route::middleware(AuthenticateAdminToken::class)->group(function () {
     Route::patch('products/reorder', [ProductController::class, 'reorder']);
     Route::patch('products/{product}/toggle-status', [ProductController::class, 'toggleStatus']);
     Route::apiResource('products', ProductController::class);
+
+    Route::prefix('inventories')->group(function () {
+        Route::get('stats', [InventoryController::class, 'stats']);
+        Route::get('/', [InventoryController::class, 'index']);
+        Route::get('{inventory}', [InventoryController::class, 'show']);
+        Route::patch('{inventory}', [InventoryController::class, 'update']);
+    });
 
     Route::patch('suppliers/{supplier}/toggle-status', [SupplierController::class, 'toggleStatus']);
     Route::apiResource('suppliers', SupplierController::class);

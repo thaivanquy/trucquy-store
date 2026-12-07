@@ -51,7 +51,16 @@ function toggleDropdown(product: PosProduct) {
   }
 }
 
-function handleSelectUnit(product: PosProduct, unitName?: string) {
+function isUnitAvailable(product: PosProduct, conversionRate?: number): boolean {
+  const rate = Number(conversionRate || 1)
+  const remaining = posStore.getRemainingBaseStock(product.id, product.stock_quantity)
+  return remaining + 1e-6 >= rate
+}
+
+function handleSelectUnit(product: PosProduct, unitName?: string, conversionRate?: number) {
+  if (!isUnitAvailable(product, conversionRate)) {
+    return
+  }
   posStore.addToCart(product, 1, unitName)
   activeDropdownProductId.value = null
   mobileUnitProduct.value = null
@@ -447,12 +456,25 @@ defineExpose({
                     <div
                       v-for="u in product.product_units"
                       :key="u.unit_name"
-                      @click="handleSelectUnit(product, u.unit_name)"
-                      class="px-3.5 py-2.5 hover:bg-sky-50 active:bg-sky-100 cursor-pointer flex items-center justify-between gap-4 transition-colors border-b last:border-b-0 border-slate-100 select-none"
+                      @click="handleSelectUnit(product, u.unit_name, u.conversion_rate)"
+                      class="px-3.5 py-2.5 flex items-center justify-between gap-4 transition-colors border-b last:border-b-0 border-slate-100 select-none"
+                      :class="
+                        isUnitAvailable(product, u.conversion_rate)
+                          ? 'hover:bg-sky-50 active:bg-sky-100 cursor-pointer'
+                          : 'opacity-45 bg-slate-50 cursor-not-allowed'
+                      "
                     >
-                      <span class="text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap">
-                        {{ u.unit_name }}
-                      </span>
+                      <div class="min-w-0">
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap">
+                          {{ u.unit_name }}
+                        </span>
+                        <span
+                          v-if="!isUnitAvailable(product, u.conversion_rate)"
+                          class="block text-[10px] text-rose-500 font-medium"
+                        >
+                          Không đủ tồn
+                        </span>
+                      </div>
                       <span class="text-xs sm:text-sm font-black text-sky-600 whitespace-nowrap shrink-0">
                         {{ formatPrice(u.selling_price) }}
                       </span>
@@ -512,10 +534,24 @@ defineExpose({
             v-for="u in mobileUnitProduct.product_units"
             :key="u.unit_name"
             type="button"
-            @click="handleSelectUnit(mobileUnitProduct, u.unit_name)"
-            class="w-full px-4 py-3 rounded-xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border border-slate-200/80 hover:border-sky-300 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+            :disabled="!isUnitAvailable(mobileUnitProduct, u.conversion_rate)"
+            @click="handleSelectUnit(mobileUnitProduct, u.unit_name, u.conversion_rate)"
+            class="w-full px-4 py-3 rounded-xl border flex items-center justify-between gap-3 transition-colors"
+            :class="
+              isUnitAvailable(mobileUnitProduct, u.conversion_rate)
+                ? 'bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-slate-200/80 hover:border-sky-300 cursor-pointer'
+                : 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed'
+            "
           >
-            <span class="text-sm font-bold text-slate-800 truncate">{{ u.unit_name }}</span>
+            <div class="min-w-0 text-left">
+              <span class="text-sm font-bold text-slate-800 truncate block">{{ u.unit_name }}</span>
+              <span
+                v-if="!isUnitAvailable(mobileUnitProduct, u.conversion_rate)"
+                class="text-[11px] text-rose-500 font-medium"
+              >
+                Không đủ tồn kho
+              </span>
+            </div>
             <span class="text-sm font-black text-sky-600 shrink-0 tabular-nums">{{ formatPrice(u.selling_price) }}</span>
           </button>
         </div>

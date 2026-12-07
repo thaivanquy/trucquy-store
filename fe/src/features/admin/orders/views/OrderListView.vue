@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   SearchOutlined,
   PlusOutlined,
@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { Order, OrderFilterParams, OrderPaymentMethod } from '../types'
 import { useOrderStore } from '../stores/orderStore'
+import { orderService } from '../services/orderService'
 import OrderDetailModal from '../components/OrderDetailModal.vue'
 import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
 import { useToast } from '@/composables/useToast'
@@ -20,6 +21,7 @@ import { useI18n } from '@/i18n'
 import { formatPrice, formatNumber } from '@/utils/format'
 import { formatOrderDateTime, getOrderTypeColor, getPaymentMethodColor } from '../utils'
 
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { t } = useI18n()
@@ -149,8 +151,34 @@ function goToPos() {
   router.push('/admin/pos')
 }
 
-onMounted(() => {
-  loadData()
+async function openDetailFromQuery() {
+  const rawId = route.query.order_id
+  if (!rawId) return
+
+  const targetId = Number(rawId)
+  if (!Number.isFinite(targetId) || targetId <= 0) return
+
+  let target = orders.value.find((o) => o.id === targetId) || null
+  if (!target) {
+    try {
+      target = await orderService.getOrder(targetId)
+    } catch {
+      target = null
+    }
+  }
+
+  if (target) {
+    openDetailModal(target)
+  }
+
+  const nextQuery = { ...route.query }
+  delete nextQuery.order_id
+  router.replace({ query: nextQuery })
+}
+
+onMounted(async () => {
+  await loadData()
+  await openDetailFromQuery()
 })
 </script>
 

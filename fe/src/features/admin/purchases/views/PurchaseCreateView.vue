@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   AppstoreOutlined,
   CheckCircleOutlined,
@@ -14,6 +14,7 @@ import PurchaseProductCatalog from '../components/PurchaseProductCatalog.vue'
 import PurchaseCart from '../components/PurchaseCart.vue'
 import PurchaseSupplierModal from '../components/PurchaseSupplierModal.vue'
 
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const purchaseStore = usePurchaseStore()
@@ -120,6 +121,20 @@ onMounted(async () => {
       toast.error('Không thể tải danh sách nhà cung cấp')
     }),
   ])
+
+  const rawProductId = route.query.product_id
+  if (rawProductId) {
+    const targetProductId = Number(rawProductId)
+    const matchedProduct = purchaseStore.products.find((p) => p.id === targetProductId)
+    if (matchedProduct) {
+      purchaseStore.addProductToCart(matchedProduct)
+      mobileActiveTab.value = 'cart'
+    }
+    const nextQuery = { ...route.query }
+    delete nextQuery.product_id
+    router.replace({ query: nextQuery })
+  }
+
   window.addEventListener('keydown', handleGlobalKeydown)
 })
 

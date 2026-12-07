@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
   SearchOutlined,
@@ -14,6 +15,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { Product, ProductFilterParams } from '../types'
 import { useProductStore } from '../stores/productStore'
+import { productService } from '../services/productService'
 import { useCategoryStore } from '@/features/admin/categories/stores/categoryStore'
 import ProductFormModal from '../components/ProductFormModal.vue'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
@@ -23,6 +25,8 @@ import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -173,11 +177,37 @@ function handleModalSuccess() {
   loadData()
 }
 
-onMounted(() => {
-  loadData()
+async function openEditFromQuery() {
+  const rawId = route.query.edit_product_id
+  if (!rawId) return
+
+  const targetId = Number(rawId)
+  if (!Number.isFinite(targetId) || targetId <= 0) return
+
+  let target = products.value.find((p) => p.id === targetId) || null
+  if (!target) {
+    try {
+      target = await productService.getProduct(targetId)
+    } catch {
+      target = null
+    }
+  }
+
+  if (target) {
+    openEditModal(target)
+  }
+
+  const nextQuery = { ...route.query }
+  delete nextQuery.edit_product_id
+  router.replace({ query: nextQuery })
+}
+
+onMounted(async () => {
   if (categoryStore.allCategories.length === 0) {
     categoryStore.fetchDropdownCategories()
   }
+  await loadData()
+  await openEditFromQuery()
 })
 </script>
 

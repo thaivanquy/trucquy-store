@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   BarcodeOutlined,
   DollarOutlined,
@@ -43,6 +44,7 @@ const emit = defineEmits<Emits>()
 
 const toast = useToast()
 const { t } = useI18n()
+const router = useRouter()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
@@ -292,6 +294,15 @@ function handleCancel() {
   emit('update:visible', false)
 }
 
+function goToInventory() {
+  const productId = props.product?.id
+  emit('update:visible', false)
+  router.push({
+    path: '/admin/inventory',
+    query: productId ? { product_id: String(productId) } : undefined,
+  })
+}
+
 async function handleSubmit() {
   resetErrors()
 
@@ -369,7 +380,7 @@ async function handleSubmit() {
     cost_price: Number(form.value.cost_price) || 0,
     selling_price: Number(form.value.selling_price) || 0,
     stock_quantity: Number(form.value.stock_quantity) || 0,
-    min_stock: Number(form.value.min_stock) || 0,
+    ...(isEdit.value ? {} : { min_stock: Number(form.value.min_stock) || 0 }),
 
     units: unitsPayload,
     suppliers: suppliersPayload,
@@ -702,9 +713,21 @@ async function handleSubmit() {
                   v-model:value="form.min_stock"
                   :min="0"
                   :step="1"
+                  :precision="0"
+                  :disabled="isEdit"
                   class="!w-full !rounded-lg !text-sm"
                   size="middle"
                 />
+                <p v-if="isEdit" class="text-[11px] text-slate-500 mt-1 mb-0">
+                  Chỉnh định mức tại
+                  <button
+                    type="button"
+                    @click="goToInventory"
+                    class="text-sky-600 hover:text-sky-700 font-semibold underline cursor-pointer bg-transparent border-0 p-0 inline"
+                  >
+                    Danh sách tồn kho
+                  </button>
+                </p>
               </div>
             </div>
           </div>

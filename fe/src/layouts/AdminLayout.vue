@@ -24,6 +24,7 @@ import {
   DeploymentUnitOutlined,
   FileTextOutlined,
   AppstoreAddOutlined,
+  DatabaseOutlined,
 } from '@ant-design/icons-vue'
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
@@ -122,6 +123,12 @@ const selectedKeys = ref<string[]>([
     ? 'customers-list'
     : route.name === 'admin-suppliers'
     ? 'suppliers'
+    : route.name === 'admin-inventory'
+    ? 'inventory-list'
+    : route.name === 'admin-purchases'
+    ? 'purchases'
+    : route.name === 'admin-purchases-create'
+    ? 'purchases-create'
     : route.name === 'admin-settings'
     ? 'settings'
     : 'dashboard',
@@ -131,6 +138,8 @@ const openKeys = ref<string[]>(
     ? ['sub-sales']
     : route.name === 'admin-products' || route.name === 'admin-categories' || route.name === 'admin-units'
     ? ['sub-inventory']
+    : route.name === 'admin-inventory' || route.name === 'admin-purchases' || route.name === 'admin-purchases-create'
+    ? ['sub-purchases']
     : route.name === 'admin-suppliers' || route.name === 'admin-customers'
     ? ['sub-customers']
     : [],
@@ -221,6 +230,9 @@ watch(
     } else if (name === 'admin-units') {
       selectedKeys.value = ['units']
       if (!collapsed.value) openKeys.value = ['sub-inventory']
+    } else if (name === 'admin-inventory') {
+      selectedKeys.value = ['inventory-list']
+      if (!collapsed.value) openKeys.value = ['sub-purchases']
     } else if (name === 'admin-purchases') {
       selectedKeys.value = ['purchases']
       if (!collapsed.value) openKeys.value = ['sub-purchases']
@@ -325,6 +337,8 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/customers')
   } else if (key === 'suppliers') {
     router.push('/admin/suppliers')
+  } else if (key === 'inventory-list') {
+    router.push('/admin/inventory')
   } else if (key === 'purchases') {
     router.push('/admin/purchases')
   } else if (key === 'purchases-create') {
@@ -417,8 +431,12 @@ async function handleLogout() {
             </a-sub-menu>
 
             <a-sub-menu key="sub-purchases">
-              <template #icon><FileTextOutlined /></template>
-              <template #title>Nhập hàng</template>
+              <template #icon><DatabaseOutlined /></template>
+              <template #title>Kho &amp; Nhập hàng</template>
+              <a-menu-item key="inventory-list">
+                <template #icon><DatabaseOutlined /></template>
+                <span>Danh sách tồn kho</span>
+              </a-menu-item>
               <a-menu-item key="purchases-create">
                 <template #icon><AppstoreAddOutlined /></template>
                 <span>Nhập kho</span>
@@ -1008,6 +1026,15 @@ async function handleLogout() {
                 >
                   <ShoppingCartOutlined class="text-lg" />
                   <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.orders') }}</span>
+                </button>
+                <button
+                  type="button"
+                  @click="handleMenuSelect({ key: 'inventory-list' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'inventory-list' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <DatabaseOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">Tồn kho</span>
                 </button>
                 <button
                   type="button"

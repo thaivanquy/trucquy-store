@@ -106,15 +106,26 @@ class OrderController extends Controller
                     'total_price' => $lineTotal,
                 ];
 
-                // Trừ tồn kho theo đơn vị cơ bản
+                // Kiểm tra và trừ tồn kho theo đơn vị cơ bản
                 $inventory = Inventory::where('product_id', $product->id)
                     ->lockForUpdate()
                     ->first();
-                if ($inventory) {
-                    $deductQty = $quantity * $conversionRate;
-                    $inventory->quantity = max(0, (float) $inventory->quantity - $deductQty);
-                    $inventory->save();
+                $deductQty = round($quantity * $conversionRate, 4);
+                $availableQty = $inventory ? (float) $inventory->quantity : 0.0;
+
+                if ($availableQty + 1e-6 < $deductQty) {
+                    $baseUnitName = $product->baseUnit?->unit?->name ?? '';
+                    $availableText = rtrim(rtrim(number_format($availableQty, 2, '.', ''), '0'), '.');
+                    $unitSuffix = $baseUnitName !== '' ? " {$baseUnitName}" : '';
+                    throw ValidationException::withMessages([
+                        'items' => [
+                            "Sản phẩm \"{$product->name}\" không đủ tồn kho (còn {$availableText}{$unitSuffix}).",
+                        ],
+                    ]);
                 }
+
+                $inventory->quantity = max(0, round($availableQty - $deductQty, 2));
+                $inventory->save();
             }
 
             $discountType = $validated['discount_type'] ?? 'amount';

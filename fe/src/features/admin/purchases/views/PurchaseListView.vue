@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
   CalendarOutlined,
@@ -15,6 +15,7 @@ import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { formatNumber, formatPrice } from '@/utils/format'
 import PurchaseDetailModal from '../components/PurchaseDetailModal.vue'
+import { purchaseService } from '../services/purchaseService'
 import { usePurchaseStore } from '../stores/purchaseStore'
 import type { Purchase, PurchasePaymentMethod, PurchaseStatus } from '../types'
 import {
@@ -24,6 +25,7 @@ import {
   getPurchaseStatusLabel,
 } from '../utils'
 
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { t } = useI18n()
@@ -172,9 +174,35 @@ function goToCreate() {
   router.push('/admin/purchases/create')
 }
 
-onMounted(() => {
+async function openDetailFromQuery() {
+  const rawId = route.query.purchase_id
+  if (!rawId) return
+
+  const targetId = Number(rawId)
+  if (!Number.isFinite(targetId) || targetId <= 0) return
+
+  let target = items.value.find((p) => p.id === targetId) || null
+  if (!target) {
+    try {
+      target = await purchaseService.getPurchase(targetId)
+    } catch {
+      target = null
+    }
+  }
+
+  if (target) {
+    openDetailModal(target)
+  }
+
+  const nextQuery = { ...route.query }
+  delete nextQuery.purchase_id
+  router.replace({ query: nextQuery })
+}
+
+onMounted(async () => {
   purchaseStore.fetchSuppliers().catch(() => {})
-  loadData()
+  await loadData()
+  await openDetailFromQuery()
 })
 </script>
 

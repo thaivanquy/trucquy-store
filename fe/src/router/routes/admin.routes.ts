@@ -101,6 +101,16 @@ export const adminRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'inventory',
+        name: 'admin-inventory',
+        component: () => import('@/features/admin/inventory/views/InventoryListView.vue'),
+        meta: {
+          title: 'Danh sách tồn kho',
+          requiresAuth: true,
+          breadcrumbs: [{ title: 'Kho hàng' }, { title: 'Danh sách tồn kho' }],
+        },
+      },
+      {
         path: 'purchases',
         name: 'admin-purchases',
         component: () => import('@/features/admin/purchases/views/PurchaseListView.vue'),

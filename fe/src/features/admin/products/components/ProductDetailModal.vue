@@ -8,7 +8,7 @@ import {
   WarningOutlined,
   CloseCircleOutlined,
   CopyOutlined,
-  AppstoreOutlined,
+  TagsOutlined,
   ShopOutlined,
 } from '@ant-design/icons-vue'
 import type { Product } from '../types'
@@ -132,7 +132,7 @@ const defaultSupplier = computed(() => {
                 <!-- Category Eyebrow -->
                 <div v-if="product.category?.name" class="mb-1">
                   <span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md max-w-full truncate">
-                    <AppstoreOutlined class="text-[10px] text-slate-400 shrink-0" />
+                    <TagsOutlined class="text-xs text-slate-400 shrink-0" />
                     <span class="truncate">{{ product.category.name }}</span>
                   </span>
                 </div>

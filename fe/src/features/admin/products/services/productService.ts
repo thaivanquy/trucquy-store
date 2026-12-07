@@ -36,6 +36,11 @@ export const productService = {
     return response.data?.data
   },
 
+  async getProduct(id: number): Promise<Product> {
+    const response = await apiClient.get(`/admin/products/${id}`)
+    return response.data?.data
+  },
+
   async createProduct(formData: ProductFormData): Promise<Product> {
     const response = await apiClient.post('/admin/products', formData)
     return response.data?.data
