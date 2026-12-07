@@ -35,6 +35,8 @@ const isMobile = breakpoints.smaller('md')
 
 const DUPLICATE_COOLDOWN_MS = 3000
 const SCAN_INTERVAL_MS = 80
+const TAP_FOCUS_LOCK_MS = 1500
+const isAndroid = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 const BARCODE_FORMATS = [
   'ean_13',
   'ean_8',
@@ -64,8 +66,10 @@ const currentZoom = ref(1)
 const supportsTorch = ref(false)
 const torchEnabled = ref(false)
 const supportedFocusModes = ref<string[]>([])
+const supportsPointsOfInterest = ref(false)
 const focusRing = ref<{ x: number; y: number; visible: boolean }>({ x: 0, y: 0, visible: false })
 let focusRingTimer: ReturnType<typeof setTimeout> | null = null
+let tapFocusResetTimer: ReturnType<typeof setTimeout> | null = null
 
 let activeStream: MediaStream | null = null
 let activeTrack: MediaStreamTrack | null = null
@@ -108,10 +112,21 @@ async function stopScanner() {
   isDetecting = false
   detector = null
 
+  if (tapFocusResetTimer) {
+    clearTimeout(tapFocusResetTimer)
+    tapFocusResetTimer = null
+  }
+  if (focusRingTimer) {
+    clearTimeout(focusRingTimer)
+    focusRingTimer = null
+  }
+  focusRing.value.visible = false
+
   supportsZoom.value = false
   supportsTorch.value = false
   torchEnabled.value = false
   supportedFocusModes.value = []
+  supportsPointsOfInterest.value = false
   currentZoom.value = 1
 
   if (activeStream) {
@@ -155,15 +170,18 @@ async function handleDecodedText(decodedText: string) {
   }
 }
 
+const AUXILIARY_LENS_RE =
+  /ultra[\s-]?wide|0\.5x|macro|tele|telephoto|depth|tof|lidar|mono|bokeh|fisheye|\bir\b/i
+
 function scoreBackCamera(device: MediaDeviceInfo, index: number): number {
   const label = (device.label || '').toLowerCase()
   let score = 100 - index
 
-  if (/ultra[\s-]?wide|0\.5x|macro|tele|telephoto|depth|tof|lidar|mono|bokeh|fisheye|\bir\b/i.test(label)) {
+  if (AUXILIARY_LENS_RE.test(label)) {
     score -= 80
   }
 
-  if (/camera2?\s*0\b|\bmain\b|\bprimary\b|\bstandard\b/i.test(label)) {
+  if (/\bcamera2?\s*0\b|^0[,:\s]|\bmain\b|\bprimary\b|\bstandard\b/i.test(label)) {
     score += 40
   }
   if (/^(back|rear)\s+camera$/i.test(label.trim())) {
@@ -176,9 +194,9 @@ function scoreBackCamera(device: MediaDeviceInfo, index: number): number {
   return score
 }
 
-function pickBestBackCamera(devices: MediaDeviceInfo[]): MediaDeviceInfo | null {
+function getBackCameraCandidates(devices: MediaDeviceInfo[]): MediaDeviceInfo[] {
   const videoDevices = devices.filter((d) => d.kind === 'videoinput')
-  if (videoDevices.length === 0) return null
+  if (videoDevices.length === 0) return []
 
   const backDevices = videoDevices.filter(
     (d) =>
@@ -187,17 +205,21 @@ function pickBestBackCamera(devices: MediaDeviceInfo[]): MediaDeviceInfo | null 
   )
   const pool = backDevices.length > 0 ? backDevices : videoDevices
 
-  let best = pool[0]!
-  let bestScore = -Infinity
-  pool.forEach((device, idx) => {
-    const score = scoreBackCamera(device, idx)
-    if (score > bestScore) {
-      bestScore = score
-      best = device
-    }
-  })
+  return [...pool]
+    .map((device, idx) => ({ device, score: scoreBackCamera(device, idx) }))
+    .sort((a, b) => b.score - a.score)
+    .map((item) => item.device)
+}
 
-  return best
+function trackSupportsAutofocus(track: MediaStreamTrack | undefined): boolean {
+  if (!track || typeof track.getCapabilities !== 'function') return false
+  try {
+    const caps = track.getCapabilities() as MediaTrackCapabilities & { focusMode?: string[] }
+    const modes = caps?.focusMode ?? []
+    return modes.includes('continuous') || modes.includes('single-shot')
+  } catch {
+    return false
+  }
 }
 
 async function createDetector(): Promise<BarcodeDetectorLike> {
@@ -252,34 +274,74 @@ function startDetectLoop(token: number) {
   scanRafId = requestAnimationFrame(tick)
 }
 
-async function openBestCameraStream(): Promise<MediaStream> {
-  const baseVideoConstraints: MediaTrackConstraints = {
-    facingMode: { ideal: 'environment' },
-    width: { min: 640, ideal: 1920 },
-    height: { min: 480, ideal: 1080 },
-  }
+async function getUserMediaWithFallback(
+  extraConstraints: MediaTrackConstraints
+): Promise<MediaStream> {
+  const presets: MediaTrackConstraints[] = [
+    { ...extraConstraints, width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 } },
+    { ...extraConstraints, width: { min: 640, ideal: 1280 }, height: { min: 480, ideal: 720 } },
+    extraConstraints,
+  ]
 
-  let stream = await navigator.mediaDevices.getUserMedia({
-    video: baseVideoConstraints,
-    audio: false,
+  let lastError: unknown
+  for (const video of presets) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video, audio: false })
+    } catch (err) {
+      lastError = err
+      const name = err instanceof DOMException ? err.name : ''
+      if (name !== 'OverconstrainedError' && name !== 'ConstraintNotSatisfiedError') {
+        throw err
+      }
+    }
+  }
+  throw lastError
+}
+
+async function openBestCameraStream(): Promise<MediaStream> {
+  let stream = await getUserMediaWithFallback({
+    facingMode: { ideal: 'environment' },
   })
 
   try {
-    const devices = await navigator.mediaDevices.enumerateDevices()
-    const best = pickBestBackCamera(devices)
-    const currentDeviceId = stream.getVideoTracks()[0]?.getSettings().deviceId
+    const currentTrack = stream.getVideoTracks()[0]
+    const currentDeviceId = currentTrack?.getSettings().deviceId
+    const currentLabel = (currentTrack?.label || '').toLowerCase()
+    const currentHasAf = trackSupportsAutofocus(currentTrack)
 
-    if (best && best.deviceId && best.deviceId !== currentDeviceId) {
-      const upgraded = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: { exact: best.deviceId },
-          width: { min: 640, ideal: 1920 },
-          height: { min: 480, ideal: 1080 },
-        },
-        audio: false,
-      })
-      stream.getTracks().forEach((t) => t.stop())
-      stream = upgraded
+    // If the default environment camera already supports autofocus and is not an auxiliary lens, keep it.
+    if (currentHasAf && !AUXILIARY_LENS_RE.test(currentLabel)) {
+      return stream
+    }
+
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    const candidates = getBackCameraCandidates(devices)
+
+    for (const candidate of candidates) {
+      if (!candidate.deviceId || candidate.deviceId === currentDeviceId) continue
+      try {
+        const candidateStream = await getUserMediaWithFallback({
+          deviceId: { exact: candidate.deviceId },
+        })
+        const candidateTrack = candidateStream.getVideoTracks()[0]
+        const candidateLabel = (candidateTrack?.label || candidate.label || '').toLowerCase()
+        const candidateHasAf = trackSupportsAutofocus(candidateTrack)
+
+        if (candidateHasAf && !AUXILIARY_LENS_RE.test(candidateLabel)) {
+          stream.getTracks().forEach((t) => t.stop())
+          return candidateStream
+        }
+
+        // If current stream was an auxiliary lens and this one is not, prefer it even without AF
+        if (AUXILIARY_LENS_RE.test(currentLabel) && !AUXILIARY_LENS_RE.test(candidateLabel)) {
+          stream.getTracks().forEach((t) => t.stop())
+          stream = candidateStream
+        } else {
+          candidateStream.getTracks().forEach((t) => t.stop())
+        }
+      } catch {
+        // Try next candidate
+      }
     }
   } catch {
     // Keep the initial environment stream if device enumeration/upgrade fails
@@ -340,25 +402,42 @@ async function startScanner() {
       try {
         const capabilities = activeTrack.getCapabilities() as MediaTrackCapabilities & {
           focusMode?: string[]
+          pointsOfInterest?: unknown
           zoom?: { min: number; max: number; step: number }
           torch?: boolean
         }
 
         supportedFocusModes.value = capabilities?.focusMode ?? []
+        supportsPointsOfInterest.value = Boolean(capabilities?.pointsOfInterest)
+
         if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
           supportsZoom.value = true
           zoomMin.value = capabilities.zoom.min
           zoomMax.value = capabilities.zoom.max
-          currentZoom.value = Number(Math.max(1, capabilities.zoom.min).toFixed(1))
+          // Android main sensors often have a ~10-15cm minimum focus distance; 1.5x zoom keeps barcodes sharp at natural distance.
+          const defaultZoom = isAndroid && capabilities.zoom.max >= 1.5 ? 1.5 : 1
+          currentZoom.value = Number(
+            Math.min(capabilities.zoom.max, Math.max(defaultZoom, capabilities.zoom.min)).toFixed(1)
+          )
         }
 
         if (capabilities?.torch) {
           supportsTorch.value = true
         }
 
+        const initialAdvanced: Record<string, unknown> = {}
         if (supportedFocusModes.value.includes('continuous')) {
+          initialAdvanced.focusMode = 'continuous'
+        } else if (supportedFocusModes.value.includes('single-shot')) {
+          initialAdvanced.focusMode = 'single-shot'
+        }
+        if (supportsZoom.value && currentZoom.value > 1) {
+          initialAdvanced.zoom = currentZoom.value
+        }
+
+        if (Object.keys(initialAdvanced).length > 0) {
           await activeTrack.applyConstraints({
-            advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+            advanced: [initialAdvanced as MediaTrackConstraintSet],
           })
         }
       } catch {
@@ -382,6 +461,12 @@ function buildAdvancedConstraint(extra: Record<string, unknown>): MediaTrackCons
   const merged: Record<string, unknown> = { ...extra }
   if (supportedFocusModes.value.includes('continuous') && !('focusMode' in merged)) {
     merged.focusMode = 'continuous'
+  }
+  if (supportsZoom.value && !('zoom' in merged)) {
+    merged.zoom = currentZoom.value
+  }
+  if (supportsTorch.value && torchEnabled.value && !('torch' in merged)) {
+    merged.torch = true
   }
   return { advanced: [merged as MediaTrackConstraintSet] }
 }
@@ -411,6 +496,20 @@ async function toggleTorch() {
   }
 }
 
+function getNormalizedFocusPoint(e: MouseEvent, videoEl: HTMLVideoElement): { x: number; y: number } {
+  const rect = videoEl.getBoundingClientRect()
+  const vw = videoEl.videoWidth || rect.width
+  const vh = videoEl.videoHeight || rect.height
+  const scale = Math.max(rect.width / vw, rect.height / vh)
+  const renderedW = vw * scale
+  const renderedH = vh * scale
+  const offsetX = (renderedW - rect.width) / 2
+  const offsetY = (renderedH - rect.height) / 2
+  const x = Math.min(1, Math.max(0, (e.clientX - rect.left + offsetX) / renderedW))
+  const y = Math.min(1, Math.max(0, (e.clientY - rect.top + offsetY) / renderedH))
+  return { x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) }
+}
+
 async function handleTapFocus(e: MouseEvent) {
   if (!activeTrack || isStarting.value || errorMessage.value) return
   const container = e.currentTarget as HTMLElement | null
@@ -427,18 +526,37 @@ async function handleTapFocus(e: MouseEvent) {
     }, 650)
   }
 
+  if (tapFocusResetTimer) {
+    clearTimeout(tapFocusResetTimer)
+    tapFocusResetTimer = null
+  }
+
+  const poi =
+    supportsPointsOfInterest.value && videoRef.value
+      ? [getNormalizedFocusPoint(e, videoRef.value)]
+      : undefined
+
   try {
     if (supportedFocusModes.value.includes('single-shot')) {
-      await activeTrack.applyConstraints({
-        advanced: [{ focusMode: 'single-shot' } as MediaTrackConstraintSet],
-      })
+      const constraint: Record<string, unknown> = { focusMode: 'single-shot' }
+      if (poi) constraint.pointsOfInterest = poi
+      try {
+        await activeTrack.applyConstraints(buildAdvancedConstraint(constraint))
+      } catch {
+        // Fallback without pointsOfInterest if driver rejects it
+        if (poi) {
+          await activeTrack.applyConstraints(buildAdvancedConstraint({ focusMode: 'single-shot' }))
+        }
+      }
+    } else if (poi && supportedFocusModes.value.includes('continuous')) {
+      await activeTrack.applyConstraints(buildAdvancedConstraint({ pointsOfInterest: poi }))
     }
+
     if (supportedFocusModes.value.includes('continuous')) {
-      setTimeout(() => {
-        activeTrack?.applyConstraints({
-          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
-        }).catch(() => {})
-      }, 300)
+      tapFocusResetTimer = setTimeout(() => {
+        tapFocusResetTimer = null
+        activeTrack?.applyConstraints(buildAdvancedConstraint({ focusMode: 'continuous' })).catch(() => {})
+      }, TAP_FOCUS_LOCK_MS)
     }
   } catch {
     // Ignore if device/browser does not support focusMode re-trigger
