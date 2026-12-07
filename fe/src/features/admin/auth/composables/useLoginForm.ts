@@ -34,13 +34,23 @@ export function useLoginForm() {
     try {
       await authStore.login(values)
       toast.success(t('auth.loginSuccess'))
+      const defaultPath = authStore.isStaff ? '/pos' : '/admin'
       const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
         ? route.query.redirect
-        : '/admin'
+        : defaultPath
       router.push(redirect)
     } catch {
       if (errorMessage.value) {
-        toast.error(errorMessage.value)
+        const msg = errorMessage.value
+        if (msg.includes('Thông tin tài khoản hoặc mật khẩu không chính xác')) {
+          toast.error(t('auth.invalidCredentials'))
+        } else if (msg.includes('Tài khoản đã bị vô hiệu hóa')) {
+          toast.error(t('auth.accountDisabled'))
+        } else if (msg.includes('Đăng nhập không thành công')) {
+          toast.error(t('auth.loginFailed'))
+        } else {
+          toast.error(msg)
+        }
       }
     }
   })

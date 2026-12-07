@@ -1,24 +1,29 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { authService } from '../services/authService'
-import type { LoginFormData } from '../types'
+import type { AuthUser, LoginFormData } from '../types'
 
-import { clearAuthStorage, getStoredToken } from '@/utils/authToken'
+import { clearAuthStorage, getStoredToken, getStoredUser } from '@/utils/authToken'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(getStoredToken())
-  const user = ref<{ id: number; name: string; email: string } | null>(
-    (() => {
-      try {
-        const stored = localStorage.getItem('user') || sessionStorage.getItem('user')
-        return stored ? JSON.parse(stored) : null
-      } catch {
-        return null
-      }
-    })()
-  )
+  const user = ref<AuthUser | null>(getStoredUser<AuthUser>())
   const isLoading = ref<boolean>(false)
   const errorMessage = ref<string | null>(null)
+  const hasSyncedMe = ref<boolean>(false)
+
+  const isAdmin = computed(() => (user.value?.role ?? 'admin') === 'admin')
+  const isStaff = computed(() => user.value?.role === 'staff')
+
+  function persistUser(nextUser: AuthUser, remember?: boolean) {
+    user.value = nextUser
+    const useLocal = remember ?? Boolean(localStorage.getItem('token'))
+    if (useLocal) {
+      localStorage.setItem('user', JSON.stringify(nextUser))
+    } else {
+      sessionStorage.setItem('user', JSON.stringify(nextUser))
+    }
+  }
 
   async function login(credentials: LoginFormData) {
     isLoading.value = true
@@ -26,14 +31,13 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const data = await authService.login(credentials)
       token.value = data.token
-      user.value = data.user
+      hasSyncedMe.value = true
       if (credentials.remember) {
         localStorage.setItem('token', data.token)
-        localStorage.setItem('user', JSON.stringify(data.user))
       } else {
         sessionStorage.setItem('token', data.token)
-        sessionStorage.setItem('user', JSON.stringify(data.user))
       }
+      persistUser(data.user, credentials.remember)
       return data
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } }
@@ -44,9 +48,23 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function fetchMe(force = false): Promise<AuthUser | null> {
+    if (!token.value) return null
+    if (hasSyncedMe.value && !force) return user.value
+    try {
+      const freshUser = await authService.me()
+      persistUser(freshUser)
+      hasSyncedMe.value = true
+      return freshUser
+    } catch {
+      return user.value
+    }
+  }
+
   function clearSession() {
     token.value = null
     user.value = null
+    hasSyncedMe.value = false
     clearAuthStorage()
   }
 
@@ -62,9 +80,12 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     token,
     user,
+    isAdmin,
+    isStaff,
     isLoading,
     errorMessage,
     login,
+    fetchMe,
     logout,
     clearSession,
   }

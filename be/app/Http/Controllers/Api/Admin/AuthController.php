@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ChangePasswordRequest;
 use App\Http\Requests\Admin\LoginRequest;
 use App\Services\Admin\AuthService;
 use Illuminate\Http\JsonResponse;
@@ -54,5 +55,16 @@ class AuthController extends Controller
         return $this->successResponse([
             'user' => $this->authService->me(),
         ]);
+    }
+
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $this->authService->changePassword(
+            $request->user(),
+            $request->validated('current_password'),
+            $request->validated('password')
+        );
+
+        return $this->successResponse(null, 'Đổi mật khẩu thành công.');
     }
 }

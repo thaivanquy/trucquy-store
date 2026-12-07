@@ -39,12 +39,16 @@ class OrderController extends Controller
             $query->where('payment_method', (string) $request->input('payment_method'));
         }
 
-        if ($request->filled('start_date')) {
-            $query->where('created_at', '>=', \Carbon\Carbon::parse((string) $request->input('start_date'))->startOfDay());
-        }
+        if ($request->user()?->isStaff()) {
+            $query->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()]);
+        } else {
+            if ($request->filled('start_date')) {
+                $query->where('created_at', '>=', \Carbon\Carbon::parse((string) $request->input('start_date'))->startOfDay());
+            }
 
-        if ($request->filled('end_date')) {
-            $query->where('created_at', '<=', \Carbon\Carbon::parse((string) $request->input('end_date'))->endOfDay());
+            if ($request->filled('end_date')) {
+                $query->where('created_at', '<=', \Carbon\Carbon::parse((string) $request->input('end_date'))->endOfDay());
+            }
         }
 
         $perPage = min(100, max(1, (int) $request->input('per_page', 10)));
@@ -53,8 +57,12 @@ class OrderController extends Controller
         return $this->successResponse($orders, 'Lấy danh sách đơn hàng thành công.');
     }
 
-    public function show(Order $order): JsonResponse
+    public function show(Request $request, Order $order): JsonResponse
     {
+        if ($request->user()?->isStaff() && !$order->created_at?->isToday()) {
+            return $this->errorResponse('Nhân viên chỉ được xem đơn hàng trong ngày hôm nay.', 403);
+        }
+
         $order->load('items');
 
         return $this->successResponse($order, 'Lấy chi tiết đơn hàng thành công.');

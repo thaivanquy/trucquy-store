@@ -24,6 +24,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Đơn hàng',
           requiresAuth: true,
+          roles: ['admin', 'staff'],
           breadcrumbs: ['admin.orders'],
         },
       },
@@ -35,6 +36,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Bán hàng POS',
           requiresAuth: true,
+          roles: ['admin', 'staff'],
           breadcrumbs: ['admin.orders', 'admin.pos'],
           noPadding: true,
           noScroll: true,
@@ -47,6 +49,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Tổng quan quản trị',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.dashboard'],
         },
       },
@@ -57,6 +60,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Sản phẩm',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.products', 'admin.productsList'],
         },
       },
@@ -67,6 +71,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Danh mục',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.products', 'admin.categories'],
         },
       },
@@ -77,6 +82,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Đơn vị tính',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.products', 'admin.units'],
         },
       },
@@ -87,6 +93,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Khách hàng',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.customers', 'admin.customersList'],
         },
       },
@@ -97,6 +104,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Quản lý Nhà cung cấp',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.customers', 'admin.suppliers'],
         },
       },
@@ -107,6 +115,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Danh sách tồn kho',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.inventoryAndPurchase', 'admin.inventoryList'],
         },
       },
@@ -117,6 +126,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Lịch sử nhập kho',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.inventoryAndPurchase', 'admin.purchaseHistory'],
         },
       },
@@ -127,9 +137,21 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Tạo phiếu nhập kho',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.inventoryAndPurchase', 'admin.purchaseCreate'],
           noPadding: true,
           noScroll: true,
+        },
+      },
+      {
+        path: 'staff',
+        name: 'admin-staff',
+        component: () => import('@/features/admin/staff/views/StaffListView.vue'),
+        meta: {
+          title: 'Quản lý Nhân viên',
+          requiresAuth: true,
+          roles: ['admin'],
+          breadcrumbs: ['admin.staff'],
         },
       },
       {
@@ -139,6 +161,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Cài đặt hệ thống',
           requiresAuth: true,
+          roles: ['admin'],
           breadcrumbs: ['admin.settings'],
         },
       },

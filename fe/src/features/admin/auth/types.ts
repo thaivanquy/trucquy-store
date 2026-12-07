@@ -20,13 +20,20 @@ export interface ApiResponse<T> {
   data: T
 }
 
+export type UserRole = 'admin' | 'staff'
+
+export interface AuthUser {
+  id: number
+  name: string
+  username?: string | null
+  email: string | null
+  role: UserRole
+  is_active?: boolean
+}
+
 export interface LoginResponse {
   token: string
   token_type?: string
   expires_in?: number
-  user: {
-    id: number
-    name: string
-    email: string
-  }
+  user: AuthUser
 }

@@ -20,7 +20,11 @@ class AuthenticateAdminToken
             $user = auth('api')->authenticate();
 
             if (!$user) {
-                return ApiResponse::error('Không tìm thấy tài khoản quản trị.', 404);
+                return ApiResponse::error('Không tìm thấy tài khoản.', 404);
+            }
+
+            if (!$user->is_active) {
+                return ApiResponse::error('Tài khoản đã bị vô hiệu hóa.', 403);
             }
         } catch (TokenBlacklistedException) {
             return ApiResponse::error('Token đã bị vô hiệu hoá do đã đăng xuất.', 401);

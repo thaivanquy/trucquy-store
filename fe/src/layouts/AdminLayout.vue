@@ -25,7 +25,10 @@ import {
   FileTextOutlined,
   AppstoreAddOutlined,
   DatabaseOutlined,
+  IdcardOutlined,
+  KeyOutlined,
 } from '@ant-design/icons-vue'
+import ChangePasswordModal from '@/features/admin/auth/components/ChangePasswordModal.vue'
 import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 import { useI18n } from '@/i18n'
@@ -84,12 +87,16 @@ function formatNotificationTime(isoString: string | null): string {
   })
 }
 
+const isAdmin = computed(() => authStore.isAdmin)
+
 onMounted(() => {
   settingStore.fetchSettings().catch(() => {})
-  notificationStore.fetchNotifications().catch(() => {})
-  notificationPollTimer = window.setInterval(() => {
-    notificationStore.fetchNotifications(true).catch(() => {})
-  }, 60000)
+  if (isAdmin.value) {
+    notificationStore.fetchNotifications().catch(() => {})
+    notificationPollTimer = window.setInterval(() => {
+      notificationStore.fetchNotifications(true).catch(() => {})
+    }, 60000)
+  }
 })
 
 onUnmounted(() => {
@@ -107,6 +114,7 @@ const isTablet = breakpoints.between('md', 'lg')
 const collapsed = ref<boolean>(breakpoints.smaller('lg').value)
 const mobileMoreOpen = ref<boolean>(false)
 const mobileUserMenuOpen = ref<boolean>(false)
+const changePasswordModalOpen = ref<boolean>(false)
 
 const selectedKeys = ref<string[]>([
   route.name === 'admin-orders'
@@ -131,6 +139,8 @@ const selectedKeys = ref<string[]>([
     ? 'purchases-create'
     : route.name === 'admin-settings'
     ? 'settings'
+    : route.name === 'admin-staff'
+    ? 'staff'
     : 'dashboard',
 ])
 const openKeys = ref<string[]>(
@@ -215,6 +225,14 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     ]
   }
 
+  if (route.name === 'admin-staff') {
+    return [{ title: t('admin.staff') }]
+  }
+
+  if (route.name === 'admin-settings') {
+    return [{ title: t('admin.settings') }]
+  }
+
   return [{ title: t('admin.dashboard') }]
 })
 
@@ -253,6 +271,8 @@ watch(
       if (!collapsed.value) openKeys.value = ['sub-sales']
     } else if (name === 'admin-settings') {
       selectedKeys.value = ['settings']
+    } else if (name === 'admin-staff') {
+      selectedKeys.value = ['staff']
     } else if (name === 'admin-dashboard') {
       selectedKeys.value = ['dashboard']
     }
@@ -260,8 +280,8 @@ watch(
   { immediate: true }
 )
 
-const currentUserName = computed(() => authStore.user?.name || 'Admin TrucQuy')
-const currentUserEmail = computed(() => authStore.user?.email || 'admin@trucquy.vn')
+const currentUserName = computed(() => authStore.user?.name || '')
+const currentUserEmail = computed(() => authStore.user?.email || authStore.user?.username || '')
 
 watch(isTablet, (val) => {
   if (val) {
@@ -273,6 +293,13 @@ const primaryMobileKeys = new Set(['dashboard', 'pos', 'products-list', 'custome
 const isMoreTabActive = computed(() => !primaryMobileKeys.has(selectedKeys.value[0] || 'dashboard'))
 
 const mobileNavTabs = computed(() => {
+  if (!isAdmin.value) {
+    return [
+      { key: 'pos', label: 'POS', icon: ShoppingOutlined, active: selectedKeys.value[0] === 'pos' },
+      { key: 'orders-list', label: t('admin.todayOrdersShort'), icon: ShoppingCartOutlined, active: selectedKeys.value[0] === 'orders-list' },
+    ]
+  }
+
   const baseTabs = [
     { key: 'pos', label: 'POS', icon: ShoppingOutlined, active: selectedKeys.value[0] === 'pos' },
     { key: 'products-list', label: t('admin.products'), icon: AppstoreOutlined, active: selectedKeys.value[0] === 'products-list' },
@@ -345,6 +372,8 @@ function handleMenuSelect({ key }: { key: string }) {
     router.push('/admin/purchases/create')
   } else if (key === 'settings') {
     router.push('/admin/settings')
+  } else if (key === 'staff') {
+    router.push('/admin/staff')
   } else {
     toast.info(`${t('admin.overview')} - Tính năng đang phát triển`)
   }
@@ -412,7 +441,7 @@ async function handleLogout() {
             class="!bg-transparent !border-r-0 admin-menu"
             @select="handleMenuSelect"
           >
-            <a-menu-item key="dashboard">
+            <a-menu-item v-if="isAdmin" key="dashboard">
               <template #icon><DashboardOutlined /></template>
               <span>{{ t('admin.dashboard') }}</span>
             </a-menu-item>
@@ -420,17 +449,17 @@ async function handleLogout() {
             <a-sub-menu key="sub-sales">
               <template #icon><ShoppingCartOutlined /></template>
               <template #title>{{ t('admin.orders') }}</template>
-              <a-menu-item key="orders-list">
-                <template #icon><ShoppingCartOutlined /></template>
-                <span>{{ t('admin.orders') }}</span>
-              </a-menu-item>
               <a-menu-item key="pos">
                 <template #icon><ShoppingOutlined /></template>
                 <span>{{ t('admin.pos') }}</span>
               </a-menu-item>
+              <a-menu-item key="orders-list">
+                <template #icon><ShoppingCartOutlined /></template>
+                <span>{{ isAdmin ? t('admin.orders') : t('admin.todayOrders') }}</span>
+              </a-menu-item>
             </a-sub-menu>
 
-            <a-sub-menu key="sub-purchases">
+            <a-sub-menu v-if="isAdmin" key="sub-purchases">
               <template #icon><DatabaseOutlined /></template>
               <template #title>{{ t('admin.inventoryAndPurchase') }}</template>
               <a-menu-item key="inventory-list">
@@ -447,7 +476,7 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
-            <a-sub-menu key="sub-inventory">
+            <a-sub-menu v-if="isAdmin" key="sub-inventory">
               <template #icon><AppstoreOutlined /></template>
               <template #title>{{ t('admin.products') }}</template>
               <a-menu-item key="products-list">
@@ -464,7 +493,7 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
-            <a-sub-menu key="sub-customers">
+            <a-sub-menu v-if="isAdmin" key="sub-customers">
               <template #icon><TeamOutlined /></template>
               <template #title>{{ t('admin.customers') }}</template>
               <a-menu-item key="customers-list">
@@ -477,7 +506,12 @@ async function handleLogout() {
               </a-menu-item>
             </a-sub-menu>
 
-            <a-menu-item key="settings">
+            <a-menu-item v-if="isAdmin" key="staff">
+              <template #icon><IdcardOutlined /></template>
+              <span>{{ t('admin.staff') }}</span>
+            </a-menu-item>
+
+            <a-menu-item v-if="isAdmin" key="settings">
               <template #icon><SettingOutlined /></template>
               <span>{{ t('admin.settings') }}</span>
             </a-menu-item>
@@ -507,7 +541,7 @@ async function handleLogout() {
               <MenuFoldOutlined v-else class="text-lg" />
             </button>
 
-            <router-link v-if="isMobile" to="/admin/dashboard" class="flex items-center gap-2 min-w-0 pl-1">
+            <router-link v-if="isMobile" :to="isAdmin ? '/admin/dashboard' : '/pos'" class="flex items-center gap-2 min-w-0 pl-1">
               <img
                 v-if="settingStore.storeLogo"
                 :src="settingStore.storeLogo"
@@ -522,10 +556,10 @@ async function handleLogout() {
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="font-bold text-slate-800 text-sm tracking-tight truncate leading-tight">
-                  {{ breadcrumbs[breadcrumbs.length - 1]?.title || settingStore.storeName || t('common.brandName') }}
+                  {{ currentUserName || settingStore.storeName || t('common.brandName') }}
                 </span>
                 <span class="text-[10px] text-sky-600 font-semibold tracking-wider uppercase leading-none mt-0.5 truncate">
-                  {{ settingStore.storeName || t('common.brandName') }} Admin
+                  {{ isAdmin ? t('admin.adminRole') : t('admin.staffRole') }}
                 </span>
               </div>
             </router-link>
@@ -560,7 +594,7 @@ async function handleLogout() {
           <div class="flex items-center gap-2 sm:gap-3 leading-normal">
 
             <button
-              v-if="isMobile"
+              v-if="isMobile && isAdmin"
               type="button"
               @click="openMobileNotifications"
               class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-sky-600 hover:bg-slate-100 transition-colors cursor-pointer relative"
@@ -572,7 +606,7 @@ async function handleLogout() {
             </button>
 
             <a-popover
-              v-else
+              v-else-if="isAdmin"
               v-model:open="notificationPopoverOpen"
               placement="bottomRight"
               trigger="click"
@@ -822,7 +856,7 @@ async function handleLogout() {
                     {{ currentUserName }}
                   </span>
                   <span class="text-[10px] text-sky-600 font-medium leading-none mt-0.5">
-                    {{ t('admin.adminRole') }}
+                    {{ isAdmin ? t('admin.adminRole') : t('admin.staffRole') }}
                   </span>
                 </div>
                 <DownOutlined class="text-[10px] text-slate-400 hidden sm:inline-block" />
@@ -831,8 +865,8 @@ async function handleLogout() {
               <template #overlay>
                 <a-menu class="w-56 !rounded-xl !p-2 !shadow-lg leading-normal">
                   <div class="px-3 py-2 border-b border-slate-100 mb-1">
-                    <p class="text-xs font-bold text-slate-800 truncate">{{ currentUserName }}</p>
-                    <p class="text-[11px] text-slate-400 truncate mt-0.5">{{ currentUserEmail }}</p>
+                    <p class="text-xs font-bold text-slate-800 truncate !mb-0">{{ currentUserName }}</p>
+                    <p v-if="currentUserEmail" class="text-[11px] text-slate-400 truncate !mb-0 mt-0.5">{{ currentUserEmail }}</p>
                   </div>
 
                   <a-menu-item key="user-profile" @click="toast.info('Tính năng đang phát triển')">
@@ -840,7 +874,12 @@ async function handleLogout() {
                     <span>{{ t('admin.profile') }}</span>
                   </a-menu-item>
 
-                  <a-menu-item key="user-settings" @click="router.push('/admin/settings')">
+                  <a-menu-item key="user-change-password" @click="changePasswordModalOpen = true">
+                    <template #icon><KeyOutlined /></template>
+                    <span>{{ t('admin.changePassword') }}</span>
+                  </a-menu-item>
+
+                  <a-menu-item v-if="isAdmin" key="user-settings" @click="router.push('/admin/settings')">
                     <template #icon><SettingOutlined /></template>
                     <span>{{ t('admin.settings') }}</span>
                   </a-menu-item>
@@ -875,13 +914,13 @@ async function handleLogout() {
                     {{ currentUserName.charAt(0).toUpperCase() }}
                   </div>
                   <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <p class="text-sm font-bold text-slate-900 truncate">{{ currentUserName }}</p>
-                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 shrink-0">
-                        {{ t('admin.adminRole') }}
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <p class="text-sm font-bold text-slate-900 truncate !mb-0 leading-tight">{{ currentUserName }}</p>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 shrink-0 leading-tight">
+                        {{ isAdmin ? t('admin.adminRole') : t('admin.staffRole') }}
                       </span>
                     </div>
-                    <p class="text-xs text-slate-500 truncate mt-0.5">{{ currentUserEmail }}</p>
+                    <p v-if="currentUserEmail" class="text-xs text-slate-500 truncate !mb-0 mt-1 leading-tight">{{ currentUserEmail }}</p>
                   </div>
                 </div>
                 <AppCloseButton @click="mobileUserMenuOpen = false" />
@@ -891,13 +930,22 @@ async function handleLogout() {
                 <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
                   <button
                     type="button"
-                    @click="mobileUserMenuOpen = false; router.push('/admin/settings')"
+                    @click="mobileUserMenuOpen = false; toast.info('Tính năng đang phát triển')"
                     class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
                   >
                     <UserOutlined class="text-sky-600 text-base" />
                     <span>{{ t('admin.profile') }}</span>
                   </button>
                   <button
+                    type="button"
+                    @click="mobileUserMenuOpen = false; changePasswordModalOpen = true"
+                    class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
+                  >
+                    <KeyOutlined class="text-amber-600 text-base" />
+                    <span>{{ t('admin.changePassword') }}</span>
+                  </button>
+                  <button
+                    v-if="isAdmin"
                     type="button"
                     @click="mobileUserMenuOpen = false; router.push('/admin/settings')"
                     class="w-full px-4 py-3 flex items-center gap-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
@@ -1095,6 +1143,15 @@ async function handleLogout() {
                 </button>
                 <button
                   type="button"
+                  @click="handleMenuSelect({ key: 'staff' })"
+                  class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
+                  :class="selectedKeys[0] === 'staff' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
+                >
+                  <IdcardOutlined class="text-lg" />
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.staff') }}</span>
+                </button>
+                <button
+                  type="button"
                   @click="handleMenuSelect({ key: 'settings' })"
                   class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-colors cursor-pointer"
                   :class="selectedKeys[0] === 'settings' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
@@ -1106,6 +1163,8 @@ async function handleLogout() {
             </div>
           </div>
         </a-drawer>
+
+        <ChangePasswordModal v-model:open="changePasswordModalOpen" />
       </a-layout>
     </a-layout>
   </a-config-provider>

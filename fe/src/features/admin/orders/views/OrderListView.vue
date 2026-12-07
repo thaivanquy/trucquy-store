@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { Order, OrderFilterParams, OrderPaymentMethod } from '../types'
 import { useOrderStore } from '../stores/orderStore'
+import { useAuthStore } from '@/features/admin/auth/stores/authStore'
 import { orderService } from '../services/orderService'
 import OrderDetailModal from '../components/OrderDetailModal.vue'
 import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
@@ -26,6 +27,7 @@ const toast = useToast()
 const { t } = useI18n()
 
 const orderStore = useOrderStore()
+const authStore = useAuthStore()
 const { orders, isLoading } = storeToRefs(orderStore)
 
 const filters = reactive<OrderFilterParams>({
@@ -244,6 +246,7 @@ onMounted(async () => {
           </div>
 
           <a-button
+            v-if="!authStore.isStaff"
             :loading="isLoading"
             @click="isDateModalOpen = true"
             class="!flex !items-center !justify-center sm:!justify-start !gap-1.5 sm:!gap-2 !rounded-lg !h-8 sm:!h-8 !px-2.5 sm:!px-3 !border-slate-200 hover:!border-sky-400 hover:!text-sky-600 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/70 w-full sm:w-auto"
@@ -251,6 +254,13 @@ onMounted(async () => {
             <template #icon><CalendarOutlined class="text-sky-500" /></template>
             <span class="truncate">{{ dateRangeButtonLabel }}</span>
           </a-button>
+          <span
+            v-else
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg h-8 px-3 border border-sky-200 bg-sky-50 text-sky-700 text-xs sm:text-sm font-medium w-full sm:w-auto"
+          >
+            <CalendarOutlined class="text-sky-500" />
+            <span>Hôm nay</span>
+          </span>
         </div>
       </div>
 

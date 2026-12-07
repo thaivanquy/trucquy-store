@@ -2,6 +2,15 @@ export function getStoredToken(): string | null {
   return localStorage.getItem('token') || sessionStorage.getItem('token')
 }
 
+export function getStoredUser<T = { role?: string }>(): T | null {
+  try {
+    const stored = localStorage.getItem('user') || sessionStorage.getItem('user')
+    return stored ? (JSON.parse(stored) as T) : null
+  } catch {
+    return null
+  }
+}
+
 export function clearAuthStorage(): void {
   localStorage.removeItem('token')
   sessionStorage.removeItem('token')

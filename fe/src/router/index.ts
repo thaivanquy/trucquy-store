@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { adminRoutes } from './routes/admin.routes'
 import { shopRoutes } from './routes/shop.routes'
-import { clearAuthStorage, getStoredToken, isTokenExpired } from '@/utils/authToken'
+import { clearAuthStorage, getStoredToken, getStoredUser, isTokenExpired } from '@/utils/authToken'
+import { useAuthStore } from '@/features/admin/auth/stores/authStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,7 +16,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   if (to.meta?.title) {
     document.title = `${to.meta.title} - TrucQuy Store`
   }
@@ -35,8 +36,27 @@ router.beforeEach((to, _from, next) => {
     })
   }
 
-  if (to.name === 'admin-login' && hasValidToken) {
-    return next({ name: 'admin-dashboard' })
+  if (hasValidToken) {
+    const authStore = useAuthStore()
+    if (!authStore.user) {
+      await authStore.fetchMe()
+    } else {
+      authStore.fetchMe().catch(() => {})
+    }
+
+    const role = authStore.user?.role ?? getStoredUser()?.role ?? 'admin'
+
+    if (to.name === 'admin-login') {
+      return next({ name: role === 'staff' ? 'admin-pos' : 'admin-dashboard' })
+    }
+
+    const allowedRoles = [...to.matched]
+      .reverse()
+      .find((record) => Array.isArray(record.meta?.roles))?.meta?.roles as string[] | undefined
+
+    if (allowedRoles && !allowedRoles.includes(role)) {
+      return next({ name: role === 'staff' ? 'admin-pos' : 'admin-dashboard' })
+    }
   }
 
   return next()
