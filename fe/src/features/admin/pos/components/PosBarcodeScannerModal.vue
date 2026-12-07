@@ -7,7 +7,6 @@ import {
   WarningOutlined,
   BulbOutlined,
   SwapOutlined,
-  AimOutlined,
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { useToast } from '@/composables/useToast'
@@ -69,13 +68,6 @@ const supportsTorch = ref(false)
 const torchEnabled = ref(false)
 const supportedFocusModes = ref<string[]>([])
 const supportsPointsOfInterest = ref(false)
-const supportsFocusDistance = ref(false)
-const focusDistanceMin = ref(0)
-const focusDistanceMax = ref(0)
-const focusDistanceStep = ref(0.1)
-const currentFocusDistance = ref(0)
-const isManualFocus = ref(false)
-const showFocusSlider = ref(false)
 const backCameras = ref<MediaDeviceInfo[]>([])
 const activeCameraIndex = ref(0)
 const focusRing = ref<{ x: number; y: number; visible: boolean }>({ x: 0, y: 0, visible: false })
@@ -138,9 +130,6 @@ async function stopScanner() {
   torchEnabled.value = false
   supportedFocusModes.value = []
   supportsPointsOfInterest.value = false
-  supportsFocusDistance.value = false
-  isManualFocus.value = false
-  showFocusSlider.value = false
   currentZoom.value = 1
 
   if (activeStream) {
@@ -433,29 +422,12 @@ async function startScanner(preferredDeviceId?: string) {
         const capabilities = activeTrack.getCapabilities() as MediaTrackCapabilities & {
           focusMode?: string[]
           pointsOfInterest?: unknown
-          focusDistance?: { min: number; max: number; step?: number }
           zoom?: { min: number; max: number; step: number }
           torch?: boolean
         }
 
         supportedFocusModes.value = capabilities?.focusMode ?? []
         supportsPointsOfInterest.value = Boolean(capabilities?.pointsOfInterest)
-
-        if (
-          capabilities?.focusDistance &&
-          capabilities.focusDistance.max > capabilities.focusDistance.min &&
-          supportedFocusModes.value.includes('manual')
-        ) {
-          supportsFocusDistance.value = true
-          focusDistanceMin.value = capabilities.focusDistance.min
-          focusDistanceMax.value = capabilities.focusDistance.max
-          focusDistanceStep.value = capabilities.focusDistance.step || 0.05
-          const settings = activeTrack.getSettings() as MediaTrackSettings & { focusDistance?: number }
-          currentFocusDistance.value =
-            typeof settings.focusDistance === 'number'
-              ? settings.focusDistance
-              : Number(((focusDistanceMin.value + focusDistanceMax.value) / 2).toFixed(2))
-        }
 
         if (capabilities?.zoom && capabilities.zoom.max > capabilities.zoom.min) {
           supportsZoom.value = true
@@ -517,20 +489,6 @@ async function startScanner(preferredDeviceId?: string) {
   }
 }
 
-function buildAdvancedConstraint(extra: Record<string, unknown>): MediaTrackConstraints {
-  const merged: Record<string, unknown> = { ...extra }
-  if (supportedFocusModes.value.includes('continuous') && !('focusMode' in merged)) {
-    merged.focusMode = 'continuous'
-  }
-  if (supportsZoom.value && !('zoom' in merged)) {
-    merged.zoom = currentZoom.value
-  }
-  if (supportsTorch.value && torchEnabled.value && !('torch' in merged)) {
-    merged.torch = true
-  }
-  return { advanced: [merged as MediaTrackConstraintSet] }
-}
-
 async function cycleZoom() {
   if (!activeTrack || !supportsZoom.value) return
   const presets = [1, 1.5, 2].filter((z) => z >= zoomMin.value && z <= zoomMax.value)
@@ -539,7 +497,9 @@ async function cycleZoom() {
   const nextZoom = presets[(idx + 1) % presets.length] ?? presets[0]!
   currentZoom.value = nextZoom
   try {
-    await activeTrack.applyConstraints(buildAdvancedConstraint({ zoom: nextZoom }))
+    await activeTrack.applyConstraints({
+      advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet],
+    })
   } catch {
     // Ignore unsupported zoom change
   }
@@ -549,7 +509,9 @@ async function toggleTorch() {
   if (!activeTrack || !supportsTorch.value) return
   const nextState = !torchEnabled.value
   try {
-    await activeTrack.applyConstraints(buildAdvancedConstraint({ torch: nextState }))
+    await activeTrack.applyConstraints({
+      advanced: [{ torch: nextState } as MediaTrackConstraintSet],
+    })
     torchEnabled.value = nextState
   } catch {
     // Ignore unsupported torch change
@@ -591,8 +553,6 @@ async function handleTapFocus(e: MouseEvent) {
     tapFocusResetTimer = null
   }
 
-  isManualFocus.value = false
-
   const poi =
     supportsPointsOfInterest.value && videoRef.value
       ? [getNormalizedFocusPoint(e, videoRef.value)]
@@ -630,12 +590,8 @@ async function handleTapFocus(e: MouseEvent) {
     ) {
       // Android Chrome often exposes ['continuous', 'manual'] without 'single-shot'.
       // Briefly switching to manual and back to continuous forces Camera2 HAL to re-run AF.
-      const manualConstraint: Record<string, unknown> = { focusMode: 'manual' }
-      if (supportsFocusDistance.value) {
-        manualConstraint.focusDistance = currentFocusDistance.value
-      }
       await activeTrack.applyConstraints({
-        advanced: [manualConstraint as MediaTrackConstraintSet],
+        advanced: [{ focusMode: 'manual' } as MediaTrackConstraintSet],
       })
       tapFocusResetTimer = setTimeout(() => {
         tapFocusResetTimer = null
@@ -664,37 +620,6 @@ async function switchBackCamera() {
   if (!nextDevice?.deviceId) return
   activeCameraIndex.value = nextIndex
   await startScanner(nextDevice.deviceId)
-}
-
-async function applyManualFocusDistance(value: number) {
-  currentFocusDistance.value = value
-  isManualFocus.value = true
-  if (!activeTrack || !supportsFocusDistance.value) return
-  try {
-    await activeTrack.applyConstraints({
-      advanced: [{ focusMode: 'manual', focusDistance: value } as MediaTrackConstraintSet],
-    })
-  } catch {
-    // Ignore unsupported manual focusDistance
-  }
-}
-
-async function resetAutoFocus() {
-  isManualFocus.value = false
-  if (!activeTrack) return
-  try {
-    if (supportedFocusModes.value.includes('continuous')) {
-      await activeTrack.applyConstraints({
-        advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
-      })
-    } else if (supportedFocusModes.value.includes('single-shot')) {
-      await activeTrack.applyConstraints({
-        advanced: [{ focusMode: 'single-shot' } as MediaTrackConstraintSet],
-      })
-    }
-  } catch {
-    // Ignore unsupported focus reset
-  }
 }
 
 function closeModal() {
@@ -804,12 +729,12 @@ onUnmounted(() => {
             :style="{ left: `${focusRing.x}px`, top: `${focusRing.y}px` }"
           />
 
-          <!-- Overlay Camera Controls (Switch Camera, Focus, Zoom & Torch) -->
+          <!-- Overlay Camera Controls (Switch Camera, Zoom & Torch) -->
           <div
             v-if="
               !isStarting &&
               !errorMessage &&
-              (backCameras.length > 1 || supportsFocusDistance || supportsZoom || supportsTorch)
+              (backCameras.length > 1 || supportsZoom || supportsTorch)
             "
             class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 z-10"
             @click.stop
@@ -823,21 +748,6 @@ onUnmounted(() => {
             >
               <SwapOutlined class="text-xs" />
               <span>{{ activeCameraIndex + 1 }}/{{ backCameras.length }}</span>
-            </button>
-            <button
-              v-if="supportsFocusDistance"
-              type="button"
-              @click="showFocusSlider = !showFocusSlider"
-              class="h-8 px-2.5 rounded-full text-xs font-bold backdrop-blur-xs border cursor-pointer transition-colors flex items-center gap-1"
-              :class="
-                showFocusSlider || isManualFocus
-                  ? 'bg-sky-400 text-slate-900 border-sky-300'
-                  : 'bg-slate-900/70 hover:bg-slate-900/90 text-white border-white/15'
-              "
-              aria-label="Chỉnh nét"
-            >
-              <AimOutlined class="text-xs" />
-              <span>{{ isManualFocus ? 'MF' : 'AF' }}</span>
             </button>
             <button
               v-if="supportsZoom"
@@ -878,37 +788,6 @@ onUnmounted(() => {
             <WarningOutlined class="text-3xl text-amber-400" />
             <p class="text-xs sm:text-sm leading-relaxed">{{ errorMessage }}</p>
           </div>
-        </div>
-
-        <!-- Manual Focus Slider (Android fallback when AF is stubborn) -->
-        <div
-          v-if="!isStarting && !errorMessage && showFocusSlider && supportsFocusDistance"
-          class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-xs"
-        >
-          <button
-            type="button"
-            @click="resetAutoFocus"
-            class="px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 transition-colors"
-            :class="
-              !isManualFocus
-                ? 'bg-sky-500 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            "
-          >
-            AF
-          </button>
-          <input
-            type="range"
-            :min="focusDistanceMin"
-            :max="focusDistanceMax"
-            :step="focusDistanceStep"
-            :value="currentFocusDistance"
-            @input="applyManualFocusDistance(Number(($event.target as HTMLInputElement).value))"
-            class="w-full accent-sky-500 cursor-pointer"
-          />
-          <span class="text-[11px] font-mono text-slate-500 shrink-0 w-10 text-right">
-            {{ currentFocusDistance.toFixed(2) }}
-          </span>
         </div>
 
         <p v-if="mode === 'pos'" class="text-[11px] text-slate-400 text-center">
