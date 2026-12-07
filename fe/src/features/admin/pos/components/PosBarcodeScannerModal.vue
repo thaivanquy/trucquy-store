@@ -280,11 +280,16 @@ function startDetectLoop(token: number) {
 async function getUserMediaWithFallback(
   extraConstraints: MediaTrackConstraints
 ): Promise<MediaStream> {
-  const presets: MediaTrackConstraints[] = [
-    { ...extraConstraints, width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 } },
-    { ...extraConstraints, width: { min: 640, ideal: 1280 }, height: { min: 480, ideal: 720 } },
-    extraConstraints,
-  ]
+  const presets: MediaTrackConstraints[] = isAndroid
+    ? [
+        { ...extraConstraints, width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 } },
+        { ...extraConstraints, width: { min: 640, ideal: 1920 }, height: { min: 480, ideal: 1080 } },
+        extraConstraints,
+      ]
+    : [
+        { ...extraConstraints, width: { min: 640, ideal: 1920 }, height: { min: 480, ideal: 1080 } },
+        extraConstraints,
+      ]
 
   let lastError: unknown
   for (const video of presets) {
@@ -311,7 +316,7 @@ async function openBestCameraStream(preferredDeviceId?: string): Promise<MediaSt
     return stream
   }
 
-  let stream = await getUserMediaWithFallback({
+  const stream = await getUserMediaWithFallback({
     facingMode: { ideal: 'environment' },
   })
 
@@ -323,15 +328,26 @@ async function openBestCameraStream(preferredDeviceId?: string): Promise<MediaSt
     const currentTrack = stream.getVideoTracks()[0]
     const currentDeviceId = currentTrack?.getSettings().deviceId
     const currentLabel = (currentTrack?.label || '').toLowerCase()
+    const currentCaps =
+      typeof currentTrack?.getCapabilities === 'function'
+        ? (currentTrack.getCapabilities() as MediaTrackCapabilities & { focusMode?: string[] })
+        : undefined
+    const reportsFocusModes = Array.isArray(currentCaps?.focusMode) && currentCaps.focusMode.length > 0
     const currentHasAf = trackSupportsAutofocus(currentTrack)
 
     const matchedIdx = candidates.findIndex((d) => d.deviceId === currentDeviceId)
     if (matchedIdx >= 0) activeCameraIndex.value = matchedIdx
 
-    // If the default environment camera already supports autofocus and is not an auxiliary lens, keep it.
-    if (currentHasAf && !AUXILIARY_LENS_RE.test(currentLabel)) {
+    // On iOS/Safari (which doesn't expose focusMode in getCapabilities), keep the default environment
+    // camera unless it is explicitly an auxiliary lens; opening multiple streams on iOS hangs Safari.
+    const needsSwitchForAux = AUXILIARY_LENS_RE.test(currentLabel)
+    const needsSwitchForAf = reportsFocusModes && !currentHasAf
+    if (!needsSwitchForAux && !needsSwitchForAf) {
       return stream
     }
+
+    // Stop current stream before probing candidates so hardware doesn't block concurrent camera opens
+    stream.getTracks().forEach((t) => t.stop())
 
     for (let i = 0; i < candidates.length; i++) {
       const candidate = candidates[i]!
@@ -344,24 +360,21 @@ async function openBestCameraStream(preferredDeviceId?: string): Promise<MediaSt
         const candidateLabel = (candidateTrack?.label || candidate.label || '').toLowerCase()
         const candidateHasAf = trackSupportsAutofocus(candidateTrack)
 
-        if (candidateHasAf && !AUXILIARY_LENS_RE.test(candidateLabel)) {
-          stream.getTracks().forEach((t) => t.stop())
+        if ((candidateHasAf || !reportsFocusModes) && !AUXILIARY_LENS_RE.test(candidateLabel)) {
           activeCameraIndex.value = i
           return candidateStream
         }
 
-        // If current stream was an auxiliary lens and this one is not, prefer it even without AF
-        if (AUXILIARY_LENS_RE.test(currentLabel) && !AUXILIARY_LENS_RE.test(candidateLabel)) {
-          stream.getTracks().forEach((t) => t.stop())
-          stream = candidateStream
-          activeCameraIndex.value = i
-        } else {
-          candidateStream.getTracks().forEach((t) => t.stop())
-        }
+        candidateStream.getTracks().forEach((t) => t.stop())
       } catch {
         // Try next candidate
       }
     }
+
+    // Re-open default environment camera if no better candidate succeeded
+    return await getUserMediaWithFallback({
+      facingMode: { ideal: 'environment' },
+    })
   } catch {
     // Keep the initial environment stream if device enumeration/upgrade fails
   }
