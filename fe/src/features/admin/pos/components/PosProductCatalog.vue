@@ -13,7 +13,6 @@ import {
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n'
 import { usePosStore } from '../stores/posStore'
-import { formatPrice } from '@/utils/format'
 import { optimizeImageUrl } from '@/utils/image'
 import type { PosProduct } from '../types'
 import PosBarcodeScannerModal from './PosBarcodeScannerModal.vue'
@@ -414,7 +413,7 @@ defineExpose({
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between mt-1">
               <span class="text-base sm:text-lg font-black text-sky-600 tracking-tight">
-                {{ formatPrice(product.selling_price) }}
+                {{ product.selling_price_formatted ?? '' }}
               </span>
 
               <!-- Dấu cộng & Popup quy cách (Mở mượt mà 60fps, không khựng, không lệch khi cuộn, không vỡ chữ) -->
@@ -476,7 +475,7 @@ defineExpose({
                         </span>
                       </div>
                       <span class="text-xs sm:text-sm font-black text-sky-600 whitespace-nowrap shrink-0">
-                        {{ formatPrice(u.selling_price) }}
+                        {{ u.selling_price_formatted ?? '' }}
                       </span>
                     </div>
                   </div>
@@ -552,7 +551,7 @@ defineExpose({
                 Không đủ tồn kho
               </span>
             </div>
-            <span class="text-sm font-black text-sky-600 shrink-0 tabular-nums">{{ formatPrice(u.selling_price) }}</span>
+            <span class="text-sm font-black text-sky-600 shrink-0 tabular-nums">{{ u.selling_price_formatted ?? '' }}</span>
           </button>
         </div>
       </div>

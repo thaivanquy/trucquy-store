@@ -19,9 +19,13 @@ export interface Customer {
   ward_id: number | null
   customer_group: CustomerGroup
   points: number
+  points_formatted?: string
   debt: number
+  debt_formatted?: string
   total_spent: number
+  total_spent_formatted?: string
   total_orders: number
+  total_orders_formatted?: string
   note: string | null
   is_active: boolean
   province?: { code: number; name: string; division_type?: string }

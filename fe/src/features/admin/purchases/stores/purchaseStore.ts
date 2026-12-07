@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { stripNumberCommas } from '@/utils/common'
 import { purchaseService } from '../services/purchaseService'
 import type {
   Purchase,
@@ -252,9 +253,9 @@ export const usePurchaseStore = defineStore('admin-purchases', () => {
         supplier_id: selectedSupplierId.value || null,
         status,
         discount_type: discountType.value,
-        discount_value: Number(discountValue.value) || 0,
-        other_fee: Number(otherFee.value) || 0,
-        paid_amount: effectivePaidAmount.value,
+        discount_value: stripNumberCommas(discountValue.value, 0),
+        other_fee: stripNumberCommas(otherFee.value, 0),
+        paid_amount: stripNumberCommas(effectivePaidAmount.value, 0),
         payment_method: paymentMethod.value,
         purchased_at: purchasedAt.value || undefined,
         update_cost_price: updateCostPrice.value,
@@ -263,10 +264,10 @@ export const usePurchaseStore = defineStore('admin-purchases', () => {
           product_id: item.product_id,
           unit_id: item.unit_id,
           unit_name: item.unit_name,
-          conversion_rate: item.conversion_rate || 1,
-          quantity: Number(item.quantity) || 1,
-          unit_price: Number(item.unit_price) || 0,
-          discount_amount: Number(item.discount_amount) || 0,
+          conversion_rate: stripNumberCommas(item.conversion_rate, 1),
+          quantity: stripNumberCommas(item.quantity, 1),
+          unit_price: stripNumberCommas(item.unit_price, 0),
+          discount_amount: stripNumberCommas(item.discount_amount, 0),
           note: item.note?.trim() || undefined,
         })),
       }

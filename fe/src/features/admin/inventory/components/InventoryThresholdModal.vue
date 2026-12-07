@@ -3,7 +3,8 @@ import AppCloseButton from '@/components/common/AppCloseButton.vue'
 import { computed, reactive, watch } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { useToast } from '@/composables/useToast'
-import { formatNumber } from '@/utils/format'
+import { useI18n } from '@/i18n'
+import { priceInputFormatter, priceInputParser, toMysqlInt } from '@/utils/common'
 import { useInventoryStore } from '../stores/inventoryStore'
 import type { InventoryRecord } from '../types'
 
@@ -18,6 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const toast = useToast()
+const { t } = useI18n()
 const inventoryStore = useInventoryStore()
 
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -49,10 +51,10 @@ const previewStatus = computed(() => {
       ? Math.round(Number(form.max_stock))
       : null
 
-  if (qty <= 0) return { label: 'Hết hàng', color: 'red' }
-  if (qty <= min) return { label: 'Sắp hết hàng', color: 'orange' }
-  if (max !== null && qty > max) return { label: 'Vượt định mức', color: 'purple' }
-  return { label: 'Còn hàng', color: 'green' }
+  if (qty <= 0) return { label: t('inventory.statusOutOfStock'), color: 'red' }
+  if (qty <= min) return { label: t('inventory.statusLowStockFull'), color: 'orange' }
+  if (max !== null && qty > max) return { label: t('inventory.statusOverStock'), color: 'purple' }
+  return { label: t('inventory.statusInStock'), color: 'green' }
 })
 
 watch(
@@ -76,19 +78,19 @@ function handleCancel() {
 async function handleSubmit() {
   if (!props.inventory) return
 
-  const minVal = Math.round(Number(form.min_stock))
-  if (Number.isNaN(minVal) || minVal < 0) {
-    toast.error('Mức tồn tối thiểu phải là số nguyên lớn hơn hoặc bằng 0.')
+  const minVal = toMysqlInt(form.min_stock, -1)
+  if (minVal < 0) {
+    toast.error(t('inventory.minStockInvalid'))
     return
   }
 
   const maxVal =
     form.max_stock !== null && form.max_stock !== undefined
-      ? Math.round(Number(form.max_stock))
+      ? toMysqlInt(form.max_stock, -1)
       : null
 
-  if (maxVal !== null && (Number.isNaN(maxVal) || maxVal < minVal)) {
-    toast.error('Mức tồn tối đa phải lớn hơn hoặc bằng mức tồn tối thiểu.')
+  if (maxVal !== null && maxVal < minVal) {
+    toast.error(t('inventory.maxStockInvalid'))
     return
   }
 
@@ -97,11 +99,11 @@ async function handleSubmit() {
       min_stock: minVal,
       max_stock: maxVal,
     })
-    toast.success('Đã cập nhật định mức tồn kho.')
+    toast.success(t('inventory.thresholdUpdateSuccess'))
     emit('updated')
     emit('update:open', false)
   } catch (error: any) {
-    const msg = error?.response?.data?.message || 'Không thể cập nhật định mức tồn kho.'
+    const msg = error?.response?.data?.message || t('inventory.thresholdUpdateError')
     toast.error(msg)
   }
 }
@@ -136,7 +138,7 @@ async function handleSubmit() {
       <!-- Header -->
       <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white shrink-0">
         <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
-          Cài đặt định mức tồn kho
+          {{ t('inventory.thresholdModalTitle') }}
         </h3>
         <AppCloseButton @click="handleCancel" />
       </div>
@@ -159,9 +161,9 @@ async function handleSubmit() {
               {{ inventory.product.code }}
             </span>
             <span>
-              Tồn hiện tại:
+              {{ t('inventory.currentStockLabel') }}
               <strong class="text-slate-800">
-                {{ formatNumber(inventory.quantity) }} {{ baseUnitName }}
+                {{ inventory.quantity_formatted ?? '' }} {{ baseUnitName }}
               </strong>
             </span>
           </div>
@@ -170,7 +172,7 @@ async function handleSubmit() {
             v-if="previewStatus"
             class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs"
           >
-            <span class="text-slate-500 font-medium">Trạng thái:</span>
+            <span class="text-slate-500 font-medium">{{ t('inventory.statusLabel') }}</span>
             <a-tag :color="previewStatus.color" class="!m-0">{{ previewStatus.label }}</a-tag>
           </div>
         </div>
@@ -178,41 +180,45 @@ async function handleSubmit() {
         <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-              Mức tồn tối thiểu <span class="text-rose-500">*</span>
+              {{ t('inventory.minStockLabel') }} <span class="text-rose-500">*</span>
             </label>
             <a-input-number
               v-model:value="form.min_stock"
               :min="0"
               :step="1"
               :precision="0"
+              :formatter="priceInputFormatter"
+              :parser="priceInputParser"
               :size="isMobile ? 'large' : 'middle'"
               class="!w-full"
-              placeholder="Ví dụ: 5"
+              :placeholder="t('inventory.minStockPlaceholder')"
             >
               <template v-if="baseUnitName" #addonAfter>{{ baseUnitName }}</template>
             </a-input-number>
             <p class="text-[11px] text-slate-400 mt-1 mb-0">
-              Cảnh báo sắp hết hàng khi tồn kho nhỏ hơn hoặc bằng mức này
+              {{ t('inventory.minStockHelp') }}
             </p>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-              Mức tồn tối đa
+              {{ t('inventory.maxStockLabel') }}
             </label>
             <a-input-number
               v-model:value="form.max_stock"
               :min="0"
               :step="1"
               :precision="0"
+              :formatter="priceInputFormatter"
+              :parser="priceInputParser"
               :size="isMobile ? 'large' : 'middle'"
               class="!w-full"
-              placeholder="Không giới hạn"
+              :placeholder="t('inventory.maxStockPlaceholder')"
             >
               <template v-if="baseUnitName" #addonAfter>{{ baseUnitName }}</template>
             </a-input-number>
             <p class="text-[11px] text-slate-400 mt-1 mb-0">
-              Để trống nếu không muốn giới hạn lượng tồn tối đa
+              {{ t('inventory.maxStockHelp') }}
             </p>
           </div>
         </div>
@@ -225,7 +231,7 @@ async function handleSubmit() {
           @click="handleCancel"
           class="px-4 h-10 sm:h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
         >
-          Đóng
+          {{ t('inventory.closeBtn') }}
         </button>
 
         <button
@@ -238,7 +244,7 @@ async function handleSubmit() {
             v-if="inventoryStore.isSaving"
             class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"
           ></span>
-          <span>Lưu thay đổi</span>
+          <span>{{ t('inventory.saveBtn') }}</span>
         </button>
       </div>
     </div>

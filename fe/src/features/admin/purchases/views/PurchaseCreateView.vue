@@ -7,6 +7,7 @@ import {
   ShoppingCartOutlined,
 } from '@ant-design/icons-vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
 import { usePurchaseStore } from '../stores/purchaseStore'
 import type { Purchase } from '../types'
@@ -17,6 +18,7 @@ import PurchaseSupplierModal from '../components/PurchaseSupplierModal.vue'
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { t } = useI18n()
 const purchaseStore = usePurchaseStore()
 
 const catalogRef = ref<InstanceType<typeof PurchaseProductCatalog> | null>(null)
@@ -26,12 +28,12 @@ const createdPurchase = ref<Purchase | null>(null)
 
 async function handleSubmit(status: 'draft' | 'completed') {
   if (!purchaseStore.customCode.trim()) {
-    toast.warning('Mã phiếu nhập không được để trống')
+    toast.warning(t('purchase.codeRequired'))
     return
   }
 
   if (!purchaseStore.purchasedAt) {
-    toast.warning('Ngày giờ nhập không được để trống')
+    toast.warning(t('purchase.dateRequired'))
     return
   }
 
@@ -39,19 +41,19 @@ async function handleSubmit(status: 'draft' | 'completed') {
     (purchaseStore.paymentMethod === 'debt' || purchaseStore.debtAmount > 0) &&
     !purchaseStore.selectedSupplierId
   ) {
-    toast.warning('Vui lòng chọn nhà cung cấp khi ghi nợ')
+    toast.warning(t('purchase.supplierRequiredForDebt'))
     purchaseStore.isSupplierModalOpen = true
     return
   }
 
   if (purchaseStore.cartItems.length === 0) {
-    toast.warning('Vui lòng thêm ít nhất 1 sản phẩm vào phiếu nhập')
+    toast.warning(t('purchase.emptyCartWarning'))
     return
   }
 
   const invalidQty = purchaseStore.cartItems.some((i) => !i.quantity || i.quantity <= 0)
   if (invalidQty) {
-    toast.warning('Số lượng nhập của mỗi sản phẩm phải lớn hơn 0')
+    toast.warning(t('purchase.invalidQtyWarning'))
     return
   }
 
@@ -61,13 +63,13 @@ async function handleSubmit(status: 'draft' | 'completed') {
     isSuccessModalOpen.value = true
     toast.success(
       status === 'draft'
-        ? `Đã lưu phiếu tạm ${result.code}`
-        : `Đã nhập kho thành công (${result.code})`
+        ? t('purchase.savedDraftToast', { code: result.code })
+        : t('purchase.completedToast', { code: result.code })
     )
   } catch (err: unknown) {
     const msg =
       (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-      'Có lỗi xảy ra khi lưu phiếu nhập kho'
+      t('purchase.saveError')
     toast.error(msg)
   }
 }
@@ -170,7 +172,7 @@ function handleGoToHistory() {
           "
         >
           <AppstoreOutlined class="text-sm" />
-          <span>Sản phẩm</span>
+          <span>{{ t('purchase.productsTab') }}</span>
         </button>
 
         <button
@@ -184,7 +186,7 @@ function handleGoToHistory() {
           "
         >
           <ShoppingCartOutlined class="text-sm" />
-          <span>Phiếu nhập</span>
+          <span>{{ t('purchase.cartTab') }}</span>
           <span
             v-if="purchaseStore.totalCartItemsCount > 0"
             class="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center leading-none transition-colors"
@@ -241,33 +243,33 @@ function handleGoToHistory() {
           <CheckCircleOutlined />
         </div>
         <h3 class="text-lg font-bold text-slate-800 m-0">
-          {{ createdPurchase?.status === 'draft' ? 'Đã lưu phiếu nhập tạm' : 'Nhập kho thành công!' }}
+          {{ createdPurchase?.status === 'draft' ? t('purchase.draftSavedTitle') : t('purchase.completedTitle') }}
         </h3>
         <p class="text-sm text-slate-500 mt-1 mb-4">
-          Mã phiếu: <strong class="text-slate-800 font-mono">{{ createdPurchase?.code }}</strong>
+          {{ t('purchase.receiptCodeLabel') }} <strong class="text-slate-800 font-mono">{{ createdPurchase?.code }}</strong>
         </p>
 
         <div class="bg-slate-50 rounded-xl p-3 text-left text-sm space-y-1.5 mb-5">
           <div class="flex justify-between">
-            <span class="text-slate-500">Nhà cung cấp:</span>
+            <span class="text-slate-500">{{ t('purchase.supplierLabel') }}</span>
             <span class="font-medium text-slate-800">{{ createdPurchase?.supplier_name || '' }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-500">Tổng tiền:</span>
+            <span class="text-slate-500">{{ t('purchase.totalAmountLabel') }}</span>
             <span class="font-bold text-sky-600">{{ formatPrice(createdPurchase?.total_amount) }}</span>
           </div>
           <div v-if="(createdPurchase?.debt_amount || 0) > 0" class="flex justify-between">
-            <span class="text-slate-500">Còn nợ NCC:</span>
+            <span class="text-slate-500">{{ t('purchase.debtAmountLabel') }}</span>
             <span class="font-medium text-amber-600">{{ formatPrice(createdPurchase?.debt_amount) }}</span>
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <a-button size="large" class="!rounded-lg" @click="handleGoToHistory">
-            Lịch sử nhập
+            {{ t('purchase.viewHistoryBtn') }}
           </a-button>
           <a-button type="primary" size="large" class="!rounded-lg" @click="handleCreateAnother">
-            Nhập phiếu mới
+            {{ t('purchase.createAnotherBtn') }}
           </a-button>
         </div>
       </div>

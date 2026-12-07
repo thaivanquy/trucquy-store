@@ -8,7 +8,9 @@ export interface PurchaseProductUnit {
   unit_name: string
   conversion_rate: number
   cost_price: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   barcode?: string | null
   is_base_unit?: boolean
   is_direct_sale?: boolean
@@ -24,8 +26,11 @@ export interface PurchaseProduct {
   unit_id?: number | null
   unit_name?: string
   cost_price: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   stock_quantity: number
+  stock_quantity_formatted?: string
   image?: string | null
   is_active?: boolean
   product_units?: PurchaseProductUnit[]
@@ -76,10 +81,14 @@ export interface PurchaseItem {
   unit_name?: string | null
   conversion_rate: number
   quantity: number
+  quantity_formatted?: string
   base_quantity: number
   unit_price: number
+  unit_price_formatted?: string
   discount_amount: number
+  discount_amount_formatted?: string
   total_price: number
+  total_price_formatted?: string
   note?: string | null
   created_at?: string
 }
@@ -91,8 +100,10 @@ export interface PurchaseDebtPayment {
   staff_id?: number | null
   staff_name?: string | null
   amount: number
+  amount_formatted?: string
   payment_method: 'cash' | 'transfer' | 'card'
   payment_date: string
+  payment_date_formatted?: string
   note?: string | null
   created_at?: string
 }
@@ -107,16 +118,25 @@ export interface Purchase {
   staff_name?: string | null
   status: PurchaseStatus
   total_items: number
+  total_items_formatted?: string
   subtotal: number
+  subtotal_formatted?: string
   discount_type: PurchaseDiscountType
   discount_value: number
   discount_amount: number
+  discount_amount_formatted?: string
   other_fee: number
+  other_fee_formatted?: string
   total_amount: number
+  total_amount_formatted?: string
   paid_amount: number
+  paid_amount_formatted?: string
   debt_amount: number
+  debt_amount_formatted?: string
   payment_method: PurchasePaymentMethod
   purchased_at?: string | null
+  purchased_at_formatted?: string
+  created_at_formatted?: string
   note?: string | null
   items?: PurchaseItem[]
   payments?: PurchaseDebtPayment[]

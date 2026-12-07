@@ -1,22 +1,5 @@
+import { useI18n } from '@/i18n'
 import type { PurchasePaymentMethod, PurchaseStatus } from './types'
-
-export function formatPurchaseDateTime(iso?: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-export function formatPurchaseDate(ymd?: string | null): string {
-  if (!ymd) return ''
-  const datePart = ymd.split(' ')[0]?.split('T')[0] || ''
-  const parts = datePart.split('-')
-  if (parts.length === 3) {
-    return `${parts[2]}-${parts[1]}-${parts[0]}`
-  }
-  return ymd
-}
 
 export function getPurchaseStatusColor(status: PurchaseStatus): string {
   switch (status) {
@@ -32,28 +15,30 @@ export function getPurchaseStatusColor(status: PurchaseStatus): string {
 }
 
 export function getPurchaseStatusLabel(status: PurchaseStatus): string {
+  const { t } = useI18n()
   switch (status) {
     case 'completed':
-      return 'Đã nhập kho'
+      return t('purchase.statusCompleted')
     case 'draft':
-      return 'Phiếu tạm'
+      return t('purchase.statusDraft')
     case 'cancelled':
-      return 'Đã hủy'
+      return t('purchase.statusCancelled')
     default:
       return status
   }
 }
 
 export function getPurchasePaymentLabel(method: PurchasePaymentMethod): string {
+  const { t } = useI18n()
   switch (method) {
     case 'cash':
-      return 'Tiền mặt'
+      return t('purchase.paymentCash')
     case 'transfer':
-      return 'Chuyển khoản'
+      return t('purchase.paymentTransfer')
     case 'card':
-      return 'Thẻ'
+      return t('purchase.paymentCard')
     case 'debt':
-      return 'Ghi nợ NCC'
+      return t('purchase.paymentDebt')
     default:
       return method
   }

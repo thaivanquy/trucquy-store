@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { stripNumberCommas } from '@/utils/common'
 import type {
   PosProduct,
   PosCategory,
@@ -446,8 +447,8 @@ export const usePosStore = defineStore('admin-pos', () => {
         customer_name: order.customer?.name,
         customer_phone: order.customer?.phone,
         discount_type: order.discount_type,
-        discount_value: order.discount_value,
-        vat_percent: order.vat_percent,
+        discount_value: stripNumberCommas(order.discount_value, 0),
+        vat_percent: stripNumberCommas(order.vat_percent, 0),
         payment_method: method,
         purchase_date: purchaseDate,
         note: order.note,
@@ -455,10 +456,10 @@ export const usePosStore = defineStore('admin-pos', () => {
           product_id: i.product_id,
           unit_id: i.unit_id,
           unit_name: i.unit_name,
-          conversion_rate: i.conversion_rate,
-          quantity: i.quantity,
-          price: i.price,
-          discount: i.discount,
+          conversion_rate: stripNumberCommas(i.conversion_rate, 1),
+          quantity: stripNumberCommas(i.quantity, 1),
+          price: stripNumberCommas(i.price, 0),
+          discount: stripNumberCommas(i.discount, 0),
         })),
       })
 

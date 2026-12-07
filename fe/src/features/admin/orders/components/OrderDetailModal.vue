@@ -5,8 +5,7 @@ import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { PhoneOutlined, UserOutlined } from '@ant-design/icons-vue'
 import type { Order, OrderPaymentMethod } from '../types'
 import { useI18n } from '@/i18n'
-import { formatPrice, formatNumber } from '@/utils/format'
-import { formatOrderDateTime, getOrderTypeColor, getPaymentMethodColor } from '../utils'
+import { getOrderTypeColor, getPaymentMethodColor } from '../utils'
 
 const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
@@ -74,8 +73,8 @@ function handleClose() {
         >
           {{ order.code }}
         </span>
-        <span v-if="order?.created_at" class="text-xs font-normal text-slate-400">
-          • {{ formatOrderDateTime(order.created_at) }}
+        <span v-if="order?.created_at_formatted" class="text-xs font-normal text-slate-400">
+          • {{ order.created_at_formatted }}
         </span>
       </div>
     </template>
@@ -96,8 +95,8 @@ function handleClose() {
               {{ order.code }}
             </span>
           </div>
-          <p v-if="order.created_at" class="text-[11px] text-slate-400 mt-0.5">
-            {{ formatOrderDateTime(order.created_at) }}
+          <p v-if="order.created_at_formatted" class="text-[11px] text-slate-400 mt-0.5">
+            {{ order.created_at_formatted }}
           </p>
         </div>
         <AppCloseButton @click="handleClose" />
@@ -160,15 +159,15 @@ function handleClose() {
                   </div>
                   <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5">
                     <span v-if="item.product_code" class="font-mono text-slate-500">{{ item.product_code }} •</span>
-                    <span>{{ formatNumber(item.quantity) }} {{ item.unit_name || '' }} × {{ formatPrice(item.unit_price) }}</span>
+                    <span>{{ item.quantity_formatted ?? '' }} {{ item.unit_name || '' }} × {{ item.unit_price_formatted ?? '' }}</span>
                     <span v-if="item.discount_amount > 0" class="text-rose-500 font-medium">
-                      (-{{ formatPrice(item.discount_amount) }})
+                      (-{{ item.discount_amount_formatted ?? '' }})
                     </span>
                   </div>
                 </div>
               </div>
               <div class="font-bold text-slate-800 shrink-0 tabular-nums">
-                {{ formatPrice(item.total_price) }}
+                {{ item.total_price_formatted ?? '' }}
               </div>
             </div>
           </div>
@@ -178,7 +177,7 @@ function handleClose() {
         <div class="rounded-xl bg-white sm:bg-slate-50 border border-slate-200/70 p-3.5 flex flex-col gap-2 text-xs">
           <div class="flex items-center justify-between text-slate-500">
             <span>{{ t('order.subtotalLabel') }}</span>
-            <span class="font-medium text-slate-700 tabular-nums">{{ formatPrice(order.subtotal) }}</span>
+            <span class="font-medium text-slate-700 tabular-nums">{{ order.subtotal_formatted ?? '' }}</span>
           </div>
           <div v-if="order.discount_amount > 0" class="flex items-center justify-between text-rose-500">
             <span>
@@ -187,14 +186,14 @@ function handleClose() {
                 ({{ order.discount_value }}%)
               </span>
             </span>
-            <span class="font-medium tabular-nums">-{{ formatPrice(order.discount_amount) }}</span>
+            <span class="font-medium tabular-nums">-{{ order.discount_amount_formatted ?? '' }}</span>
           </div>
           <div v-if="order.vat_amount > 0" class="flex items-center justify-between text-slate-500">
             <span>
               {{ t('order.vatLabel') }}
               <span v-if="order.vat_percent > 0" class="text-[11px]">({{ order.vat_percent }}%)</span>
             </span>
-            <span class="font-medium text-slate-700 tabular-nums">{{ formatPrice(order.vat_amount) }}</span>
+            <span class="font-medium text-slate-700 tabular-nums">{{ order.vat_amount_formatted ?? '' }}</span>
           </div>
           <div class="flex items-center justify-between text-slate-500">
             <span>{{ t('order.paymentMethodLabel') }}</span>
@@ -209,7 +208,7 @@ function handleClose() {
 
           <div class="flex items-center justify-between pt-2.5 mt-0.5 border-t border-dashed border-slate-200">
             <span class="text-sm font-bold text-slate-800">{{ t('order.grandTotalLabel') }}</span>
-            <span class="text-lg font-black text-sky-600 tabular-nums">{{ formatPrice(order.total_amount) }}</span>
+            <span class="text-lg font-black text-sky-600 tabular-nums">{{ order.total_amount_formatted ?? '' }}</span>
           </div>
         </div>
       </div>

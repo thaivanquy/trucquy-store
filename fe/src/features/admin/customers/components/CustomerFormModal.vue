@@ -24,7 +24,7 @@ import { usePosStore } from '@/features/admin/pos/stores/posStore'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import { formatPrice, formatNumber, priceInputFormatter, priceInputParser } from '@/utils/format'
+import { priceInputFormatter, priceInputParser, stripNumberCommas } from '@/utils/common'
 
 interface Props {
   visible: boolean
@@ -167,7 +167,7 @@ async function handleConfirmPayDebt(debt: CustomerDebt) {
   isPayingDebt.value = true
   try {
     await customerDebtService.payDebt(debt.id, {
-      amount: Number(payAmount.value),
+      amount: stripNumberCommas(payAmount.value, 0),
       payment_date: payDate.value,
       payment_method: payMethod.value,
       note: payNote.value.trim() || undefined,
@@ -474,20 +474,20 @@ async function handleSubmit() {
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
               <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statOrders') }}</p>
-              <p class="text-sm sm:text-base font-bold text-slate-800 mt-0.5 tabular-nums">{{ formatNumber(customer.total_orders) }}</p>
+              <p class="text-sm sm:text-base font-bold text-slate-800 mt-0.5 tabular-nums">{{ customer.total_orders_formatted ?? '' }}</p>
             </div>
             <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
               <p class="text-[11px] font-medium text-slate-500">{{ t('customer.statSpent') }}</p>
-              <p class="text-sm sm:text-base font-bold text-sky-600 mt-0.5 tabular-nums">{{ formatPrice(customer.total_spent) }}</p>
+              <p class="text-sm sm:text-base font-bold text-sky-600 mt-0.5 tabular-nums">{{ customer.total_spent_formatted ?? '' }}</p>
             </div>
             <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
               <p class="text-[11px] font-medium text-slate-500">{{ t('customer.pointsLabel') }}</p>
-              <p class="text-sm sm:text-base font-bold text-amber-600 mt-0.5 tabular-nums">{{ formatNumber(customer.points) }}</p>
+              <p class="text-sm sm:text-base font-bold text-amber-600 mt-0.5 tabular-nums">{{ customer.points_formatted ?? '' }}</p>
             </div>
             <div class="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3">
               <p class="text-[11px] font-medium text-slate-500">{{ t('customer.debtLabel') }}</p>
               <p class="text-sm sm:text-base font-bold mt-0.5 tabular-nums" :class="customer.debt > 0 ? 'text-rose-600' : 'text-slate-800'">
-                {{ formatPrice(customer.debt) }}
+                {{ customer.debt_formatted ?? '' }}
               </p>
             </div>
           </div>
@@ -497,21 +497,21 @@ async function handleSubmit() {
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('customer.phoneLabel') }}</span>
               <a v-if="form.phone" :href="`tel:${form.phone}`" class="font-semibold text-sky-600 text-right">{{ form.phone }}</a>
-              <span v-else class="text-slate-400">—</span>
+              <span v-else class="text-slate-400"></span>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('customer.emailLabel') }}</span>
-              <span class="font-medium text-slate-800 text-right truncate">{{ form.email || '—' }}</span>
+              <span class="font-medium text-slate-800 text-right truncate">{{ form.email || '' }}</span>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('customer.genderLabel') }} / {{ t('customer.dobLabel') }}</span>
               <span class="font-medium text-slate-800 text-right">
-                {{ [form.gender ? genderLabelMap[form.gender] : null, form.date_of_birth || null].filter(Boolean).join(' • ') || '—' }}
+                {{ [form.gender ? genderLabelMap[form.gender] : null, form.date_of_birth || null].filter(Boolean).join(' • ') || '' }}
               </span>
             </div>
             <div class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('customer.addressSection') }}</span>
-              <span class="font-medium text-slate-800 text-right leading-snug">{{ fullAddressPreview || '—' }}</span>
+              <span class="font-medium text-slate-800 text-right leading-snug">{{ fullAddressPreview || '' }}</span>
             </div>
             <div v-if="form.note" class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('customer.noteLabel') }}</span>
@@ -859,15 +859,15 @@ async function handleSubmit() {
                       <span v-if="item.unit_name" class="text-slate-400">({{ item.unit_name }})</span>
                       x {{ item.quantity }}
                     </span>
-                    <span class="font-semibold text-slate-800 shrink-0">{{ formatPrice(item.total_price) }}</span>
+                    <span class="font-semibold text-slate-800 shrink-0">{{ item.total_price_formatted ?? '' }}</span>
                   </div>
                 </div>
 
                 <div class="flex items-center justify-between text-[11px]">
                   <span class="text-slate-500 italic truncate max-w-[180px]">{{ debt.note || '' }}</span>
                   <div class="flex items-center gap-3">
-                    <span>Tổng: <strong>{{ formatPrice(debt.total_amount) }}</strong></span>
-                    <span class="text-rose-600">Còn: <strong>{{ formatPrice(debt.remaining_amount) }}</strong></span>
+                    <span>Tổng: <strong>{{ debt.total_amount_formatted ?? '' }}</strong></span>
+                    <span class="text-rose-600">Còn: <strong>{{ debt.remaining_amount_formatted ?? '' }}</strong></span>
                   </div>
                 </div>
 

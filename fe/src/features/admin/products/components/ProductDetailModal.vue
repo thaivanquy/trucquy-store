@@ -146,7 +146,7 @@ const defaultSupplier = computed(() => {
               <!-- Selling Price -->
               <div class="pt-1.5 flex items-baseline gap-1.5 flex-wrap">
                 <span class="text-lg sm:text-2xl font-black text-sky-600 sm:text-slate-900 tracking-tight">
-                  {{ formatPrice(product.selling_price) }}
+                  {{ product.selling_price_formatted ?? '' }}
                 </span>
                 <span class="text-xs text-slate-500 font-medium">
                   / {{ product.unit?.name || 'ĐVT' }}
@@ -187,7 +187,7 @@ const defaultSupplier = computed(() => {
           <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
             <span class="text-xs font-semibold text-slate-400 block">{{ t('product.costPriceLabel') }}</span>
             <span class="text-base font-bold text-slate-800 block mt-1">
-              {{ formatPrice(product.cost_price) }}
+              {{ product.cost_price_formatted ?? '' }}
             </span>
             <div class="mt-1">
               <span
@@ -288,10 +288,10 @@ const defaultSupplier = computed(() => {
                       {{ cu.barcode }}
                       <CopyOutlined class="text-[10px] text-slate-400" />
                     </span>
-                    <span v-else class="text-slate-300">---</span>
+                    <span v-else class="text-slate-300"></span>
                   </td>
                   <td class="py-2.5 px-3 text-right font-bold text-sky-700 whitespace-nowrap">
-                    {{ formatPrice(cu.selling_price) }}
+                    {{ cu.selling_price_formatted ?? '' }}
                   </td>
                 </tr>
               </tbody>

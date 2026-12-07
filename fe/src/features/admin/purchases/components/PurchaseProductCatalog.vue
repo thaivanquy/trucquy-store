@@ -12,14 +12,15 @@ import {
   CameraOutlined,
 } from '@ant-design/icons-vue'
 import { usePurchaseStore } from '../stores/purchaseStore'
-import { formatNumber, formatPrice } from '@/utils/format'
 import { optimizeImageUrl } from '@/utils/image'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import type { PurchaseProduct } from '../types'
 import PosBarcodeScannerModal from '@/features/admin/pos/components/PosBarcodeScannerModal.vue'
 
 const purchaseStore = usePurchaseStore()
 const toast = useToast()
+const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
@@ -87,7 +88,7 @@ const categoryOptions = computed(() => {
     0
   )
   return [
-    { id: null, name: 'Tất cả sản phẩm', count: totalCount },
+    { id: null, name: t('purchase.allProductsCategory'), count: totalCount },
     ...purchaseStore.categories.map((c) => ({
       id: c.id,
       name: c.name,
@@ -135,7 +136,7 @@ function handleScanSubmit() {
   const exact = findProductByCode(query)
   if (exact) {
     purchaseStore.addProductToCart(exact.product, exact.unitId, 1)
-    toast.success(`Đã thêm "${exact.product.name}"`)
+    toast.success(t('purchase.addedProductToast', { name: exact.product.name }))
     scanCode.value = ''
     purchaseStore.searchQuery = ''
     purchaseStore.fetchProducts()
@@ -149,12 +150,12 @@ function handleCameraScanned(code: string) {
   const exact = findProductByCode(code)
   if (exact) {
     purchaseStore.addProductToCart(exact.product, exact.unitId, 1)
-    toast.success(`Đã thêm "${exact.product.name}"`)
+    toast.success(t('purchase.addedProductToast', { name: exact.product.name }))
   } else {
     scanCode.value = code
     purchaseStore.searchQuery = code
     purchaseStore.fetchProducts()
-    toast.warning(`Không tìm thấy sản phẩm khớp mã "${code}"`)
+    toast.warning(t('purchase.productNotFoundToast', { code }))
   }
 }
 
@@ -379,13 +380,13 @@ defineExpose({
                 v-else-if="product.stock_quantity <= 10"
                 class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500 text-white shadow-xs"
               >
-                Còn {{ formatNumber(product.stock_quantity) }}
+                Còn {{ product.stock_quantity_formatted ?? '' }}
               </span>
               <span
                 v-else
                 class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-white/95 text-slate-700 shadow-2xs border border-slate-100"
               >
-                Tồn: {{ formatNumber(product.stock_quantity) }}
+                Tồn: {{ product.stock_quantity_formatted ?? '' }}
               </span>
             </div>
 
@@ -426,7 +427,7 @@ defineExpose({
               <div>
                 <span class="text-[10px] text-slate-400 block leading-none">Giá vốn</span>
                 <span class="text-sm sm:text-base font-black text-sky-600 tracking-tight">
-                  {{ formatPrice(product.cost_price) }}
+                  {{ product.cost_price_formatted ?? '' }}
                 </span>
               </div>
 
@@ -478,7 +479,7 @@ defineExpose({
                         </span>
                       </span>
                       <span class="text-xs sm:text-sm font-black text-sky-600 whitespace-nowrap shrink-0">
-                        {{ formatPrice(u.cost_price) }}
+                        {{ u.cost_price_formatted ?? '' }}
                       </span>
                     </div>
                   </div>
@@ -547,7 +548,7 @@ defineExpose({
               </span>
             </span>
             <span class="text-sm font-black text-sky-600 shrink-0 tabular-nums">
-              {{ formatPrice(u.cost_price) }}
+              {{ u.cost_price_formatted ?? '' }}
             </span>
           </button>
         </div>

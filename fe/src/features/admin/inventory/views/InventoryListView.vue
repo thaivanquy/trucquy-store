@@ -17,7 +17,8 @@ import {
 import { categoryService } from '@/features/admin/categories/services/categoryService'
 import type { Category } from '@/features/admin/categories/types'
 import { useToast } from '@/composables/useToast'
-import { formatNumber, formatPrice } from '@/utils/format'
+import { useI18n } from '@/i18n'
+import { optimizeImageUrl } from '@/utils/image'
 import InventoryDetailDrawer from '../components/InventoryDetailDrawer.vue'
 import InventoryThresholdModal from '../components/InventoryThresholdModal.vue'
 import { inventoryService } from '../services/inventoryService'
@@ -27,6 +28,7 @@ import type { InventoryRecord, StockStatusFilter } from '../types'
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { t, locale } = useI18n()
 const inventoryStore = useInventoryStore()
 const { inventories, stats, isLoading } = storeToRefs(inventoryStore)
 
@@ -94,15 +96,15 @@ function getStockStatusInfo(record: InventoryRecord): {
     record.max_stock !== null && record.max_stock !== undefined ? Number(record.max_stock) : null
 
   if (qty <= 0) {
-    return { label: 'Hết hàng', color: 'red', barClass: 'bg-rose-500', key: 'out_of_stock' }
+    return { label: t('inventory.statusOutOfStock'), color: 'red', barClass: 'bg-rose-500', key: 'out_of_stock' }
   }
   if (qty <= min) {
-    return { label: 'Sắp hết', color: 'orange', barClass: 'bg-amber-500', key: 'low_stock' }
+    return { label: t('inventory.statusLowStock'), color: 'orange', barClass: 'bg-amber-500', key: 'low_stock' }
   }
   if (max !== null && qty > max) {
-    return { label: 'Vượt định mức', color: 'purple', barClass: 'bg-purple-500', key: 'over_stock' }
+    return { label: t('inventory.statusOverStock'), color: 'purple', barClass: 'bg-purple-500', key: 'over_stock' }
   }
-  return { label: 'Còn hàng', color: 'green', barClass: 'bg-emerald-500', key: 'in_stock' }
+  return { label: t('inventory.statusInStock'), color: 'green', barClass: 'bg-emerald-500', key: 'in_stock' }
 }
 
 function getStockProgressPercent(record: InventoryRecord): number {
@@ -115,44 +117,37 @@ function getStockProgressPercent(record: InventoryRecord): number {
   return Math.min(100, Math.round((qty / max) * 100))
 }
 
-function getSecondaryUnitHint(record: InventoryRecord): string | null {
-  const qty = Number(record.quantity || 0)
-  const units = record.product?.product_units || []
-  const secondaryUnits = units
-    .filter((u) => !u.is_base_unit && Number(u.conversion_rate) > 1)
-    .sort((a, b) => Number(b.conversion_rate) - Number(a.conversion_rate))
+const displayRows = computed(() => {
+  // Depend on locale so formatted labels update when switching language
+  void locale.value
+  const offset = (pagination.current - 1) * pagination.pageSize
 
-  if (secondaryUnits.length === 0 || qty <= 0) return null
+  return inventories.value.map((row, index) => {
+    const statusInfo = getStockStatusInfo(row)
+    const needRestock = statusInfo.key === 'low_stock' || statusInfo.key === 'out_of_stock'
+    const qty = Number(row.quantity || 0)
+    const min = Number(row.min_stock || 0)
 
-  let remaining = qty
-  const parts: string[] = []
-  let hasSecondary = false
-
-  for (const u of secondaryUnits) {
-    const rate = Number(u.conversion_rate)
-    const count = Math.floor(remaining / rate)
-    if (count > 0) {
-      hasSecondary = true
-      parts.push(`${formatNumber(count)} ${u.unit?.name || ''}`.trim())
-      remaining = Math.round((remaining - count * rate) * 100) / 100
+    return {
+      id: row.id,
+      record: row,
+      rowNumber: offset + index + 1,
+      imageUrl: row.product?.image ? optimizeImageUrl(row.product.image, 120) : '',
+      statusInfo,
+      needRestock,
+      progressPercent: getStockProgressPercent(row),
+      secondaryUnitHint: row.secondary_unit_hint ?? null,
+      quantityClass:
+        qty <= 0 ? 'text-rose-600' : qty <= min ? 'text-amber-600' : 'text-slate-800',
+      quantityFormatted: row.quantity_formatted ?? '',
+      minStockFormatted: row.min_stock_formatted ?? '',
+      maxStockFormatted: row.max_stock_formatted ?? '',
+      costPriceFormatted: row.cost_price_formatted ?? '',
+      sellingPriceFormatted: row.selling_price_formatted ?? '',
+      stockValueFormatted: row.stock_value_formatted ?? '',
     }
-  }
-
-  if (!hasSecondary) return null
-
-  if (remaining > 0) {
-    const baseName = record.product?.base_unit?.unit?.name || ''
-    parts.push(`${formatNumber(remaining)} ${baseName}`.trim())
-  }
-
-  return parts.join(', ')
-}
-
-function getStockValue(record: InventoryRecord): number {
-  const qty = Math.max(0, Number(record.quantity || 0))
-  const cost = Number(record.cost_price || 0)
-  return qty * cost
-}
+  })
+})
 
 async function loadCategories() {
   try {
@@ -178,7 +173,7 @@ async function loadData() {
     pagination.total = res.total
     pagination.current = res.current_page
   } catch (error: any) {
-    toast.error(error?.response?.data?.message || 'Không thể tải danh sách tồn kho.')
+    toast.error(error?.response?.data?.message || t('inventory.loadError'))
   }
 }
 
@@ -302,15 +297,15 @@ onMounted(async () => {
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
       <div
         @click="toggleStatusCardFilter('')"
-        class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+        class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between"
       >
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-              Tổng mặt hàng
+              {{ t('inventory.totalSkus') }}
             </p>
             <div class="text-lg sm:text-2xl font-black text-slate-800 leading-none tabular-nums">
-              {{ formatNumber(stats.total_skus) }}
+              {{ stats.total_skus_formatted ?? '' }}
             </div>
           </div>
           <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600 text-base sm:text-xl shadow-2xs shrink-0">
@@ -318,19 +313,19 @@ onMounted(async () => {
           </div>
         </div>
         <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 text-[11px] sm:text-xs text-slate-500">
-          <span>Tổng số lượng:</span>
-          <strong class="text-slate-700 tabular-nums">{{ formatNumber(stats.total_quantity) }}</strong>
+          <span>{{ t('inventory.totalQuantityLabel') }}</span>
+          <strong class="text-slate-700 tabular-nums">{{ stats.total_quantity_formatted ?? '' }}</strong>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-              Giá trị tồn kho
+              {{ t('inventory.stockValue') }}
             </p>
             <div class="text-lg sm:text-2xl font-black text-emerald-600 leading-none tabular-nums truncate">
-              {{ formatPrice(stats.total_stock_value) }}
+              {{ stats.total_stock_value_formatted ?? '' }}
             </div>
           </div>
           <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-base sm:text-xl shadow-2xs shrink-0">
@@ -338,13 +333,13 @@ onMounted(async () => {
           </div>
         </div>
         <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 text-[11px] sm:text-xs text-slate-500">
-          <span class="truncate">Tính theo giá vốn</span>
+          <span class="truncate">{{ t('inventory.costBasisHint') }}</span>
         </div>
       </div>
 
       <div
         @click="toggleStatusCardFilter('low_stock')"
-        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between"
         :class="
           filters.stock_status === 'low_stock'
             ? 'border-amber-400 ring-1 ring-amber-300 bg-amber-50/20'
@@ -354,10 +349,10 @@ onMounted(async () => {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-              Sắp hết hàng
+              {{ t('inventory.lowStock') }}
             </p>
             <div class="text-lg sm:text-2xl font-black text-amber-600 leading-none tabular-nums">
-              {{ formatNumber(stats.low_stock_count) }}
+              {{ stats.low_stock_count_formatted ?? '' }}
             </div>
           </div>
           <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 text-base sm:text-xl shadow-2xs shrink-0">
@@ -365,13 +360,13 @@ onMounted(async () => {
           </div>
         </div>
         <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 text-[11px] sm:text-xs text-slate-500">
-          <span class="truncate">Tồn ≤ mức tối thiểu</span>
+          <span class="truncate">{{ t('inventory.lowStockHint') }}</span>
         </div>
       </div>
 
       <div
         @click="toggleStatusCardFilter('out_of_stock')"
-        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between"
         :class="
           filters.stock_status === 'out_of_stock'
             ? 'border-rose-400 ring-1 ring-rose-300 bg-rose-50/20'
@@ -381,10 +376,10 @@ onMounted(async () => {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-              Hết hàng
+              {{ t('inventory.outOfStock') }}
             </p>
             <div class="text-lg sm:text-2xl font-black text-rose-600 leading-none tabular-nums">
-              {{ formatNumber(stats.out_of_stock_count) }}
+              {{ stats.out_of_stock_count_formatted ?? '' }}
             </div>
           </div>
           <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 text-base sm:text-xl shadow-2xs shrink-0">
@@ -392,13 +387,13 @@ onMounted(async () => {
           </div>
         </div>
         <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 text-[11px] sm:text-xs text-slate-500">
-          <span class="truncate">Số lượng tồn = 0</span>
+          <span class="truncate">{{ t('inventory.outOfStockHint') }}</span>
         </div>
       </div>
 
       <div
         @click="toggleStatusCardFilter('over_stock')"
-        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between col-span-2 lg:col-span-1"
+        class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-xs hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between col-span-2 lg:col-span-1"
         :class="
           filters.stock_status === 'over_stock'
             ? 'border-purple-400 ring-1 ring-purple-300 bg-purple-50/20'
@@ -408,10 +403,10 @@ onMounted(async () => {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1 truncate">
-              Vượt định mức
+              {{ t('inventory.overStock') }}
             </p>
             <div class="text-lg sm:text-2xl font-black text-purple-600 leading-none tabular-nums">
-              {{ formatNumber(stats.over_stock_count) }}
+              {{ stats.over_stock_count_formatted ?? '' }}
             </div>
           </div>
           <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600 text-base sm:text-xl shadow-2xs shrink-0">
@@ -419,7 +414,7 @@ onMounted(async () => {
           </div>
         </div>
         <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 border-t border-slate-100 text-[11px] sm:text-xs text-slate-500">
-          <span class="truncate">Tồn &gt; mức tối đa</span>
+          <span class="truncate">{{ t('inventory.overStockHint') }}</span>
         </div>
       </div>
     </div>
@@ -430,7 +425,7 @@ onMounted(async () => {
         <div class="flex items-center gap-2 flex-1 min-w-[200px] sm:max-w-xs">
           <a-input
             v-model:value="filters.search"
-            placeholder="Tìm tên SP, mã SP, mã vạch..."
+            :placeholder="t('inventory.searchPlaceholder')"
             allow-clear
             size="middle"
             class="flex-1 min-w-0 !rounded-lg !text-sm !bg-slate-50/70 hover:!bg-white focus:!bg-white transition-colors"
@@ -446,7 +441,7 @@ onMounted(async () => {
             v-model:value="filters.category_id"
             show-search
             allow-clear
-            placeholder="Tất cả danh mục"
+            :placeholder="t('inventory.allCategories')"
             :options="categoryOptions"
             :filter-option="filterCategoryOption"
             class="w-full sm:w-44 !rounded-lg !text-sm"
@@ -457,28 +452,28 @@ onMounted(async () => {
           <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
             <a-select
               v-model:value="filters.stock_status"
-              placeholder="Trạng thái tồn"
+              :placeholder="t('inventory.stockStatusPlaceholder')"
               class="w-full sm:w-36 !rounded-lg !text-sm"
               size="middle"
               @change="handleFilterChange"
             >
-              <a-select-option value="">Tất cả tồn kho</a-select-option>
-              <a-select-option value="in_stock">Còn hàng</a-select-option>
-              <a-select-option value="low_stock">Sắp hết hàng</a-select-option>
-              <a-select-option value="out_of_stock">Hết hàng</a-select-option>
-              <a-select-option value="over_stock">Vượt định mức</a-select-option>
+              <a-select-option value="">{{ t('inventory.allStock') }}</a-select-option>
+              <a-select-option value="in_stock">{{ t('inventory.statusInStock') }}</a-select-option>
+              <a-select-option value="low_stock">{{ t('inventory.statusLowStockFull') }}</a-select-option>
+              <a-select-option value="out_of_stock">{{ t('inventory.statusOutOfStock') }}</a-select-option>
+              <a-select-option value="over_stock">{{ t('inventory.statusOverStock') }}</a-select-option>
             </a-select>
 
             <a-select
               v-model:value="filters.is_active"
-              placeholder="Kinh doanh"
+              :placeholder="t('inventory.businessPlaceholder')"
               class="w-full sm:w-32 !rounded-lg !text-sm"
               size="middle"
               @change="handleFilterChange"
             >
-              <a-select-option value="">Tất cả SP</a-select-option>
-              <a-select-option value="true">Đang bán</a-select-option>
-              <a-select-option value="false">Ngừng bán</a-select-option>
+              <a-select-option value="">{{ t('inventory.allProducts') }}</a-select-option>
+              <a-select-option value="true">{{ t('inventory.activeSelling') }}</a-select-option>
+              <a-select-option value="false">{{ t('inventory.inactiveSelling') }}</a-select-option>
             </a-select>
           </div>
         </div>
@@ -492,7 +487,7 @@ onMounted(async () => {
           class="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 transition-colors cursor-pointer border-0 shrink-0"
         >
           <CloseCircleOutlined />
-          <span>Xóa lọc</span>
+          <span>{{ t('inventory.clearFilter') }}</span>
         </button>
 
         <a-select
@@ -501,11 +496,11 @@ onMounted(async () => {
           size="middle"
           @change="handleSortChange"
         >
-          <a-select-option value="quantity:asc">Tồn tăng dần</a-select-option>
-          <a-select-option value="quantity:desc">Tồn giảm dần</a-select-option>
-          <a-select-option value="stock_value:desc">Giá trị cao nhất</a-select-option>
-          <a-select-option value="product_name:asc">Tên A - Z</a-select-option>
-          <a-select-option value="updated_at:desc">Mới cập nhật</a-select-option>
+          <a-select-option value="quantity:asc">{{ t('inventory.sortQtyAsc') }}</a-select-option>
+          <a-select-option value="quantity:desc">{{ t('inventory.sortQtyDesc') }}</a-select-option>
+          <a-select-option value="stock_value:desc">{{ t('inventory.sortValueDesc') }}</a-select-option>
+          <a-select-option value="product_name:asc">{{ t('inventory.sortNameAsc') }}</a-select-option>
+          <a-select-option value="updated_at:desc">{{ t('inventory.sortUpdatedDesc') }}</a-select-option>
         </a-select>
       </div>
     </div>
@@ -516,7 +511,7 @@ onMounted(async () => {
     </div>
 
     <div v-else-if="inventories.length === 0" class="py-14 text-center bg-white rounded-xl border border-slate-200/90 p-6 shadow-2xs">
-      <a-empty description="Không có dữ liệu tồn kho phù hợp" />
+      <a-empty :description="t('inventory.emptyText')" />
     </div>
 
     <!-- Data Table + Mobile Cards -->
@@ -527,35 +522,38 @@ onMounted(async () => {
           <thead>
             <tr class="bg-slate-50/80 border-b border-slate-200/80">
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-12">#</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider min-w-[230px]">Sản phẩm</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Danh mục</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap min-w-[155px]">Tồn kho</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Định mức (Min / Max)</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Giá vốn</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Giá bán</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Giá trị tồn</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Trạng thái</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap w-28">Thao tác</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider min-w-[230px]">{{ t('inventory.colProduct') }}</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colCategory') }}</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap min-w-[155px]">{{ t('inventory.colStock') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colThresholds') }}</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colCostPrice') }}</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colSellingPrice') }}</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colStockValue') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('inventory.colStatus') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap w-28">{{ t('inventory.colActions') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr
-              v-for="(row, index) in inventories"
-              :key="row.id"
-              @click="openDetailDrawer(row)"
-              class="hover:bg-slate-50/70 transition-colors cursor-pointer"
-              :class="row.product && !row.product.is_active ? 'opacity-70' : ''"
+              v-for="item in displayRows"
+              :key="item.id"
+              v-memo="[item.id, item.quantityFormatted, item.minStockFormatted, item.maxStockFormatted, item.costPriceFormatted, item.sellingPriceFormatted, item.statusInfo.key, item.record.product?.is_active]"
+              @click="openDetailDrawer(item.record)"
+              class="hover:bg-slate-50/70 cursor-pointer"
+              :class="item.record.product && !item.record.product.is_active ? 'opacity-70' : ''"
             >
               <td class="px-4 py-3.5 text-slate-400 font-mono text-xs">
-                {{ (pagination.current - 1) * pagination.pageSize + index + 1 }}
+                {{ item.rowNumber }}
               </td>
 
               <td class="px-4 py-3.5">
                 <div class="flex items-center gap-3">
                   <img
-                    v-if="row.product?.image"
-                    :src="row.product.image"
-                    :alt="row.product?.name"
+                    v-if="item.imageUrl"
+                    :src="item.imageUrl"
+                    :alt="item.record.product?.name"
+                    loading="lazy"
+                    decoding="async"
                     class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
                   />
                   <div
@@ -565,22 +563,22 @@ onMounted(async () => {
                     <DatabaseOutlined />
                   </div>
                   <div class="min-w-0">
-                    <div class="font-medium text-slate-800 truncate max-w-[250px]" :title="row.product?.name || ''">
-                      {{ row.product?.name || '' }}
+                    <div class="font-medium text-slate-800 truncate max-w-[250px]" :title="item.record.product?.name || ''">
+                      {{ item.record.product?.name || '' }}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                       <span class="font-mono text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-1.5 py-0 rounded">
-                        {{ row.product?.code }}
+                        {{ item.record.product?.code }}
                       </span>
-                      <span v-if="row.product?.base_unit?.barcode" class="text-[11px] text-slate-400 font-mono">
-                        {{ row.product.base_unit.barcode }}
+                      <span v-if="item.record.product?.base_unit?.barcode" class="text-[11px] text-slate-400 font-mono">
+                        {{ item.record.product.base_unit.barcode }}
                       </span>
                       <a-tag
-                        v-if="row.product && !row.product.is_active"
+                        v-if="item.record.product && !item.record.product.is_active"
                         color="default"
                         class="!m-0 !text-[10px] !leading-4"
                       >
-                        Ngừng bán
+                        {{ t('inventory.inactiveSelling') }}
                       </a-tag>
                     </div>
                   </div>
@@ -588,37 +586,28 @@ onMounted(async () => {
               </td>
 
               <td class="px-4 py-3.5 text-slate-600 whitespace-nowrap">
-                {{ row.product?.category?.name || '' }}
+                {{ item.record.product?.category?.name || '' }}
               </td>
 
               <td class="px-4 py-3.5 text-right whitespace-nowrap">
                 <div class="inline-flex flex-col items-end min-w-[110px]">
                   <div class="flex items-baseline gap-1">
-                    <span
-                      class="font-bold text-sm"
-                      :class="
-                        row.quantity <= 0
-                          ? 'text-rose-600'
-                          : row.quantity <= row.min_stock
-                            ? 'text-amber-600'
-                            : 'text-slate-800'
-                      "
-                    >
-                      {{ formatNumber(row.quantity) }}
+                    <span class="font-bold text-sm" :class="item.quantityClass">
+                      {{ item.quantityFormatted }}
                     </span>
                     <span class="text-xs text-slate-500">
-                      {{ row.product?.base_unit?.unit?.name || '' }}
+                      {{ item.record.product?.base_unit?.unit?.name || '' }}
                     </span>
                   </div>
                   <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
                     <div
-                      class="h-full rounded-full transition-all duration-300"
-                      :class="getStockStatusInfo(row).barClass"
-                      :style="{ width: `${getStockProgressPercent(row)}%` }"
+                      class="h-full rounded-full"
+                      :class="item.statusInfo.barClass"
+                      :style="{ width: `${item.progressPercent}%` }"
                     ></div>
                   </div>
-                  <div v-if="getSecondaryUnitHint(row)" class="text-[11px] text-slate-400 mt-1">
-                    = {{ getSecondaryUnitHint(row) }}
+                  <div v-if="item.secondaryUnitHint" class="text-[11px] text-slate-400 mt-1">
+                    = {{ item.secondaryUnitHint }}
                   </div>
                 </div>
               </td>
@@ -626,55 +615,50 @@ onMounted(async () => {
               <td class="px-4 py-3.5 text-center whitespace-nowrap" @click.stop>
                 <button
                   type="button"
-                  @click="openThresholdModal(row)"
-                  class="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-sky-600 bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                  title="Bấm để chỉnh định mức"
+                  @click="openThresholdModal(item.record)"
+                  class="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-sky-600 bg-slate-50 hover:bg-sky-50 border border-slate-200/80 hover:border-sky-200 px-2.5 py-1 rounded-lg cursor-pointer"
+                  :title="t('inventory.editThresholdTooltip')"
                 >
-                  <span>Min <strong>{{ formatNumber(row.min_stock) }}</strong></span>
+                  <span>Min <strong>{{ item.minStockFormatted }}</strong></span>
                   <span class="text-slate-300">|</span>
-                  <span>
-                    Max
-                    <strong>
-                      {{ row.max_stock !== null && row.max_stock !== undefined ? formatNumber(row.max_stock) : '∞' }}
-                    </strong>
-                  </span>
+                  <span>Max <strong>{{ item.maxStockFormatted }}</strong></span>
                 </button>
               </td>
 
               <td class="px-4 py-3.5 text-right text-slate-700 whitespace-nowrap">
-                {{ formatPrice(row.cost_price) }}
+                {{ item.costPriceFormatted }}
               </td>
 
               <td class="px-4 py-3.5 text-right whitespace-nowrap" @click.stop>
                 <button
                   type="button"
-                  @click="goToEditProduct(row)"
+                  @click="goToEditProduct(item.record)"
                   class="font-semibold text-emerald-600 hover:text-emerald-700 underline bg-transparent border-0 p-0 cursor-pointer"
-                  title="Chỉnh sửa sản phẩm"
+                  :title="t('inventory.editProductTooltip')"
                 >
-                  {{ formatPrice(row.product?.base_unit?.selling_price ?? 0) }}
+                  {{ item.sellingPriceFormatted }}
                 </button>
               </td>
 
               <td class="px-4 py-3.5 text-right font-semibold text-sky-600 whitespace-nowrap">
-                {{ formatPrice(getStockValue(row)) }}
+                {{ item.stockValueFormatted }}
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap">
-                <a-tag :color="getStockStatusInfo(row).color" class="!m-0">
-                  {{ getStockStatusInfo(row).label }}
+                <a-tag :color="item.statusInfo.color" class="!m-0">
+                  {{ item.statusInfo.label }}
                 </a-tag>
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap" @click.stop>
                 <button
-                  v-if="isNeedRestock(row)"
+                  v-if="item.needRestock"
                   type="button"
-                  @click="goToQuickPurchase(row)"
-                  class="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-600 text-xs font-semibold transition-colors cursor-pointer"
+                  @click="goToQuickPurchase(item.record)"
+                  class="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 hover:border-sky-600 text-xs font-semibold cursor-pointer"
                 >
                   <AppstoreAddOutlined class="text-xs" />
-                  <span>Nhập hàng</span>
+                  <span>{{ t('inventory.quickPurchaseBtn') }}</span>
                 </button>
               </td>
             </tr>
@@ -685,52 +669,44 @@ onMounted(async () => {
       <!-- Mobile Card List (< md) -->
       <div class="md:hidden divide-y divide-slate-100">
         <div
-          v-for="row in inventories"
-          :key="row.id"
-          class="p-3.5 hover:bg-slate-50/70 transition-colors cursor-pointer space-y-2"
-          :class="row.product && !row.product.is_active ? 'opacity-70' : ''"
-          @click="openDetailDrawer(row)"
+          v-for="item in displayRows"
+          :key="item.id"
+          v-memo="[item.id, item.quantityFormatted, item.minStockFormatted, item.maxStockFormatted, item.costPriceFormatted, item.sellingPriceFormatted, item.statusInfo.key, item.record.product?.is_active]"
+          class="p-3.5 hover:bg-slate-50/70 cursor-pointer space-y-2"
+          :class="item.record.product && !item.record.product.is_active ? 'opacity-70' : ''"
+          @click="openDetailDrawer(item.record)"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-mono text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded">
-                  {{ row.product?.code }}
+                  {{ item.record.product?.code }}
                 </span>
-                <a-tag :color="getStockStatusInfo(row).color" class="!m-0 !text-[11px]">
-                  {{ getStockStatusInfo(row).label }}
+                <a-tag :color="item.statusInfo.color" class="!m-0 !text-[11px]">
+                  {{ item.statusInfo.label }}
                 </a-tag>
               </div>
               <div class="font-semibold text-slate-800 truncate mt-1">
-                {{ row.product?.name || '' }}
+                {{ item.record.product?.name || '' }}
               </div>
               <div class="text-[11px] text-slate-400 mt-0.5">
-                {{ row.product?.category?.name || '' }}
+                {{ item.record.product?.category?.name || '' }}
               </div>
             </div>
 
             <div class="text-right shrink-0">
-              <div
-                class="text-sm font-bold"
-                :class="
-                  row.quantity <= 0
-                    ? 'text-rose-600'
-                    : row.quantity <= row.min_stock
-                      ? 'text-amber-600'
-                      : 'text-slate-800'
-                "
-              >
-                {{ formatNumber(row.quantity) }} {{ row.product?.base_unit?.unit?.name || '' }}
+              <div class="text-sm font-bold" :class="item.quantityClass">
+                {{ item.quantityFormatted }} {{ item.record.product?.base_unit?.unit?.name || '' }}
               </div>
               <button
                 type="button"
-                @click.stop="goToEditProduct(row)"
+                @click.stop="goToEditProduct(item.record)"
                 class="text-xs font-semibold text-emerald-600 underline mt-0.5 bg-transparent border-0 p-0 cursor-pointer block ml-auto"
               >
-                Bán: {{ formatPrice(row.product?.base_unit?.selling_price ?? 0) }}
+                {{ t('inventory.sellPrefix') }} {{ item.sellingPriceFormatted }}
               </button>
               <div class="text-[11px] text-slate-400">
-                Vốn: {{ formatPrice(row.cost_price) }}
+                {{ t('inventory.costPrefix') }} {{ item.costPriceFormatted }}
               </div>
             </div>
           </div>
@@ -738,35 +714,35 @@ onMounted(async () => {
           <div class="space-y-1.5">
             <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                class="h-full rounded-full transition-all duration-300"
-                :class="getStockStatusInfo(row).barClass"
-                :style="{ width: `${getStockProgressPercent(row)}%` }"
+                class="h-full rounded-full"
+                :class="item.statusInfo.barClass"
+                :style="{ width: `${item.progressPercent}%` }"
               ></div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-500 gap-2" @click.stop>
               <button
                 type="button"
-                @click="openThresholdModal(row)"
+                @click="openThresholdModal(item.record)"
                 class="text-slate-500 hover:text-sky-600 bg-transparent border-0 p-0 cursor-pointer text-[11px]"
               >
-                Min: <strong>{{ formatNumber(row.min_stock) }}</strong> ·
-                Max: <strong>{{ row.max_stock !== null && row.max_stock !== undefined ? formatNumber(row.max_stock) : '∞' }}</strong>
+                Min: <strong>{{ item.minStockFormatted }}</strong> ·
+                Max: <strong>{{ item.maxStockFormatted }}</strong>
               </button>
               <div class="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  @click="goToEditProduct(row)"
+                  @click="goToEditProduct(item.record)"
                   class="text-slate-600 hover:text-sky-600 font-medium inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
                 >
-                  <EditOutlined /> Sửa SP
+                  <EditOutlined /> {{ t('inventory.editProductShort') }}
                 </button>
                 <button
-                  v-if="isNeedRestock(row)"
+                  v-if="item.needRestock"
                   type="button"
-                  @click="goToQuickPurchase(row)"
+                  @click="goToQuickPurchase(item.record)"
                   class="text-sky-600 font-semibold inline-flex items-center gap-1 bg-sky-50 px-2 py-0.5 rounded border border-sky-200 cursor-pointer"
                 >
-                  <AppstoreAddOutlined /> Nhập hàng
+                  <AppstoreAddOutlined /> {{ t('inventory.quickPurchaseBtn') }}
                 </button>
               </div>
             </div>
@@ -777,7 +753,7 @@ onMounted(async () => {
       <!-- Pagination -->
       <div class="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
         <span class="text-xs text-slate-500">
-          Hiển thị {{ formatNumber(inventories.length) }} / {{ formatNumber(pagination.total) }} mặt hàng
+          {{ t('inventory.showingCount', { count: inventories.length, total: pagination.total }) }}
         </span>
         <a-pagination
           v-model:current="pagination.current"

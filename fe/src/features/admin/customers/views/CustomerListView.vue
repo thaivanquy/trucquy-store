@@ -15,7 +15,6 @@ import { useCustomerStore } from '../stores/customerStore'
 import CustomerFormModal from '../components/CustomerFormModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
-import { formatPrice, formatNumber } from '@/utils/format'
 
 const toast = useToast()
 const { t } = useI18n()
@@ -291,7 +290,7 @@ onMounted(() => {
                     <MailOutlined class="text-slate-400 text-[11px]" />
                     <a :href="`mailto:${customer.email}`" class="hover:text-sky-600 hover:underline truncate max-w-[170px] inline-block">{{ customer.email }}</a>
                   </div>
-                  <span v-if="!customer.phone && !customer.email" class="text-slate-400">—</span>
+                  <span v-if="!customer.phone && !customer.email" class="text-slate-400"></span>
                 </div>
               </td>
 
@@ -308,7 +307,7 @@ onMounted(() => {
                 <div class="text-xs space-y-0.5 tabular-nums">
                   <div class="font-semibold text-amber-600 inline-flex items-center justify-end gap-1">
                     <GiftOutlined class="text-[11px]" />
-                    <span>{{ formatNumber(customer.points) }} đ</span>
+                    <span>{{ customer.points_formatted ?? '' }} đ</span>
                   </div>
                   <button
                     v-if="customer.debt > 0"
@@ -316,15 +315,15 @@ onMounted(() => {
                     @click="openEditModal(customer)"
                     class="block ml-auto text-rose-600 hover:underline font-medium cursor-pointer"
                   >
-                    {{ t('customer.debtShort') }}: {{ formatPrice(customer.debt) }}
+                    {{ t('customer.debtShort') }}: {{ customer.debt_formatted ?? '' }}
                   </button>
                 </div>
               </td>
 
               <td class="px-4 py-3.5 text-right whitespace-nowrap">
                 <div class="text-xs space-y-0.5 tabular-nums">
-                  <div class="font-bold text-slate-800">{{ formatPrice(customer.total_spent) }}</div>
-                  <div class="text-slate-400">{{ formatNumber(customer.total_orders) }} {{ t('customer.ordersUnit') }}</div>
+                  <div class="font-bold text-slate-800">{{ customer.total_spent_formatted ?? '' }}</div>
+                  <div class="text-slate-400">{{ customer.total_orders_formatted ?? '' }} {{ t('customer.ordersUnit') }}</div>
                 </div>
               </td>
 
@@ -437,14 +436,14 @@ onMounted(() => {
               </span>
               <span class="inline-flex items-center gap-1 text-amber-600 font-semibold shrink-0">
                 <GiftOutlined class="text-[10px]" />
-                {{ formatNumber(customer.points) }}
+                {{ customer.points_formatted ?? '' }}
               </span>
             </div>
             <div class="flex items-center gap-2 shrink-0 tabular-nums">
               <span v-if="customer.debt > 0" class="text-rose-600 font-medium">
-                {{ t('customer.debtShort') }}: {{ formatPrice(customer.debt) }}
+                {{ t('customer.debtShort') }}: {{ customer.debt_formatted ?? '' }}
               </span>
-              <strong class="text-slate-800">{{ formatPrice(customer.total_spent) }}</strong>
+              <strong class="text-slate-800">{{ customer.total_spent_formatted ?? '' }}</strong>
             </div>
           </div>
         </div>

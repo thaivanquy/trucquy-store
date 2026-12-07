@@ -39,7 +39,9 @@ export interface ProductUnitItem {
   conversion_rate: number
   is_base_unit: boolean
   cost_price: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   is_direct_sale?: boolean
   unit?: { id: number; name: string; code: string } | null
 }
@@ -71,9 +73,13 @@ export interface Product {
   unit_id?: number | null
   supplier_id?: number | null
   cost_price: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   stock_quantity: number
+  stock_quantity_formatted?: string
   min_stock: number
+  min_stock_formatted?: string
   image?: string | null
   description?: string | null
   is_active: boolean

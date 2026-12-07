@@ -12,6 +12,7 @@ export interface CustomerDebtItem {
   quantity: number
   unit_price: number
   total_price: number
+  total_price_formatted?: string
 }
 
 export interface CustomerDebtPayment {
@@ -40,8 +41,11 @@ export interface CustomerDebt {
   order_id?: number | null
   purchase_date: string
   total_amount: number
+  total_amount_formatted?: string
   paid_amount: number
+  paid_amount_formatted?: string
   remaining_amount: number
+  remaining_amount_formatted?: string
   status: DebtStatus
   note?: string | null
   customer?: CustomerDebtCustomer

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,33 @@ class OrderItem extends Model
         'discount_amount' => 'float',
         'total_price' => 'float',
     ];
+
+    protected $appends = [
+        'quantity_formatted',
+        'unit_price_formatted',
+        'discount_amount_formatted',
+        'total_price_formatted',
+    ];
+
+    public function getQuantityFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->quantity);
+    }
+
+    public function getUnitPriceFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->unit_price);
+    }
+
+    public function getDiscountAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->discount_amount);
+    }
+
+    public function getTotalPriceFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->total_price);
+    }
 
     public function order(): BelongsTo
     {

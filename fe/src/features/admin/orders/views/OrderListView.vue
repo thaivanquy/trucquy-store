@@ -18,8 +18,7 @@ import OrderDetailModal from '../components/OrderDetailModal.vue'
 import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
-import { formatPrice, formatNumber } from '@/utils/format'
-import { formatOrderDateTime, getOrderTypeColor, getPaymentMethodColor } from '../utils'
+import { getOrderTypeColor, getPaymentMethodColor } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -333,7 +332,7 @@ onMounted(async () => {
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap tabular-nums">
                 <span class="text-xs font-semibold text-slate-700">
-                  {{ formatNumber(order.total_items) }}
+                  {{ order.total_items_formatted ?? '' }}
                 </span>
                 <span class="text-xs text-slate-400 ml-0.5">{{ t('order.itemsUnit') }}</span>
               </td>
@@ -345,14 +344,14 @@ onMounted(async () => {
               </td>
 
               <td class="px-4 py-3.5 text-right whitespace-nowrap tabular-nums">
-                <div class="font-bold text-slate-800">{{ formatPrice(order.total_amount) }}</div>
+                <div class="font-bold text-slate-800">{{ order.total_amount_formatted ?? '' }}</div>
                 <div v-if="order.discount_amount > 0" class="text-[11px] text-rose-500">
-                  -{{ formatPrice(order.discount_amount) }}
+                  -{{ order.discount_amount_formatted ?? '' }}
                 </div>
               </td>
 
               <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500 tabular-nums">
-                {{ formatOrderDateTime(order.created_at) }}
+                {{ order.created_at_formatted ?? '' }}
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap" @click.stop>
@@ -413,14 +412,14 @@ onMounted(async () => {
             <div class="flex items-center gap-2 min-w-0 truncate">
               <span class="inline-flex items-center gap-1 text-slate-400 shrink-0">
                 <ClockCircleOutlined class="text-[10px]" />
-                {{ formatOrderDateTime(order.created_at) }}
+                {{ order.created_at_formatted ?? '' }}
               </span>
               <span class="text-slate-500 shrink-0">
-                • {{ formatNumber(order.total_items) }} {{ t('order.itemsUnit') }}
+                • {{ order.total_items_formatted ?? '' }} {{ t('order.itemsUnit') }}
               </span>
             </div>
             <strong class="text-xs text-sky-600 font-bold tabular-nums shrink-0">
-              {{ formatPrice(order.total_amount) }}
+              {{ order.total_amount_formatted ?? '' }}
             </strong>
           </div>
         </div>

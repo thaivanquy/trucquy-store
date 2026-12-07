@@ -19,7 +19,7 @@ import { productService } from '../services/productService'
 import { useCategoryStore } from '@/features/admin/categories/stores/categoryStore'
 import ProductFormModal from '../components/ProductFormModal.vue'
 import ProductDetailModal from '../components/ProductDetailModal.vue'
-import { formatPrice, calculateMargin, copyToClipboard } from '@/utils/format'
+import { calculateMargin, copyToClipboard } from '@/utils/format'
 import { optimizeImageUrl } from '@/utils/image'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
@@ -385,7 +385,7 @@ onMounted(async () => {
                 <span class="text-xs text-slate-400 block leading-tight">Giá bán</span>
                 <div class="flex items-baseline gap-1 flex-wrap">
                   <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                    {{ formatPrice(product.selling_price) }}
+                    {{ product.selling_price_formatted ?? '' }}
                   </span>
                   <span v-if="product.unit?.name" class="text-xs text-slate-500 font-medium">
                     / {{ product.unit.name }}
@@ -396,7 +396,7 @@ onMounted(async () => {
               <div v-if="product.cost_price > 0" class="text-right hidden xs:block">
                 <span class="text-xs text-slate-400 block leading-tight">Giá vốn</span>
                 <span class="text-xs font-semibold text-slate-600">
-                  {{ formatPrice(product.cost_price) }}
+                  {{ product.cost_price_formatted ?? '' }}
                 </span>
               </div>
             </div>
@@ -516,7 +516,7 @@ onMounted(async () => {
           </h4>
           <div class="flex items-center justify-between text-xs text-slate-500">
             <span>{{ t('product.codeSku', { code: selectedBarcodeProduct.code }) }}</span>
-            <span>{{ t('product.baseUnitTag') }}: <span class="font-semibold text-slate-700">{{ selectedBarcodeProduct.unit?.name || '---' }}</span></span>
+            <span>{{ t('product.baseUnitTag') }}: <span class="font-semibold text-slate-700">{{ selectedBarcodeProduct.unit?.name || '' }}</span></span>
           </div>
         </div>
 

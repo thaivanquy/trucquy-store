@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,33 @@ class CustomerDebt extends Model
         'paid_amount' => 'float',
         'remaining_amount' => 'float',
     ];
+
+    protected $appends = [
+        'total_amount_formatted',
+        'paid_amount_formatted',
+        'remaining_amount_formatted',
+        'purchase_date_formatted',
+    ];
+
+    public function getTotalAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->total_amount);
+    }
+
+    public function getPaidAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->paid_amount);
+    }
+
+    public function getRemainingAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->remaining_amount);
+    }
+
+    public function getPurchaseDateFormattedAttribute(): string
+    {
+        return FormatHelper::formatDate($this->purchase_date);
+    }
 
     public function customer(): BelongsTo
     {

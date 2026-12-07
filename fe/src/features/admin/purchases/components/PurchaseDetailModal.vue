@@ -11,12 +11,11 @@ import {
   UserOutlined,
 } from '@ant-design/icons-vue'
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
-import { formatNumber, formatPrice, priceInputFormatter, priceInputParser } from '@/utils/format'
+import { priceInputFormatter, priceInputParser, stripNumberCommas } from '@/utils/common'
 import { useToast } from '@/composables/useToast'
 import { purchaseService } from '../services/purchaseService'
 import type { Purchase } from '../types'
 import {
-  formatPurchaseDateTime,
   getPurchasePaymentLabel,
   getPurchaseStatusColor,
   getPurchaseStatusLabel,
@@ -69,7 +68,8 @@ function openPayForm() {
 
 async function handleConfirmPay() {
   if (!props.purchase) return
-  if (!payAmount.value || payAmount.value <= 0) {
+  const cleanAmount = stripNumberCommas(payAmount.value, 0)
+  if (!cleanAmount || cleanAmount <= 0) {
     toast.warning('Vui lòng nhập số tiền thanh toán lớn hơn 0')
     return
   }
@@ -77,7 +77,7 @@ async function handleConfirmPay() {
   isPaying.value = true
   try {
     const updated = await purchaseService.payPurchase(props.purchase.id, {
-      amount: payAmount.value,
+      amount: cleanAmount,
       payment_method: payMethod.value,
       payment_date: payDate.value,
       note: payNote.value.trim() || undefined,
@@ -171,8 +171,8 @@ async function handleCancel() {
           <a-tag v-if="purchase" :color="getPurchaseStatusColor(purchase.status)" class="!m-0">
             {{ getPurchaseStatusLabel(purchase.status) }}
           </a-tag>
-          <span v-if="purchase?.purchased_at || purchase?.created_at" class="text-xs font-normal text-slate-400">
-            • {{ formatPurchaseDateTime(purchase.purchased_at || purchase.created_at) }}
+          <span v-if="purchase?.purchased_at_formatted || purchase?.created_at_formatted" class="text-xs font-normal text-slate-400">
+            • {{ purchase.purchased_at_formatted ?? purchase.created_at_formatted ?? '' }}
           </span>
         </div>
         <AppCloseButton @click="handleClose" />
@@ -198,8 +198,8 @@ async function handleCancel() {
               {{ getPurchaseStatusLabel(purchase.status) }}
             </a-tag>
           </div>
-          <p v-if="purchase.purchased_at || purchase.created_at" class="text-[11px] text-slate-400 mt-0.5 mb-0">
-            {{ formatPurchaseDateTime(purchase.purchased_at || purchase.created_at) }}
+          <p v-if="purchase.purchased_at_formatted || purchase.created_at_formatted" class="text-[11px] text-slate-400 mt-0.5 mb-0">
+            {{ purchase.purchased_at_formatted ?? purchase.created_at_formatted ?? '' }}
           </p>
         </div>
         <AppCloseButton @click="handleClose" />
@@ -236,7 +236,7 @@ async function handleCancel() {
         <div class="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
           <div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-600">
             <span>Danh sách sản phẩm ({{ purchase.items?.length || 0 }} dòng)</span>
-            <span>Tổng SL: {{ formatNumber(purchase.total_items) }}</span>
+            <span>Tổng SL: {{ purchase.total_items_formatted ?? '' }}</span>
           </div>
 
           <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
@@ -253,12 +253,12 @@ async function handleCancel() {
                 <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-2">
                   <span v-if="item.product_code" class="font-mono">{{ item.product_code }}</span>
                   <span>
-                    {{ formatNumber(item.quantity) }} {{ item.unit_name || '' }} × {{ formatPrice(item.unit_price) }}
+                    {{ item.quantity_formatted ?? '' }} {{ item.unit_name || '' }} × {{ item.unit_price_formatted ?? '' }}
                   </span>
                 </div>
               </div>
               <div class="font-bold text-slate-800 shrink-0">
-                {{ formatPrice(item.total_price) }}
+                {{ item.total_price_formatted ?? '' }}
               </div>
             </div>
           </div>
@@ -268,27 +268,27 @@ async function handleCancel() {
         <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-1.5 text-xs sm:text-sm">
           <div class="flex justify-between text-slate-600">
             <span>Tổng tiền hàng</span>
-            <span class="font-semibold text-slate-800">{{ formatPrice(purchase.subtotal) }}</span>
+            <span class="font-semibold text-slate-800">{{ purchase.subtotal_formatted ?? '' }}</span>
           </div>
           <div v-if="purchase.discount_amount > 0" class="flex justify-between text-slate-600">
             <span>Giảm giá</span>
-            <span class="font-semibold text-rose-500">-{{ formatPrice(purchase.discount_amount) }}</span>
+            <span class="font-semibold text-rose-500">-{{ purchase.discount_amount_formatted ?? '' }}</span>
           </div>
           <div v-if="purchase.other_fee > 0" class="flex justify-between text-slate-600">
             <span>Chi phí khác</span>
-            <span class="font-semibold text-slate-800">{{ formatPrice(purchase.other_fee) }}</span>
+            <span class="font-semibold text-slate-800">{{ purchase.other_fee_formatted ?? '' }}</span>
           </div>
           <div class="border-t border-slate-100 pt-2 flex justify-between items-center">
             <span class="font-bold text-slate-800">Tổng thanh toán</span>
-            <span class="text-base sm:text-lg font-black text-sky-600">{{ formatPrice(purchase.total_amount) }}</span>
+            <span class="text-base sm:text-lg font-black text-sky-600">{{ purchase.total_amount_formatted ?? '' }}</span>
           </div>
           <div class="flex justify-between text-xs text-slate-500">
             <span>Đã trả NCC</span>
-            <span class="font-semibold text-emerald-600">{{ formatPrice(purchase.paid_amount) }}</span>
+            <span class="font-semibold text-emerald-600">{{ purchase.paid_amount_formatted ?? '' }}</span>
           </div>
           <div v-if="purchase.debt_amount > 0" class="flex justify-between text-xs text-amber-600 font-semibold">
             <span>Còn nợ NCC</span>
-            <span>{{ formatPrice(purchase.debt_amount) }}</span>
+            <span>{{ purchase.debt_amount_formatted ?? '' }}</span>
           </div>
           <div v-if="purchase.note" class="pt-2 border-t border-slate-100 text-xs text-slate-500">
             <span class="font-semibold text-slate-700">Ghi chú:</span> {{ purchase.note }}
@@ -365,13 +365,13 @@ async function handleCancel() {
             >
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-semibold text-slate-800">{{ formatPurchaseDateTime(pay.payment_date || pay.created_at) }}</span>
+                  <span class="font-semibold text-slate-800">{{ pay.payment_date_formatted ?? '' }}</span>
                   <span class="text-slate-500">{{ getPurchasePaymentLabel(pay.payment_method) }}</span>
                   <span v-if="pay.staff_name" class="text-slate-400">• {{ pay.staff_name }}</span>
                 </div>
                 <div v-if="pay.note" class="text-[11px] text-slate-500 italic mt-0.5 truncate">{{ pay.note }}</div>
               </div>
-              <span class="font-bold text-emerald-600 shrink-0">-{{ formatPrice(pay.amount) }}</span>
+              <span class="font-bold text-emerald-600 shrink-0">-{{ pay.amount_formatted ?? '' }}</span>
             </div>
           </div>
         </div>

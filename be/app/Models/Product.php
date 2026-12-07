@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,6 +39,10 @@ class Product extends Model
         'cost_price',
         'stock_quantity',
         'min_stock',
+        'selling_price_formatted',
+        'cost_price_formatted',
+        'stock_quantity_formatted',
+        'min_stock_formatted',
         'unit',
         'supplier',
     ];
@@ -97,6 +102,26 @@ class Product extends Model
     public function getMinStockAttribute(): float
     {
         return (float) ($this->inventory?->min_stock ?? 5);
+    }
+
+    public function getSellingPriceFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->selling_price);
+    }
+
+    public function getCostPriceFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->cost_price);
+    }
+
+    public function getStockQuantityFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->stock_quantity);
+    }
+
+    public function getMinStockFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->min_stock);
     }
 
     public function getUnitAttribute(): ?array

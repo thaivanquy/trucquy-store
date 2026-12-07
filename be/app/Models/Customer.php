@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,33 @@ class Customer extends Model
         'ward_id' => 'integer',
         'date_of_birth' => 'date:Y-m-d',
     ];
+
+    protected $appends = [
+        'debt_formatted',
+        'total_spent_formatted',
+        'points_formatted',
+        'total_orders_formatted',
+    ];
+
+    public function getDebtFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->debt);
+    }
+
+    public function getTotalSpentFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->total_spent);
+    }
+
+    public function getPointsFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->points);
+    }
+
+    public function getTotalOrdersFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->total_orders);
+    }
 
     public function province(): BelongsTo
     {

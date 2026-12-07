@@ -3,9 +3,11 @@ import { computed, ref } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { CheckOutlined, PhoneOutlined, SearchOutlined, ShopOutlined } from '@ant-design/icons-vue'
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
+import { useI18n } from '@/i18n'
 import { usePurchaseStore } from '../stores/purchaseStore'
 import type { PurchaseSupplier } from '../types'
 
+const { t } = useI18n()
 const purchaseStore = usePurchaseStore()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
@@ -36,7 +38,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
     v-model:open="purchaseStore.isSupplierModalOpen"
     :footer="null"
     :width="520"
-    title="Chọn nhà cung cấp"
+    :title="t('purchase.selectSupplierModalTitle')"
     centered
   >
     <div class="space-y-3 pt-1">
@@ -44,7 +46,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
         v-model:value="search"
         allow-clear
         size="large"
-        placeholder="Tìm tên, mã hoặc SĐT nhà cung cấp..."
+        :placeholder="t('purchase.supplierSearchPlaceholder')"
         class="!rounded-xl"
       >
         <template #prefix><SearchOutlined class="text-slate-400" /></template>
@@ -56,7 +58,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
           @click="selectSupplier(null)"
           class="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between transition-colors cursor-pointer bg-transparent border-0"
         >
-          <span class="text-sm font-semibold text-slate-600">Không chọn nhà cung cấp</span>
+          <span class="text-sm font-semibold text-slate-600">{{ t('purchase.noSupplierOption') }}</span>
           <CheckOutlined v-if="!purchaseStore.selectedSupplierId" class="text-sky-500" />
         </button>
 
@@ -81,7 +83,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
         </button>
 
         <div v-if="filteredSuppliers.length === 0" class="p-6 text-center text-sm text-slate-400">
-          Không tìm thấy nhà cung cấp phù hợp
+          {{ t('purchase.noSupplierFound') }}
         </div>
       </div>
     </div>
@@ -104,7 +106,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
       <div class="px-4 py-3 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <ShopOutlined class="text-sky-500" />
-          <span class="text-sm font-bold text-slate-800">Chọn nhà cung cấp</span>
+          <span class="text-sm font-bold text-slate-800">{{ t('purchase.selectSupplierModalTitle') }}</span>
         </div>
         <AppCloseButton @click="purchaseStore.isSupplierModalOpen = false" />
       </div>
@@ -114,7 +116,7 @@ function selectSupplier(supplier: PurchaseSupplier | null) {
           v-model:value="search"
           allow-clear
           size="large"
-          placeholder="Tìm tên, mã hoặc SĐT..."
+          :placeholder="t('purchase.supplierSearchShortPlaceholder')"
           class="!rounded-xl"
         >
           <template #prefix><SearchOutlined class="text-slate-400" /></template>

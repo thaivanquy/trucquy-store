@@ -4,7 +4,9 @@ export interface PosProductUnit {
   unit_name?: string
   conversion_rate: number
   cost_price?: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   barcode?: string | null
 }
 
@@ -18,8 +20,11 @@ export interface PosProduct {
   unit_id?: number | null
   unit_name?: string
   cost_price: number
+  cost_price_formatted?: string
   selling_price: number
+  selling_price_formatted?: string
   stock_quantity: number
+  stock_quantity_formatted?: string
   image?: string | null
   description?: string | null
   is_active?: boolean

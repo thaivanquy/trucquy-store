@@ -329,7 +329,7 @@ async function handleSubmit() {
                   </span>
                 </div>
                 <p class="text-sm sm:text-base font-bold text-slate-900 truncate mt-1">
-                  {{ form.name || '—' }}
+                  {{ form.name || '' }}
                 </p>
               </div>
             </div>
@@ -349,17 +349,17 @@ async function handleSubmit() {
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('supplier.phoneLabel') }}</span>
               <a v-if="form.phone" :href="`tel:${form.phone}`" class="font-semibold text-sky-600 text-right">{{ form.phone }}</a>
-              <span v-else class="text-slate-400">—</span>
+              <span v-else class="text-slate-400"></span>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('supplier.emailLabel') }}</span>
               <a v-if="form.email" :href="`mailto:${form.email}`" class="font-medium text-sky-600 text-right truncate">{{ form.email }}</a>
-              <span v-else class="text-slate-400">—</span>
+              <span v-else class="text-slate-400"></span>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('supplier.contactPersonLabel') }}</span>
               <span class="font-medium text-slate-800 text-right">
-                {{ [form.contact_person, form.contact_phone].filter(Boolean).join(' • ') || '—' }}
+                {{ [form.contact_person, form.contact_phone].filter(Boolean).join(' • ') || '' }}
               </span>
             </div>
             <div class="px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
@@ -372,7 +372,7 @@ async function handleSubmit() {
                     selectedProvince?.name || props.supplier?.province?.name,
                   ]
                     .filter(Boolean)
-                    .join(', ') || '—'
+                    .join(', ') || ''
                 }}
               </span>
             </div>
@@ -392,16 +392,16 @@ async function handleSubmit() {
               <span class="text-slate-500 shrink-0">{{ t('supplier.bankNameLabel') }}</span>
               <div class="flex items-center gap-1.5 min-w-0">
                 <img v-if="selectedBank?.logo" :src="selectedBank.logo" class="w-4 h-4 object-contain rounded shrink-0" alt="logo" />
-                <span class="font-medium text-slate-800 truncate">{{ form.bank_name || '—' }}</span>
+                <span class="font-medium text-slate-800 truncate">{{ form.bank_name || '' }}</span>
               </div>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('supplier.bankAccountLabel') }}</span>
-              <span class="font-mono font-bold text-sky-700">{{ form.bank_account || '—' }}</span>
+              <span class="font-mono font-bold text-sky-700">{{ form.bank_account || '' }}</span>
             </div>
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
               <span class="text-slate-500 shrink-0">{{ t('supplier.bankAccountNameLabel') }}</span>
-              <span class="font-semibold text-slate-800 uppercase text-xs">{{ form.bank_account_name || '—' }}</span>
+              <span class="font-semibold text-slate-800 uppercase text-xs">{{ form.bank_account_name || '' }}</span>
             </div>
           </div>
         </div>

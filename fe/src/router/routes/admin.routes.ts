@@ -107,7 +107,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Danh sách tồn kho',
           requiresAuth: true,
-          breadcrumbs: [{ title: 'Kho hàng' }, { title: 'Danh sách tồn kho' }],
+          breadcrumbs: ['admin.inventoryAndPurchase', 'admin.inventoryList'],
         },
       },
       {
@@ -117,7 +117,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Lịch sử nhập kho',
           requiresAuth: true,
-          breadcrumbs: [{ title: 'Nhập hàng' }, { title: 'Lịch sử nhập kho' }],
+          breadcrumbs: ['admin.inventoryAndPurchase', 'admin.purchaseHistory'],
         },
       },
       {
@@ -127,7 +127,7 @@ export const adminRoutes: RouteRecordRaw[] = [
         meta: {
           title: 'Tạo phiếu nhập kho',
           requiresAuth: true,
-          breadcrumbs: [{ title: 'Nhập hàng' }, { title: 'Tạo phiếu nhập kho' }],
+          breadcrumbs: ['admin.inventoryAndPurchase', 'admin.purchaseCreate'],
           noPadding: true,
           noScroll: true,
         },

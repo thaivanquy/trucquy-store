@@ -249,7 +249,7 @@ onMounted(() => {
                     <MailOutlined class="text-slate-400 text-[11px]" />
                     <a :href="`mailto:${supplier.email}`" class="hover:text-sky-600 hover:underline truncate max-w-[170px] inline-block">{{ supplier.email }}</a>
                   </div>
-                  <span v-if="!supplier.phone && !supplier.email" class="text-slate-400">—</span>
+                  <span v-if="!supplier.phone && !supplier.email" class="text-slate-400"></span>
                 </div>
               </td>
 
@@ -257,13 +257,13 @@ onMounted(() => {
                 <div v-if="supplier.bank_account || supplier.bank_name" class="text-xs space-y-0.5">
                   <div class="font-mono font-medium text-slate-800 flex items-center gap-1">
                     <BankOutlined class="text-amber-500 text-[11px]" />
-                    <span>{{ supplier.bank_account || '—' }}</span>
+                    <span>{{ supplier.bank_account || '' }}</span>
                   </div>
                   <div class="text-slate-400 truncate max-w-[160px]" :title="supplier.bank_name || ''">
-                    {{ supplier.bank_name || '—' }}
+                    {{ supplier.bank_name || '' }}
                   </div>
                 </div>
-                <span v-else class="text-xs text-slate-400">—</span>
+                <span v-else class="text-xs text-slate-400"></span>
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap">

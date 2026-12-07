@@ -432,18 +432,18 @@ async function handleLogout() {
 
             <a-sub-menu key="sub-purchases">
               <template #icon><DatabaseOutlined /></template>
-              <template #title>Kho &amp; Nhập hàng</template>
+              <template #title>{{ t('admin.inventoryAndPurchase') }}</template>
               <a-menu-item key="inventory-list">
                 <template #icon><DatabaseOutlined /></template>
-                <span>Danh sách tồn kho</span>
+                <span>{{ t('admin.inventoryList') }}</span>
               </a-menu-item>
               <a-menu-item key="purchases-create">
                 <template #icon><AppstoreAddOutlined /></template>
-                <span>Nhập kho</span>
+                <span>{{ t('admin.purchaseCreate') }}</span>
               </a-menu-item>
               <a-menu-item key="purchases">
                 <template #icon><FileTextOutlined /></template>
-                <span>Lịch sử nhập kho</span>
+                <span>{{ t('admin.purchaseHistory') }}</span>
               </a-menu-item>
             </a-sub-menu>
 
@@ -1034,7 +1034,7 @@ async function handleLogout() {
                   :class="selectedKeys[0] === 'inventory-list' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
                 >
                   <DatabaseOutlined class="text-lg" />
-                  <span class="text-[11px] font-medium text-center leading-tight">Tồn kho</span>
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.stockShort') }}</span>
                 </button>
                 <button
                   type="button"
@@ -1043,7 +1043,7 @@ async function handleLogout() {
                   :class="selectedKeys[0] === 'purchases-create' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
                 >
                   <AppstoreAddOutlined class="text-lg" />
-                  <span class="text-[11px] font-medium text-center leading-tight">Nhập kho</span>
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.purchaseCreate') }}</span>
                 </button>
                 <button
                   type="button"
@@ -1052,7 +1052,7 @@ async function handleLogout() {
                   :class="selectedKeys[0] === 'purchases' ? 'bg-sky-50 border-sky-200 text-sky-600' : 'bg-slate-50 border-slate-100 text-slate-700 hover:bg-slate-100'"
                 >
                   <FileTextOutlined class="text-lg" />
-                  <span class="text-[11px] font-medium text-center leading-tight">Lịch sử nhập</span>
+                  <span class="text-[11px] font-medium text-center leading-tight">{{ t('admin.purchaseHistoryShort') }}</span>
                 </button>
               </div>
             </div>

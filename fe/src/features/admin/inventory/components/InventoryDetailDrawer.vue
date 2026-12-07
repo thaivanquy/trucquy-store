@@ -12,7 +12,7 @@ import {
   ShoppingCartOutlined,
   SwapOutlined,
 } from '@ant-design/icons-vue'
-import { formatNumber, formatPrice } from '@/utils/format'
+import { useI18n } from '@/i18n'
 import { inventoryService } from '../services/inventoryService'
 import type { InventoryDetailResponse, InventoryRecord } from '../types'
 
@@ -27,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 const drawerWidth = computed(() => {
@@ -63,40 +64,11 @@ const stockStatus = computed(() => {
   const min = Number(inv.min_stock || 0)
   const max = inv.max_stock !== null && inv.max_stock !== undefined ? Number(inv.max_stock) : null
 
-  if (qty <= 0) return { label: 'Hết hàng', color: 'red' }
-  if (qty <= min) return { label: 'Sắp hết', color: 'orange' }
-  if (max !== null && qty > max) return { label: 'Vượt định mức', color: 'purple' }
-  return { label: 'Còn hàng', color: 'green' }
+  if (qty <= 0) return { label: t('inventory.statusOutOfStock'), color: 'red' }
+  if (qty <= min) return { label: t('inventory.statusLowStock'), color: 'orange' }
+  if (max !== null && qty > max) return { label: t('inventory.statusOverStock'), color: 'purple' }
+  return { label: t('inventory.statusInStock'), color: 'green' }
 })
-
-function formatDateTime(val?: string | null): string {
-  if (!val) return ''
-  const d = new Date(val)
-  if (Number.isNaN(d.getTime())) return val
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  const mo = String(d.getMonth() + 1).padStart(2, '0')
-  const yyyy = d.getFullYear()
-  return `${hh}:${mm} ${dd}-${mo}-${yyyy}`
-}
-
-function getConvertedStockText(rate: number, unitName = ''): string {
-  const qty = Number(currentInventory.value?.quantity || 0)
-  if (qty <= 0 || rate <= 0) return '0'
-  if (rate <= 1) return `${formatNumber(qty)} ${baseUnitName.value}`.trim()
-
-  const whole = Math.floor(qty / rate)
-  const remainder = Math.round((qty - whole * rate) * 100) / 100
-
-  if (whole <= 0) {
-    return `0 ${unitName}`.trim()
-  }
-  if (remainder > 0) {
-    return `${formatNumber(whole)} ${unitName} + ${formatNumber(remainder)} ${baseUnitName.value}`.trim()
-  }
-  return `${formatNumber(whole)} ${unitName}`.trim()
-}
 
 async function fetchDetail(id: number) {
   isLoading.value = true
@@ -194,7 +166,7 @@ function goToOrderDetail(orderId: number) {
       <!-- Header -->
       <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200/80 bg-white shrink-0">
         <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate !mb-0">
-          Chi tiết tồn kho
+          {{ t('inventory.detailTitle') }}
         </h3>
         <AppCloseButton @click="handleClose" />
       </div>
@@ -243,36 +215,32 @@ function goToOrderDetail(orderId: number) {
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 text-xs">
               <div class="bg-slate-50 rounded-xl p-2.5">
-                <div class="text-slate-400">Tồn hiện tại</div>
+                <div class="text-slate-400">{{ t('inventory.currentStockLabel').replace(':', '') }}</div>
                 <div class="font-black text-sm text-slate-800 mt-0.5">
-                  {{ formatNumber(currentInventory.quantity) }} {{ baseUnitName }}
+                  {{ currentInventory.quantity_formatted ?? '' }} {{ baseUnitName }}
                 </div>
               </div>
               <div class="bg-slate-50 rounded-xl p-2.5">
-                <div class="text-slate-400">Định mức</div>
+                <div class="text-slate-400">{{ t('inventory.thresholdsShort') }}</div>
                 <button
                   type="button"
                   @click="handleOpenThreshold"
                   class="font-bold text-sm text-sky-600 underline hover:text-sky-700 mt-0.5 bg-transparent border-0 p-0 cursor-pointer"
                 >
-                  {{ formatNumber(currentInventory.min_stock) }} /
-                  {{
-                    currentInventory.max_stock !== null && currentInventory.max_stock !== undefined
-                      ? formatNumber(currentInventory.max_stock)
-                      : '∞'
-                  }}
+                  {{ currentInventory.min_stock_formatted ?? '' }} /
+                  {{ currentInventory.max_stock_formatted ?? '' }}
                 </button>
               </div>
               <div class="bg-slate-50 rounded-xl p-2.5">
-                <div class="text-slate-400">Giá vốn</div>
+                <div class="text-slate-400">{{ t('inventory.colCostPrice') }}</div>
                 <div class="font-bold text-sm text-slate-700 mt-0.5">
-                  {{ formatPrice(currentInventory.cost_price) }}
+                  {{ currentInventory.cost_price_formatted ?? '' }}
                 </div>
               </div>
               <div class="bg-slate-50 rounded-xl p-2.5">
-                <div class="text-slate-400">Giá bán</div>
+                <div class="text-slate-400">{{ t('inventory.colSellingPrice') }}</div>
                 <div class="font-bold text-sm text-emerald-600 mt-0.5">
-                  {{ formatPrice(product?.base_unit?.selling_price ?? 0) }}
+                  {{ currentInventory.selling_price_formatted ?? '' }}
                 </div>
               </div>
             </div>
@@ -282,22 +250,22 @@ function goToOrderDetail(orderId: number) {
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
             <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wide">
               <SwapOutlined class="text-sky-500" />
-              <span>Quy đổi theo đơn vị tính</span>
+              <span>{{ t('inventory.unitConversionTitle') }}</span>
             </div>
 
             <div v-if="sortedUnits.length === 0" class="text-xs text-slate-400 py-2">
-              Chưa có thông tin đơn vị quy đổi
+              {{ t('inventory.noUnits') }}
             </div>
 
             <div v-else class="overflow-x-auto border border-slate-100 rounded-xl">
               <table class="w-full text-xs">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-100 text-slate-500">
-                    <th class="px-3 py-2 text-left font-semibold">Đơn vị</th>
-                    <th class="px-3 py-2 text-left font-semibold">Mã vạch</th>
-                    <th class="px-3 py-2 text-right font-semibold">Giá vốn</th>
-                    <th class="px-3 py-2 text-right font-semibold">Giá bán</th>
-                    <th class="px-3 py-2 text-right font-semibold">Tồn quy đổi</th>
+                    <th class="px-3 py-2 text-left font-semibold">{{ t('inventory.colUnit') }}</th>
+                    <th class="px-3 py-2 text-left font-semibold">{{ t('inventory.colBarcode') }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ t('inventory.colCostPrice') }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ t('inventory.colSellingPrice') }}</th>
+                    <th class="px-3 py-2 text-right font-semibold">{{ t('inventory.colConvertedStock') }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -308,23 +276,23 @@ function goToOrderDetail(orderId: number) {
                         v-if="u.is_base_unit"
                         class="ml-1 text-[10px] font-semibold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded"
                       >
-                        Cơ bản
+                        {{ t('inventory.baseUnitBadge') }}
                       </span>
                       <span v-else class="ml-1 text-[11px] text-slate-400">
-                        (x{{ formatNumber(u.conversion_rate) }} {{ baseUnitName }})
+                        (x{{ u.conversion_rate_formatted ?? '' }} {{ baseUnitName }})
                       </span>
                     </td>
                     <td class="px-3 py-2 font-mono text-slate-500 whitespace-nowrap">
                       {{ u.barcode || '' }}
                     </td>
                     <td class="px-3 py-2 text-right text-slate-700 whitespace-nowrap">
-                      {{ formatPrice(u.cost_price) }}
+                      {{ u.cost_price_formatted ?? '' }}
                     </td>
                     <td class="px-3 py-2 text-right font-semibold text-emerald-600 whitespace-nowrap">
-                      {{ formatPrice(u.selling_price) }}
+                      {{ u.selling_price_formatted ?? '' }}
                     </td>
                     <td class="px-3 py-2 text-right font-bold text-slate-800 whitespace-nowrap">
-                      {{ getConvertedStockText(Number(u.conversion_rate || 1), u.unit?.name || '') }}
+                      {{ u.converted_stock_text ?? '' }}
                     </td>
                   </tr>
                 </tbody>
@@ -338,12 +306,12 @@ function goToOrderDetail(orderId: number) {
             <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2">
               <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wide">
                 <AppstoreAddOutlined class="text-sky-500" />
-                <span>Nhập hàng gần nhất</span>
+                <span>{{ t('inventory.lastPurchaseTitle') }}</span>
               </div>
 
               <div v-if="detail?.last_purchase" class="space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Mã phiếu:</span>
+                  <span class="text-slate-400">{{ t('inventory.purchaseCodeLabel') }}</span>
                   <button
                     type="button"
                     @click="goToPurchaseDetail(detail.last_purchase.purchase_id)"
@@ -353,28 +321,28 @@ function goToOrderDetail(orderId: number) {
                   </button>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Ngày nhập:</span>
-                  <span class="text-slate-700 font-medium">{{ formatDateTime(detail.last_purchase.purchased_at) }}</span>
+                  <span class="text-slate-400">{{ t('inventory.purchaseDateLabel') }}</span>
+                  <span class="text-slate-700 font-medium">{{ detail.last_purchase.purchased_at_formatted ?? '' }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Số lượng:</span>
+                  <span class="text-slate-400">{{ t('inventory.quantityLabel') }}</span>
                   <span class="font-bold text-slate-800">
-                    {{ formatNumber(detail.last_purchase.quantity) }} {{ detail.last_purchase.unit_name || '' }}
+                    {{ detail.last_purchase.quantity_formatted ?? '' }} {{ detail.last_purchase.unit_name || '' }}
                   </span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Giá nhập:</span>
+                  <span class="text-slate-400">{{ t('inventory.importPriceLabel') }}</span>
                   <span class="font-semibold text-slate-800">
-                    {{ formatPrice(detail.last_purchase.unit_price) }}
+                    {{ detail.last_purchase.unit_price_formatted ?? '' }}
                   </span>
                 </div>
                 <div v-if="detail.last_purchase.supplier_name" class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Nhà CC:</span>
+                  <span class="text-slate-400">{{ t('inventory.supplierLabel') }}</span>
                   <span class="text-slate-700 truncate max-w-[160px]">{{ detail.last_purchase.supplier_name }}</span>
                 </div>
               </div>
               <div v-else class="text-xs text-slate-400 py-2">
-                Chưa có lịch sử nhập kho
+                {{ t('inventory.noPurchaseHistory') }}
               </div>
             </div>
 
@@ -382,26 +350,26 @@ function goToOrderDetail(orderId: number) {
             <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2">
               <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wide">
                 <ShoppingCartOutlined class="text-emerald-500" />
-                <span>Bán hàng &amp; Tiêu thụ</span>
+                <span>{{ t('inventory.salesConsumptionTitle') }}</span>
               </div>
 
               <div class="space-y-1.5 text-xs">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Bán 7 ngày qua:</span>
+                  <span class="text-slate-400">{{ t('inventory.sold7DaysLabel') }}</span>
                   <span class="font-bold text-slate-800">
-                    {{ formatNumber(detail?.sales_summary?.sold_7_days ?? 0) }} {{ baseUnitName }}
+                    {{ detail?.sales_summary?.sold_7_days_formatted ?? '' }} {{ baseUnitName }}
                   </span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-slate-400">Bán 30 ngày qua:</span>
+                  <span class="text-slate-400">{{ t('inventory.sold30DaysLabel') }}</span>
                   <span class="font-bold text-emerald-600">
-                    {{ formatNumber(detail?.sales_summary?.sold_30_days ?? 0) }} {{ baseUnitName }}
+                    {{ detail?.sales_summary?.sold_30_days_formatted ?? '' }} {{ baseUnitName }}
                   </span>
                 </div>
                 <div class="pt-1.5 border-t border-slate-100">
                   <template v-if="detail?.sales_summary?.last_sale">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-slate-400">Đơn gần nhất:</span>
+                      <span class="text-slate-400">{{ t('inventory.lastOrderLabel') }}</span>
                       <button
                         type="button"
                         @click="goToOrderDetail(detail.sales_summary.last_sale.order_id)"
@@ -411,20 +379,20 @@ function goToOrderDetail(orderId: number) {
                       </button>
                     </div>
                     <div class="flex items-center justify-between gap-2 mt-1">
-                      <span class="text-slate-400">Ngày bán:</span>
+                      <span class="text-slate-400">{{ t('inventory.saleDateLabel') }}</span>
                       <span class="text-slate-600">
-                        {{ formatDateTime(detail.sales_summary.last_sale.sold_at) }}
+                        {{ detail.sales_summary.last_sale.sold_at_formatted ?? '' }}
                       </span>
                     </div>
                     <div class="flex items-center justify-between gap-2 mt-1">
-                      <span class="text-slate-400">Số lượng:</span>
+                      <span class="text-slate-400">{{ t('inventory.quantityLabel') }}</span>
                       <span class="font-semibold text-slate-800">
-                        {{ formatNumber(detail.sales_summary.last_sale.quantity) }}
+                        {{ detail.sales_summary.last_sale.quantity_formatted ?? '' }}
                         {{ detail.sales_summary.last_sale.unit_name || '' }}
                       </span>
                     </div>
                   </template>
-                  <div v-else class="text-slate-400">Chưa có đơn bán nào</div>
+                  <div v-else class="text-slate-400">{{ t('inventory.noSalesHistory') }}</div>
                 </div>
               </div>
             </div>
@@ -434,11 +402,11 @@ function goToOrderDetail(orderId: number) {
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
             <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wide">
               <ShopOutlined class="text-amber-500" />
-              <span>Nhà cung cấp</span>
+              <span>{{ t('inventory.suppliersTitle') }}</span>
             </div>
 
             <div v-if="suppliers.length === 0" class="text-xs text-slate-400 py-1">
-              Chưa liên kết nhà cung cấp
+              {{ t('inventory.noSuppliers') }}
             </div>
 
             <div v-else class="space-y-2">
@@ -456,14 +424,14 @@ function goToOrderDetail(orderId: number) {
                       v-if="ps.is_default"
                       class="inline-block mt-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"
                     >
-                      Mặc định
+                      {{ t('inventory.defaultBadge') }}
                     </span>
                   </div>
 
                   <div v-if="ps.purchase_price > 0" class="text-right shrink-0">
-                    <div class="text-[11px] text-slate-400">Giá nhập</div>
+                    <div class="text-[11px] text-slate-400">{{ t('inventory.importPriceLabel').replace(':', '') }}</div>
                     <div class="font-bold text-sm text-slate-800 tabular-nums">
-                      {{ formatPrice(ps.purchase_price) }}
+                      {{ ps.purchase_price_formatted ?? '' }}
                     </div>
                   </div>
                 </div>
@@ -473,7 +441,7 @@ function goToOrderDetail(orderId: number) {
                   class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-slate-500"
                 >
                   <span v-if="ps.supplier?.contact_person">
-                    Liên hệ: <strong class="text-slate-700">{{ ps.supplier.contact_person }}</strong>
+                    {{ t('inventory.contactLabel') }} <strong class="text-slate-700">{{ ps.supplier.contact_person }}</strong>
                   </span>
                   <a
                     v-if="ps.supplier?.phone || ps.supplier?.contact_phone"
@@ -498,7 +466,7 @@ function goToOrderDetail(orderId: number) {
           class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
         >
           <EditOutlined />
-          <span>Chỉnh sửa SP</span>
+          <span>{{ t('inventory.editProductBtn') }}</span>
         </button>
 
         <div class="flex items-center gap-2 ml-auto">
@@ -507,7 +475,7 @@ function goToOrderDetail(orderId: number) {
             @click="handleClose"
             class="px-4 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none"
           >
-            Đóng
+            {{ t('inventory.closeBtn') }}
           </button>
           <button
             type="button"
@@ -515,7 +483,7 @@ function goToOrderDetail(orderId: number) {
             class="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs sm:text-sm font-semibold shadow-xs transition-all cursor-pointer border-0 select-none"
           >
             <AppstoreAddOutlined />
-            <span>Nhập hàng</span>
+            <span>{{ t('inventory.quickPurchaseBtn') }}</span>
           </button>
         </div>
       </div>

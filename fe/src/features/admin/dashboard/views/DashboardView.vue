@@ -24,7 +24,6 @@ import {
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/features/admin/auth/stores/authStore'
 import { useToast } from '@/composables/useToast'
-import { formatNumber, formatPrice } from '@/utils/format'
 import { useDashboardStore } from '../stores/dashboardStore'
 import RevenueChart from '../components/RevenueChart.vue'
 import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
@@ -222,7 +221,7 @@ const orderColumns = computed(() => [
                 {{ revenueTitle }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                {{ formatPrice(summary?.revenue ?? 0) }}
+                {{ summary?.revenue_formatted ?? '' }}
               </div>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-500 text-sm sm:text-xl shadow-xs shrink-0">
@@ -242,7 +241,7 @@ const orderColumns = computed(() => [
               <span class="text-slate-400 truncate hidden sm:inline">{{ periodComparisonLabel }}</span>
             </div>
             <span class="text-slate-500 font-medium hidden xl:inline shrink-0">
-              {{ t('dashboard.profitLabel', { amount: formatPrice(summary?.profit ?? 0) }) }}
+              {{ t('dashboard.profitLabel', { amount: summary?.profit_formatted ?? '' }) }}
             </span>
           </div>
         </a-card>
@@ -257,7 +256,7 @@ const orderColumns = computed(() => [
                 {{ t('admin.orders') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                {{ formatNumber(summary?.orders_count ?? 0) }}
+                {{ summary?.orders_count_formatted ?? '' }}
                 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.ordersUnit') }}</span>
               </div>
             </div>
@@ -268,7 +267,7 @@ const orderColumns = computed(() => [
           <div class="flex items-center justify-between gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
             <span class="text-slate-500 truncate flex items-center gap-1">
               <CalculatorOutlined class="text-cyan-600" />
-              {{ t('dashboard.avgOrderLabel', { amount: formatPrice(summary?.avg_order_value ?? 0) }) }}
+              {{ t('dashboard.avgOrderLabel', { amount: summary?.avg_order_value_formatted ?? '' }) }}
             </span>
             <span
               class="font-semibold flex items-center gap-0.5 shrink-0"
@@ -289,9 +288,9 @@ const orderColumns = computed(() => [
                 {{ t('admin.products') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                {{ formatNumber(summary?.active_products_count ?? 0) }}
+                {{ summary?.active_products_count_formatted ?? '' }}
                 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">
-                  / {{ formatNumber(summary?.total_products_count ?? 0) }}
+                  / {{ summary?.total_products_count_formatted ?? '' }}
                 </span>
               </div>
             </div>
@@ -321,7 +320,7 @@ const orderColumns = computed(() => [
                 {{ t('admin.customers') }}
               </p>
               <div class="text-base sm:text-2xl font-black text-slate-800 leading-none truncate">
-                {{ formatNumber(summary?.customers_in_period ?? 0) }}
+                {{ summary?.customers_in_period_formatted ?? '' }}
                 <span class="text-[11px] sm:text-sm font-semibold text-slate-500">{{ t('admin.buyersUnit') }}</span>
               </div>
             </div>
@@ -331,7 +330,7 @@ const orderColumns = computed(() => [
           </div>
           <div class="flex items-center gap-1.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 text-[11px] sm:text-xs">
             <span class="text-slate-500 truncate">
-              {{ t('dashboard.totalCustomersBought', { count: formatNumber(summary?.total_customers ?? 0) }) }}
+              {{ t('dashboard.totalCustomersBought', { count: summary?.total_customers_formatted ?? '' }) }}
             </span>
           </div>
         </a-card>
@@ -450,7 +449,7 @@ const orderColumns = computed(() => [
                       {{ formatPaymentMethod(order.payment_method) }}
                     </a-tag>
                   </div>
-                  <span class="font-bold text-sky-600 text-xs shrink-0">{{ formatPrice(order.total_amount) }}</span>
+                  <span class="font-bold text-sky-600 text-xs shrink-0">{{ order.total_amount_formatted ?? '' }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                   <span class="truncate">
@@ -484,11 +483,11 @@ const orderColumns = computed(() => [
                   <div class="min-w-0">
                     <div class="text-xs font-semibold text-slate-800 truncate">{{ prod.name }}</div>
                     <div class="text-[10px] text-slate-400 truncate">
-                      {{ prod.code }} • {{ t('dashboard.soldCount', { count: formatNumber(prod.quantity_sold) }) }}
+                      {{ prod.code }} • {{ t('dashboard.soldCount', { count: prod.quantity_sold_formatted ?? '' }) }}
                     </div>
                   </div>
                 </div>
-                <div class="text-xs font-bold text-sky-600 shrink-0">{{ formatPrice(prod.revenue) }}</div>
+                <div class="text-xs font-bold text-sky-600 shrink-0">{{ prod.revenue_formatted ?? '' }}</div>
               </div>
             </div>
           </div>
@@ -502,7 +501,7 @@ const orderColumns = computed(() => [
               <div v-for="cat in stats.category_sales" :key="cat.name" class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                 <div class="flex items-center justify-between text-xs mb-1 gap-2">
                   <span class="font-semibold text-slate-700 truncate">{{ cat.name }}</span>
-                  <span class="font-bold text-slate-900 shrink-0">{{ formatPrice(cat.amount) }}</span>
+                  <span class="font-bold text-slate-900 shrink-0">{{ cat.amount_formatted ?? '' }}</span>
                 </div>
                 <a-progress
                   :percent="cat.percent"
@@ -528,7 +527,7 @@ const orderColumns = computed(() => [
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-semibold text-xs text-slate-800 truncate">{{ item.name }}</span>
                   <a-tag color="error" class="!text-[10px] !mr-0 shrink-0">
-                    {{ t('dashboard.stockRemaining', { stock: formatNumber(item.stock), unit: item.unit }) }}
+                    {{ t('dashboard.stockRemaining', { stock: item.stock_formatted ?? '', unit: item.unit }) }}
                   </a-tag>
                 </div>
                 <a-progress :percent="item.percent" status="exception" size="small" :showInfo="false" class="!mt-1" />
@@ -592,7 +591,7 @@ const orderColumns = computed(() => [
               </template>
 
               <template v-else-if="column.key === 'total'">
-                <span class="font-bold text-sky-600 text-xs">{{ formatPrice(record.total_amount) }}</span>
+                <span class="font-bold text-sky-600 text-xs">{{ record.total_amount_formatted ?? '' }}</span>
               </template>
 
               <template v-else-if="column.key === 'paymentMethod'">
@@ -635,7 +634,7 @@ const orderColumns = computed(() => [
             <div v-for="cat in stats.category_sales" :key="cat.name" class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
               <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
                 <span class="font-semibold text-slate-700 truncate">{{ cat.name }}</span>
-                <span class="font-bold text-slate-900 shrink-0">{{ formatPrice(cat.amount) }}</span>
+                <span class="font-bold text-slate-900 shrink-0">{{ cat.amount_formatted ?? '' }}</span>
               </div>
               <a-progress
                 :percent="cat.percent"
@@ -727,12 +726,12 @@ const orderColumns = computed(() => [
                 <div class="min-w-0">
                   <div class="text-xs font-semibold text-slate-800 truncate">{{ prod.name }}</div>
                   <div class="text-[11px] text-slate-400">
-                    {{ prod.code }} • {{ t('dashboard.soldCount', { count: formatNumber(prod.quantity_sold) }) }}
+                    {{ prod.code }} • {{ t('dashboard.soldCount', { count: prod.quantity_sold_formatted ?? '' }) }}
                   </div>
                 </div>
               </div>
               <div class="text-xs font-bold text-sky-600 shrink-0">
-                {{ formatPrice(prod.revenue) }}
+                {{ prod.revenue_formatted ?? '' }}
               </div>
             </div>
           </div>
@@ -762,7 +761,7 @@ const orderColumns = computed(() => [
                   {{ item.name }}
                 </span>
                 <a-tag color="error" class="!text-[10px] !mr-0 shrink-0">
-                  {{ t('dashboard.stockRemaining', { stock: formatNumber(item.stock), unit: item.unit }) }}
+                  {{ t('dashboard.stockRemaining', { stock: item.stock_formatted ?? '', unit: item.unit }) }}
                 </a-tag>
               </div>
               <div class="mt-2">
@@ -895,12 +894,12 @@ const orderColumns = computed(() => [
                 <div class="min-w-0">
                   <div class="font-semibold text-slate-800 leading-snug">{{ item.product_name }}</div>
                   <div class="text-[11px] text-slate-400 mt-0.5">
-                    {{ formatNumber(item.quantity) }} {{ item.unit_name || '' }} × {{ formatPrice(item.unit_price) }}
+                    {{ item.quantity_formatted ?? '' }} {{ item.unit_name || '' }} × {{ item.unit_price_formatted ?? '' }}
                   </div>
                 </div>
               </div>
               <div class="font-bold text-slate-800 shrink-0">
-                {{ formatPrice(item.total_price) }}
+                {{ item.total_price_formatted ?? '' }}
               </div>
             </div>
           </div>
@@ -910,15 +909,15 @@ const orderColumns = computed(() => [
         <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 flex flex-col gap-2 text-xs">
           <div class="flex items-center justify-between text-slate-500">
             <span>{{ t('dashboard.subtotalLabel') }}</span>
-            <span class="font-medium text-slate-700">{{ formatPrice(selectedOrder.subtotal) }}</span>
+            <span class="font-medium text-slate-700">{{ selectedOrder.subtotal_formatted ?? '' }}</span>
           </div>
           <div v-if="selectedOrder.discount_amount > 0" class="flex items-center justify-between text-rose-500">
             <span>{{ t('dashboard.discountLabel') }}</span>
-            <span class="font-medium">-{{ formatPrice(selectedOrder.discount_amount) }}</span>
+            <span class="font-medium">-{{ selectedOrder.discount_amount_formatted ?? '' }}</span>
           </div>
           <div v-if="selectedOrder.vat_amount > 0" class="flex items-center justify-between text-slate-500">
             <span>{{ t('dashboard.vatLabel') }}</span>
-            <span class="font-medium text-slate-700">{{ formatPrice(selectedOrder.vat_amount) }}</span>
+            <span class="font-medium text-slate-700">{{ selectedOrder.vat_amount_formatted ?? '' }}</span>
           </div>
           <div class="flex items-center justify-between text-slate-500">
             <span>{{ t('dashboard.paymentMethodLabel') }}</span>
@@ -933,7 +932,7 @@ const orderColumns = computed(() => [
 
           <div class="flex items-center justify-between pt-2.5 mt-0.5 border-t border-dashed border-slate-200">
             <span class="text-sm font-bold text-slate-800">{{ t('dashboard.grandTotalLabel') }}</span>
-            <span class="text-lg font-black text-sky-600">{{ formatPrice(selectedOrder.total_amount) }}</span>
+            <span class="text-lg font-black text-sky-600">{{ selectedOrder.total_amount_formatted ?? '' }}</span>
           </div>
         </div>
 

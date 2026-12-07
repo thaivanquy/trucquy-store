@@ -6,6 +6,7 @@ use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Support\Common\FormatHelper;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -140,23 +141,39 @@ class DashboardService
             ->distinct('customer_phone')
             ->count('customer_phone');
 
+        $revenueRounded = round($revenue);
+        $prevRevenueRounded = round($prevRevenue);
+        $profitRounded = round($profit);
+        $avgOrderVal = $ordersCount > 0 ? round($revenue / $ordersCount) : 0;
+
         return [
-            'revenue' => round($revenue),
-            'previous_revenue' => round($prevRevenue),
+            'revenue' => $revenueRounded,
+            'revenue_formatted' => FormatHelper::formatPrice($revenueRounded),
+            'previous_revenue' => $prevRevenueRounded,
+            'previous_revenue_formatted' => FormatHelper::formatPrice($prevRevenueRounded),
             'revenue_growth' => $this->calcGrowth($revenue, $prevRevenue),
-            'profit' => round($profit),
+            'profit' => $profitRounded,
+            'profit_formatted' => FormatHelper::formatPrice($profitRounded),
             'orders_count' => $ordersCount,
+            'orders_count_formatted' => FormatHelper::formatNumber($ordersCount),
             'previous_orders_count' => $prevOrdersCount,
             'orders_growth' => $this->calcGrowth((float) $ordersCount, (float) $prevOrdersCount),
-            'avg_order_value' => $ordersCount > 0 ? round($revenue / $ordersCount) : 0,
+            'avg_order_value' => $avgOrderVal,
+            'avg_order_value_formatted' => FormatHelper::formatPrice($avgOrderVal),
             'pos_orders_count' => (int) ($currStats->pos_orders_count ?? 0),
             'online_orders_count' => (int) ($currStats->online_orders_count ?? 0),
             'active_products_count' => $activeProductsCount,
+            'active_products_count_formatted' => FormatHelper::formatNumber($activeProductsCount),
             'total_products_count' => $totalProductsCount,
+            'total_products_count_formatted' => FormatHelper::formatNumber($totalProductsCount),
             'low_stock_count' => $lowStockCount,
+            'low_stock_count_formatted' => FormatHelper::formatNumber($lowStockCount),
             'out_of_stock_count' => $outOfStockCount,
+            'out_of_stock_count_formatted' => FormatHelper::formatNumber($outOfStockCount),
             'customers_in_period' => $customersInPeriod,
+            'customers_in_period_formatted' => FormatHelper::formatNumber($customersInPeriod),
             'total_customers' => $totalCustomers,
+            'total_customers_formatted' => FormatHelper::formatNumber($totalCustomers),
         ];
     }
 
@@ -238,6 +255,7 @@ class DashboardService
                     'category_id' => $row->category_id ? (int) $row->category_id : null,
                     'name' => (string) $row->name,
                     'amount' => $amount,
+                    'amount_formatted' => FormatHelper::formatPrice($amount),
                     'items_sold' => round((float) $row->items_sold, 2),
                     'percent' => $totalAmount > 0 ? round(($amount / $totalAmount) * 100, 1) : 0,
                     'color' => $palette[$index % count($palette)],
@@ -254,6 +272,7 @@ class DashboardService
                 'category_id' => null,
                 'name' => 'Danh mục khác',
                 'amount' => $roundedOther,
+                'amount_formatted' => FormatHelper::formatPrice($roundedOther),
                 'items_sold' => round($otherItemsSold, 2),
                 'percent' => $totalAmount > 0 ? round(($roundedOther / $totalAmount) * 100, 1) : 0,
                 'color' => $palette[5],
@@ -283,14 +302,21 @@ class DashboardService
             ->limit(5)
             ->get();
 
-        return $rows->map(fn ($row) => [
-            'product_id' => (int) $row->product_id,
-            'code' => (string) ($row->product_code ?? ''),
-            'name' => (string) ($row->product_name ?? ''),
-            'image' => $row->image,
-            'quantity_sold' => round((float) $row->quantity_sold, 2),
-            'revenue' => round((float) $row->revenue),
-        ])->values()->all();
+        return $rows->map(function ($row) {
+            $qtySold = round((float) $row->quantity_sold, 2);
+            $rev = round((float) $row->revenue);
+
+            return [
+                'product_id' => (int) $row->product_id,
+                'code' => (string) ($row->product_code ?? ''),
+                'name' => (string) ($row->product_name ?? ''),
+                'image' => $row->image,
+                'quantity_sold' => $qtySold,
+                'quantity_sold_formatted' => FormatHelper::formatNumber($qtySold),
+                'revenue' => $rev,
+                'revenue_formatted' => FormatHelper::formatPrice($rev),
+            ];
+        })->values()->all();
     }
 
     protected function buildRecentOrders(): array
@@ -318,10 +344,15 @@ class DashboardService
                 'customer_name' => $order->customer_name ?: 'Khách lẻ',
                 'customer_phone' => $order->customer_phone ?: '',
                 'total_items' => (int) $order->total_items,
+                'total_items_formatted' => FormatHelper::formatNumber($order->total_items),
                 'subtotal' => (float) $order->subtotal,
+                'subtotal_formatted' => FormatHelper::formatPrice($order->subtotal),
                 'discount_amount' => (float) $order->discount_amount,
+                'discount_amount_formatted' => FormatHelper::formatPrice($order->discount_amount),
                 'vat_amount' => (float) $order->vat_amount,
+                'vat_amount_formatted' => FormatHelper::formatPrice($order->vat_amount),
                 'total_amount' => (float) $order->total_amount,
+                'total_amount_formatted' => FormatHelper::formatPrice($order->total_amount),
                 'payment_method' => $order->payment_method,
                 'note' => $order->note,
                 'items_summary' => $itemsSummary,
@@ -330,11 +361,16 @@ class DashboardService
                     'product_name' => $item->product_name,
                     'unit_name' => $item->unit_name,
                     'quantity' => (float) $item->quantity,
+                    'quantity_formatted' => FormatHelper::formatNumber($item->quantity),
                     'unit_price' => (float) $item->unit_price,
+                    'unit_price_formatted' => FormatHelper::formatPrice($item->unit_price),
                     'discount_amount' => (float) $item->discount_amount,
+                    'discount_amount_formatted' => FormatHelper::formatPrice($item->discount_amount),
                     'total_price' => (float) $item->total_price,
+                    'total_price_formatted' => FormatHelper::formatPrice($item->total_price),
                 ])->values()->all(),
                 'created_at' => $order->created_at?->toIso8601String(),
+                'created_at_formatted' => FormatHelper::formatDateTime($order->created_at),
             ];
         })->values()->all();
     }
@@ -361,7 +397,9 @@ class DashboardService
                 'code' => $inv->product?->code ?? '',
                 'name' => $inv->product?->name ?? '',
                 'stock' => $stock,
+                'stock_formatted' => FormatHelper::formatNumber($stock),
                 'min_stock' => $minStock,
+                'min_stock_formatted' => FormatHelper::formatNumber($minStock),
                 'unit' => $inv->product?->baseUnit?->unit?->name ?? 'đv',
                 'percent' => $percent,
             ];

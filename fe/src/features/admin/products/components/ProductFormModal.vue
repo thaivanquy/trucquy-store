@@ -23,7 +23,7 @@ import PosBarcodeScannerModal from '@/features/admin/pos/components/PosBarcodeSc
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
 import { generateBarcode } from '@/utils/generator'
-import { priceInputFormatter, priceInputParser } from '@/utils/format'
+import { priceInputFormatter, priceInputParser, stripNumberCommas, toMysqlInt } from '@/utils/common'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 
 interface Props {
@@ -377,10 +377,10 @@ async function handleSubmit() {
     description: form.value.description?.trim() || null,
     is_active: form.value.is_active ?? true,
 
-    cost_price: Number(form.value.cost_price) || 0,
-    selling_price: Number(form.value.selling_price) || 0,
-    stock_quantity: Number(form.value.stock_quantity) || 0,
-    ...(isEdit.value ? {} : { min_stock: Number(form.value.min_stock) || 0 }),
+    cost_price: stripNumberCommas(form.value.cost_price, 0),
+    selling_price: stripNumberCommas(form.value.selling_price, 0),
+    stock_quantity: stripNumberCommas(form.value.stock_quantity, 0),
+    ...(isEdit.value ? {} : { min_stock: toMysqlInt(form.value.min_stock, 0) }),
 
     units: unitsPayload,
     suppliers: suppliersPayload,

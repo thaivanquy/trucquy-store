@@ -289,7 +289,7 @@ onMounted(() => {
                 <span v-if="unit.description" class="line-clamp-2" :title="unit.description">
                   {{ unit.description }}
                 </span>
-                <span v-else class="text-slate-400">—</span>
+                <span v-else class="text-slate-400"></span>
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap">

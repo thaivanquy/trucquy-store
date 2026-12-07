@@ -1,17 +1,21 @@
 import { message } from 'ant-design-vue'
 
+const vndFormatter = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+})
+
+const viNumberFormatter = new Intl.NumberFormat('vi-VN')
+
 export function formatPrice(val?: number | string | null): string {
   const num = Number(val) || 0
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(num)
+  return vndFormatter.format(num)
 }
 
 export function formatNumber(val?: number | string | null): string {
   const num = Number(val) || 0
-  return new Intl.NumberFormat('vi-VN').format(num)
+  return viNumberFormatter.format(num)
 }
 
 export function priceInputFormatter(val: number | string | undefined | null): string {

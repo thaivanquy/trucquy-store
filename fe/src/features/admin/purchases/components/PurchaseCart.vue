@@ -14,6 +14,7 @@ import {
   SyncOutlined,
 } from '@ant-design/icons-vue'
 import AppCloseButton from '@/components/common/AppCloseButton.vue'
+import { useI18n } from '@/i18n'
 import { usePurchaseStore } from '../stores/purchaseStore'
 import { formatNumber, formatPrice, priceInputFormatter, priceInputParser } from '@/utils/format'
 import { optimizeImageUrl } from '@/utils/image'
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const purchaseStore = usePurchaseStore()
+const { t } = useI18n()
 const breakpoints = useBreakpoints(breakpointsTailwind)
 const isMobile = breakpoints.smaller('md')
 
@@ -39,11 +41,11 @@ const tempOtherFee = ref<number>(0)
 // Receipt meta modal (code, date, note, update_cost_price)
 const isMetaOpen = ref(false)
 
-const paymentOptions: Array<{ value: PurchasePaymentMethod; label: string }> = [
-  { value: 'cash', label: 'Tiền mặt' },
-  { value: 'transfer', label: 'Chuyển khoản' },
-  { value: 'card', label: 'Thẻ' },
-  { value: 'debt', label: 'Ghi nợ NCC' },
+const paymentOptions: Array<{ value: PurchasePaymentMethod; labelKey: string }> = [
+  { value: 'cash', labelKey: 'purchase.paymentCash' },
+  { value: 'transfer', labelKey: 'purchase.paymentTransfer' },
+  { value: 'card', labelKey: 'purchase.paymentCard' },
+  { value: 'debt', labelKey: 'purchase.paymentDebt' },
 ]
 
 watch(
@@ -146,7 +148,7 @@ function stepQty(key: string, delta: number) {
               </span>
             </div>
             <div v-else class="text-xs text-slate-400 truncate mt-0.5 leading-tight">
-              Nhấn để chọn nhà cung cấp (F8)
+              {{ t('purchase.selectSupplierHint') }}
             </div>
           </div>
         </div>
@@ -168,7 +170,7 @@ function stepQty(key: string, delta: number) {
             title="Chọn nhà cung cấp"
           >
             <ShopOutlined class="text-sky-500 text-xs sm:text-sm" />
-            <span>NCC</span>
+            <span>{{ t('purchase.selectSupplierBtn') }}</span>
             <span class="text-xs text-slate-400 font-mono hidden sm:inline">F8</span>
           </button>
         </div>
@@ -184,9 +186,9 @@ function stepQty(key: string, delta: number) {
         <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-3 text-slate-300">
           <ShoppingCartOutlined class="text-3xl" />
         </div>
-        <p class="font-bold text-slate-700 text-sm sm:text-base m-0">Phiếu nhập đang trống</p>
+        <p class="font-bold text-slate-700 text-sm sm:text-base m-0">{{ t('purchase.emptyCartTitle') }}</p>
         <p class="text-xs text-slate-400 mt-1 text-center max-w-xs m-0">
-          Chọn sản phẩm bên trái hoặc quét mã vạch để thêm vào phiếu nhập kho
+          {{ t('purchase.emptyCartHint') }}
         </p>
       </div>
 
@@ -437,7 +439,7 @@ function stepQty(key: string, delta: number) {
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
           "
         >
-          {{ opt.label }}
+          {{ t(opt.labelKey) }}
         </button>
       </div>
 
@@ -499,7 +501,7 @@ function stepQty(key: string, delta: number) {
           title="Lưu nháp chưa cộng tồn kho"
         >
           <SaveOutlined />
-          <span>Lưu nháp</span>
+          <span>{{ t('purchase.saveDraftBtn') }}</span>
         </button>
 
         <button

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +30,15 @@ class CustomerDebtItem extends Model
         'unit_price' => 'float',
         'total_price' => 'float',
     ];
+
+    protected $appends = [
+        'total_price_formatted',
+    ];
+
+    public function getTotalPriceFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->total_price);
+    }
 
     public function debt(): BelongsTo
     {

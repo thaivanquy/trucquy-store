@@ -13,13 +13,11 @@ import {
 import DateRangePickerModal, { type DateRangeSelection } from '@/components/common/DateRangePickerModal.vue'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
-import { formatNumber, formatPrice } from '@/utils/format'
 import PurchaseDetailModal from '../components/PurchaseDetailModal.vue'
 import { purchaseService } from '../services/purchaseService'
 import { usePurchaseStore } from '../stores/purchaseStore'
 import type { Purchase, PurchasePaymentMethod, PurchaseStatus } from '../types'
 import {
-  formatPurchaseDateTime,
   getPurchasePaymentLabel,
   getPurchaseStatusColor,
   getPurchaseStatusLabel,
@@ -215,7 +213,7 @@ onMounted(async () => {
         <div class="flex items-center gap-2 flex-1 min-w-[200px] sm:max-w-xs">
           <a-input
             v-model:value="filters.search"
-            placeholder="Tìm mã phiếu, nhà cung cấp..."
+            :placeholder="t('purchase.searchPlaceholder')"
             allow-clear
             size="middle"
             class="flex-1 min-w-0 !rounded-lg !text-sm !bg-slate-50/70 hover:!bg-white focus:!bg-white transition-colors"
@@ -231,7 +229,7 @@ onMounted(async () => {
             class="lg:hidden inline-flex items-center justify-center gap-1 px-3 h-8 rounded-lg bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-xs font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer select-none shrink-0 border-0"
           >
             <PlusOutlined class="text-xs text-white" />
-            <span class="text-white leading-none">Nhập kho</span>
+            <span class="text-white leading-none">{{ t('purchase.createQuickBtn') }}</span>
           </button>
         </div>
 
@@ -240,31 +238,31 @@ onMounted(async () => {
           <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
             <a-select
               v-model:value="filters.status"
-              placeholder="Trạng thái"
+              :placeholder="t('purchase.statusPlaceholder')"
               class="w-full sm:w-36 !rounded-lg !text-sm"
               allow-clear
               size="middle"
               @change="handleFilterChange"
             >
-              <a-select-option value="">Tất cả trạng thái</a-select-option>
-              <a-select-option value="completed">Đã nhập kho</a-select-option>
-              <a-select-option value="draft">Phiếu tạm</a-select-option>
-              <a-select-option value="cancelled">Đã hủy</a-select-option>
+              <a-select-option value="">{{ t('purchase.allStatuses') }}</a-select-option>
+              <a-select-option value="completed">{{ t('purchase.statusCompleted') }}</a-select-option>
+              <a-select-option value="draft">{{ t('purchase.statusDraft') }}</a-select-option>
+              <a-select-option value="cancelled">{{ t('purchase.statusCancelled') }}</a-select-option>
             </a-select>
 
             <a-select
               v-model:value="filters.payment_method"
-              placeholder="Thanh toán"
+              :placeholder="t('purchase.paymentPlaceholder')"
               class="w-full sm:w-40 !rounded-lg !text-sm"
               allow-clear
               size="middle"
               @change="handleFilterChange"
             >
-              <a-select-option value="">Tất cả thanh toán</a-select-option>
-              <a-select-option value="cash">Tiền mặt</a-select-option>
-              <a-select-option value="transfer">Chuyển khoản</a-select-option>
-              <a-select-option value="card">Thẻ</a-select-option>
-              <a-select-option value="debt">Ghi nợ NCC</a-select-option>
+              <a-select-option value="">{{ t('purchase.allPayments') }}</a-select-option>
+              <a-select-option value="cash">{{ t('purchase.paymentCash') }}</a-select-option>
+              <a-select-option value="transfer">{{ t('purchase.paymentTransfer') }}</a-select-option>
+              <a-select-option value="card">{{ t('purchase.paymentCard') }}</a-select-option>
+              <a-select-option value="debt">{{ t('purchase.paymentDebt') }}</a-select-option>
             </a-select>
           </div>
 
@@ -272,7 +270,7 @@ onMounted(async () => {
             v-model:value="filters.supplier_id"
             show-search
             allow-clear
-            placeholder="Nhà cung cấp"
+            :placeholder="t('purchase.supplierPlaceholder')"
             :options="supplierOptions"
             :filter-option="filterSupplierOption"
             class="w-full sm:w-44 !rounded-lg !text-sm"
@@ -298,7 +296,7 @@ onMounted(async () => {
         class="hidden lg:inline-flex items-center justify-center gap-1.5 px-4 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 !text-white text-sm font-semibold shadow-xs transition-all active:scale-[0.98] cursor-pointer select-none shrink-0 border-0"
       >
         <PlusOutlined class="text-xs text-white" />
-        <span class="text-white leading-none">Tạo phiếu nhập kho</span>
+        <span class="text-white leading-none">{{ t('purchase.createBtn') }}</span>
       </button>
     </div>
 
@@ -308,7 +306,7 @@ onMounted(async () => {
     </div>
 
     <div v-else-if="items.length === 0" class="py-14 text-center bg-white rounded-xl border border-slate-200/90 p-6 shadow-2xs">
-      <a-empty description="Không có phiếu nhập kho nào" />
+      <a-empty :description="t('purchase.emptyHistory')" />
     </div>
 
     <!-- Data Table + Mobile Cards -->
@@ -319,14 +317,14 @@ onMounted(async () => {
           <thead>
             <tr class="bg-slate-50/80 border-b border-slate-200/80">
               <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider w-12">#</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Mã phiếu</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider min-w-[160px]">Nhà cung cấp</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Trạng thái</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">SL</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Thanh toán</th>
-              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Tổng tiền</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">Ngày nhập</th>
-              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap w-20">Chi tiết</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colCode') }}</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider min-w-[160px]">{{ t('purchase.colSupplier') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colStatus') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colQty') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colPayment') }}</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colTotal') }}</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">{{ t('purchase.colDate') }}</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap w-20">{{ t('purchase.colDetail') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -358,22 +356,22 @@ onMounted(async () => {
               </td>
 
               <td class="px-4 py-3.5 text-center font-semibold text-slate-700 whitespace-nowrap">
-                {{ formatNumber(row.total_items) }}
+                {{ row.total_items_formatted ?? '' }}
               </td>
 
               <td class="px-4 py-3.5 text-center whitespace-nowrap">
                 <span class="text-xs font-medium text-slate-600">{{ getPurchasePaymentLabel(row.payment_method) }}</span>
                 <div v-if="row.debt_amount > 0" class="text-[11px] text-amber-600 font-semibold">
-                  Nợ: {{ formatPrice(row.debt_amount) }}
+                  {{ t('purchase.debtPrefix') }} {{ row.debt_amount_formatted ?? '' }}
                 </div>
               </td>
 
               <td class="px-4 py-3.5 text-right font-bold text-sky-600 whitespace-nowrap">
-                {{ formatPrice(row.total_amount) }}
+                {{ row.total_amount_formatted ?? '' }}
               </td>
 
               <td class="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap">
-                {{ formatPurchaseDateTime(row.purchased_at || row.created_at) }}
+                {{ row.purchased_at_formatted ?? row.created_at_formatted ?? '' }}
               </td>
 
               <td class="px-4 py-3.5 text-center" @click.stop="openDetailModal(row)">
@@ -412,17 +410,17 @@ onMounted(async () => {
               <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
                 <span class="flex items-center gap-1">
                   <ClockCircleOutlined />
-                  {{ formatPurchaseDateTime(row.purchased_at || row.created_at) }}
+                  {{ row.purchased_at_formatted ?? row.created_at_formatted ?? '' }}
                 </span>
-                <span>• {{ formatNumber(row.total_items) }} SL</span>
+                <span>• {{ row.total_items_formatted ?? '' }} SL</span>
               </div>
             </div>
 
             <div class="text-right shrink-0">
-              <div class="text-sm font-bold text-sky-600">{{ formatPrice(row.total_amount) }}</div>
+              <div class="text-sm font-bold text-sky-600">{{ row.total_amount_formatted ?? '' }}</div>
               <div class="text-[11px] text-slate-500 mt-0.5">{{ getPurchasePaymentLabel(row.payment_method) }}</div>
               <div v-if="row.debt_amount > 0" class="text-[11px] text-amber-600 font-semibold">
-                Nợ: {{ formatPrice(row.debt_amount) }}
+                {{ t('purchase.debtPrefix') }} {{ row.debt_amount_formatted ?? '' }}
               </div>
             </div>
           </div>

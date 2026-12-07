@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Common\FormatHelper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,45 @@ class Order extends Model
         'vat_amount' => 'float',
         'total_amount' => 'float',
     ];
+
+    protected $appends = [
+        'total_items_formatted',
+        'subtotal_formatted',
+        'discount_amount_formatted',
+        'vat_amount_formatted',
+        'total_amount_formatted',
+        'created_at_formatted',
+    ];
+
+    public function getTotalItemsFormattedAttribute(): string
+    {
+        return FormatHelper::formatNumber($this->total_items);
+    }
+
+    public function getSubtotalFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->subtotal);
+    }
+
+    public function getDiscountAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->discount_amount);
+    }
+
+    public function getVatAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->vat_amount);
+    }
+
+    public function getTotalAmountFormattedAttribute(): string
+    {
+        return FormatHelper::formatPrice($this->total_amount);
+    }
+
+    public function getCreatedAtFormattedAttribute(): string
+    {
+        return FormatHelper::formatDateTime($this->created_at);
+    }
 
     public function items(): HasMany
     {
